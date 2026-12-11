@@ -1,3 +1,4 @@
 # Her satıra bir YouTube bağlantısı. İstersen " | " sonrasına başlık yaz.
 # Örnek:
 # https://www.youtube.com/watch?v=VIDEO_KODU | Sanatçı – Şarkı (canlı)
+https://www.youtube.com/watch?v=V34GVaBBo54&list=RDV34GVaBBo54&start_radio=1 | Cem Adrian - Summertime / 2018 (Live)
