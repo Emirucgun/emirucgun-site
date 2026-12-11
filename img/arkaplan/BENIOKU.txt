@@ -1,0 +1,12 @@
+ANA SAYFA ARKA PLANI
+====================
+
+Bu klasöre tek bir resim koy ve adını tam olarak şöyle yap:
+
+    arkaplan.jpg      (resim PNG ise: arkaplan.png)
+
+Ana sayfanın arka planında bu resim, büyütülmeden, fayans gibi yan yana ve alt alta tekrarlanır.
+Küçük, kenarları birbirine uyan (seamless / tileable) bir desen en güzel sonucu verir.
+
+Resmi değiştirmek için aynı isimle yenisini koyman yeterli. Kod değiştirmen gerekmez.
+(Ayarı merak edersen: site.css içinde "body.home" kuralına bak.)

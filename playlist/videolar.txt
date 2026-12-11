@@ -1,0 +1,3 @@
+# Her satıra bir YouTube bağlantısı. İstersen " | " sonrasına başlık yaz.
+# Örnek:
+# https://www.youtube.com/watch?v=VIDEO_KODU | Sanatçı – Şarkı (canlı)

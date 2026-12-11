@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>My Projects — Emir Uçgun</title>
+<meta name="description" content="iOS developer and Computer Engineering student at Politecnico di Torino. Projects, writing and contact.">
+<link rel="canonical" href="https://www.emirucgun.com/en/projects">
+<link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/projeler">
+<link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en/projects">
+<link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/projeler">
+<meta property="og:title" content="My Projects — Emir Uçgun">
+<meta property="og:description" content="iOS developer · Computer Engineering, Politecnico di Torino. Projects you can try in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://www.emirucgun.com/en/projects">
+<meta property="og:image" content="https://www.emirucgun.com/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+<script src="/main.js" defer></script>
+<script src="/demos.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#projects">Skip to content</a>
+
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+</svg>
+
+<div class="page">
+<header class="top">
+  <p class="title"><a href="/en">Emir Uçgun's Home Page</a></p>
+  <p class="lang" role="group" aria-label="Language"><a href="/projeler" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a> | <a href="/en/projects" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a></p>
+</header>
+
+<div class="cols">
+<nav class="menu" aria-label="Menu">
+  <p class="bar">Menu</p>
+  <ul>
+    <li><a href="/en">Home</a></li>
+    <li><a href="/en#about">About Me</a></li>
+    <li><a href="/en#experience">Experience</a></li>
+    <li><a href="/en/projects" aria-current="page">My Projects</a></li>
+    <li><a href="/en/writing">My Writing</a></li>
+    <li><a href="/en/ai-images">My AI Images</a></li>
+    <li><a href="/en/playlist">Playlist</a></li>
+    <li><a href="/en#contact">Contact</a></li>
+  </ul>
+  <p class="bar">Links</p>
+  <ul>
+    <li><a href="/Emir-Ucgun-CV.pdf">CV (PDF)</a></li>
+    <li><a href="https://github.com/Emirucgun">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/eucgun">LinkedIn</a></li>
+    <li><a href="https://medium.com/@emirucgun">Medium</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<!-- projects -->
+<section class="stop" id="projects" aria-labelledby="h-projects">
+    <h2 id="h-projects">Projects</h2>
+<article class="project" id="white-noise" aria-labelledby="h-wn">
+    <h3 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h3>
+    <p>A focus and sleep app. Nothing is a looped sample: everything is generated, live, in code. So is the mixer below — try it:</p>
+    <div class="demo noise" data-demo="noise">
+      <button class="play" type="button" data-play aria-pressed="false"><svg class="i-play"><use href="#i-play"/></svg><svg class="i-pause"><use href="#i-pause"/></svg><span class="sr">Play / pause</span></button>
+      <label><span>Rain</span><input type="range" name="rain" min="0" max="100" value="55"></label>
+      <label><span>Wind</span><input type="range" name="wind" min="0" max="100" value="35"></label>
+      <label><span>Binaural</span><input type="range" name="binaural" min="0" max="100" value="20"></label>
+      <p class="demo-note">A small sibling of the app's <code>AVAudioSourceNode</code> engine, built with Web Audio. Better with headphones.</p>
+    </div>
+    <ul class="hl">
+      <li>Custom <code>AVAudioSourceNode</code> blocks generate audio in real time, with binaural-beat layers cross-faded by a Pomodoro timer.</li>
+      <li>MVVM with singleton audio and display managers; glassmorphic SwiftUI materials and an OLED-safe mode for overnight use.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/wn0">Source on GitHub <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="harmonica-tuner" aria-labelledby="h-ht">
+    <h3 id="h-ht">Harmonica Tuner <small>React Native · Expo</small></h3>
+    <p>Real-time tuning for a 10-hole harmonica: which hole, blow or draw, and how many cents off. The app's YIN algorithm runs here too:</p>
+    <div class="demo tuner" data-demo="tuner" aria-live="polite">
+      <div class="readout"><b class="note">—</b><span class="cents">&nbsp;</span></div>
+      <div class="needle" aria-hidden="true"><i></i></div>
+      <div class="holes" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i></div>
+      <p class="hole-text">Turn on the microphone, or play the sample melody.</p>
+      <div class="demo-btns">
+        <button class="btn" type="button" data-mic aria-pressed="false"><svg><use href="#i-mic"/></svg>Use the microphone</button>
+        <button class="btn" type="button" data-melody aria-pressed="false"><svg><use href="#i-note"/></svg>Sample melody</button>
+      </div>
+      <p class="demo-note">The audio never leaves your device; everything is computed in your browser.</p>
+    </div>
+    <ul class="hl">
+      <li>Bridged Android's native <code>AudioRecord</code> to JavaScript for low-latency PCM streaming.</li>
+      <li>YIN for the fundamental frequency, mapped to the harmonica layout.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">Source on GitHub <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">Read the write-up <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="ghosted" aria-labelledby="h-gh">
+    <h3 id="h-gh">Ghosted <small>UIKit · Groq</small></h3>
+    <p>A polite way out of a conversation: paste the message you got, and an LLM drafts your exit. Pick a message:</p>
+    <div class="demo ghosted" data-demo="ghosted">
+      <div class="msgs">
+        <button type="button" data-msg="Drinks on Friday?" data-reply="I'd love to, but this week is packed. Next time it's on me!">Drinks on Friday?</button>
+        <button type="button" data-msg="Can you help me move this weekend?" data-reply="Wish I could — I'm out of town this weekend. Post-move pizza is on me, though!">Can you help me move this weekend?</button>
+        <button type="button" data-msg="Meeting tomorrow at 7am?" data-reply="7 is a little early for me. Any time after 10 works — how does that sound?">Meeting tomorrow at 7am?</button>
+      </div>
+      <div class="thread" aria-live="polite"></div>
+      <p class="demo-note">In the app an LLM writes the replies through Groq; here they are prepared examples.</p>
+    </div>
+    <ul class="hl">
+      <li>Two modes: generate an excuse, or soften a reply you already wrote.</li>
+      <li>UIKit with Storyboards and programmatic UI; usage streaks persisted locally.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">Source on GitHub <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="subsafe" aria-labelledby="h-ss">
+    <h3 id="h-ss">SubSafe <small>React Native · Google Play</small></h3>
+    <p>An offline subscription tracker: no account, no cloud, no data leaving the device. Add a few subscriptions:</p>
+    <div class="demo subsafe" data-demo="subsafe">
+      <div class="subs">
+        <button type="button" data-price="10.99" aria-pressed="false">Music <small>€10,99</small></button>
+        <button type="button" data-price="12.99" aria-pressed="false">Films & series <small>€12,99</small></button>
+        <button type="button" data-price="2.99" aria-pressed="false">Cloud storage <small>€2,99</small></button>
+        <button type="button" data-price="29.90" aria-pressed="false">Gym <small>€29,90</small></button>
+      </div>
+      <div class="sums"><p class="total">Monthly <b>€0,00</b></p><p class="sent">Data sent <b>0</b> bytes</p></div>
+    </div>
+    <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">Get it on Google Play <span class="arrow">→</span></a></p>
+</article>
+
+    <p class="note">More on GitHub: student projects, Blender models, and experiments that never became products. <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
+</section>
+
+</main>
+</div>
+
+<footer class="bottom">
+  <p>Visitors: <span class="counter" id="hits">001337</span></p>
+  <p><a href="mailto:emirucgun@gmail.com?subject=Guestbook">Sign the guestbook</a> · Last updated: <span id="updated" data-date="2026-12-11">2026-12-11</span></p>
+  <p class="small">Copyright © 2026 Emir Uçgun · Best viewed at 800×600. · <button type="button" data-troll>Cheat code</button></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

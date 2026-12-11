@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Projelerim — Emir Uçgun</title>
+<meta name="description" content="iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Projeler, yazılar ve iletişim.">
+<link rel="canonical" href="https://www.emirucgun.com/projeler">
+<link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/projeler">
+<link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en/projects">
+<link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/projeler">
+<meta property="og:title" content="Projelerim — Emir Uçgun">
+<meta property="og:description" content="iOS geliştirici · Bilgisayar Mühendisliği, Politecnico di Torino. Projeler ve denenebilir demolar.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://www.emirucgun.com/projeler">
+<meta property="og:image" content="https://www.emirucgun.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+<script src="/main.js" defer></script>
+<script src="/demos.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#projects">İçeriğe geç</a>
+
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+</svg>
+
+<div class="page">
+<header class="top">
+  <p class="title"><a href="/">Emir Uçgun'un Kişisel Sayfası</a></p>
+  <p class="lang" role="group" aria-label="Dil"><a href="/projeler" hreflang="tr" lang="tr" data-lang="tr" aria-current="page">Türkçe</a> | <a href="/en/projects" hreflang="en" lang="en" data-lang="en">English</a></p>
+</header>
+
+<div class="cols">
+<nav class="menu" aria-label="Menü">
+  <p class="bar">Menü</p>
+  <ul>
+    <li><a href="/">Ana Sayfa</a></li>
+    <li><a href="/#about">Hakkımda</a></li>
+    <li><a href="/#experience">Deneyim</a></li>
+    <li><a href="/projeler" aria-current="page">Projelerim</a></li>
+    <li><a href="/yazilar">Yazılarım</a></li>
+    <li><a href="/ai-resimlerim">AI Resimlerim</a></li>
+    <li><a href="/playlist">Playlist</a></li>
+    <li><a href="/#contact">İletişim</a></li>
+  </ul>
+  <p class="bar">Bağlantılar</p>
+  <ul>
+    <li><a href="/Emir-Ucgun-CV.pdf">CV (PDF)</a></li>
+    <li><a href="https://github.com/Emirucgun">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/eucgun">LinkedIn</a></li>
+    <li><a href="https://medium.com/@emirucgun">Medium</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<!-- projects -->
+<section class="stop" id="projects" aria-labelledby="h-projects">
+    <h2 id="h-projects">Projeler</h2>
+<article class="project" id="white-noise" aria-labelledby="h-wn">
+    <h3 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h3>
+    <p>Odak ve uyku için bir uygulama. Hiçbir ses döngüye alınmış bir kayıt değil: her şey o anda, kodla üretiliyor. Aşağıdaki mikser de öyle. Dene:</p>
+    <div class="demo noise" data-demo="noise">
+      <button class="play" type="button" data-play aria-pressed="false"><svg class="i-play"><use href="#i-play"/></svg><svg class="i-pause"><use href="#i-pause"/></svg><span class="sr">Çal / durdur</span></button>
+      <label><span>Yağmur</span><input type="range" name="rain" min="0" max="100" value="55"></label>
+      <label><span>Rüzgâr</span><input type="range" name="wind" min="0" max="100" value="35"></label>
+      <label><span>Binaural</span><input type="range" name="binaural" min="0" max="100" value="20"></label>
+      <p class="demo-note">Uygulamadaki <code>AVAudioSourceNode</code> motorunun Web Audio ile kurulmuş küçük bir kardeşi. Kulaklıkla daha iyi.</p>
+    </div>
+    <ul class="hl">
+      <li>Özel <code>AVAudioSourceNode</code> blokları sesi gerçek zamanlı üretiyor; binaural katmanlar bir Pomodoro sayacıyla birbirine geçiyor.</li>
+      <li>Singleton ses ve ekran yöneticileriyle MVVM; cam efektli SwiftUI materyalleri ve gece için OLED dostu bir mod.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/wn0">GitHub'da kaynak kodu <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="harmonica-tuner" aria-labelledby="h-ht">
+    <h3 id="h-ht">Harmonica Tuner <small>React Native · Expo</small></h3>
+    <p>10 delikli mızıka için gerçek zamanlı akort: hangi delik, üfleme mi çekme mi, kaç sent sapma. Uygulamadaki YIN algoritması burada da çalışıyor:</p>
+    <div class="demo tuner" data-demo="tuner" aria-live="polite">
+      <div class="readout"><b class="note">—</b><span class="cents">&nbsp;</span></div>
+      <div class="needle" aria-hidden="true"><i></i></div>
+      <div class="holes" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i></div>
+      <p class="hole-text">Mikrofonu aç ya da örnek melodiyi çal.</p>
+      <div class="demo-btns">
+        <button class="btn" type="button" data-mic aria-pressed="false"><svg><use href="#i-mic"/></svg>Mikrofonu aç</button>
+        <button class="btn" type="button" data-melody aria-pressed="false"><svg><use href="#i-note"/></svg>Örnek melodi</button>
+      </div>
+      <p class="demo-note">Ses cihazından çıkmaz; her şey tarayıcında hesaplanır.</p>
+    </div>
+    <ul class="hl">
+      <li>Android'in yerel <code>AudioRecord</code>'unu düşük gecikmeli PCM akışı için JavaScript'e köprüledim.</li>
+      <li>Temel frekans için YIN, mızıkanın düzenine eşlenmiş.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">GitHub'da kaynak kodu <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">Yazısını oku <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="ghosted" aria-labelledby="h-gh">
+    <h3 id="h-gh">Ghosted <small>UIKit · Groq</small></h3>
+    <p>Bir konuşmadan kibarca çıkmanın yolu: aldığın mesajı yapıştır, LLM sana bir çıkış yazsın. Bir mesaj seç:</p>
+    <div class="demo ghosted" data-demo="ghosted">
+      <div class="msgs">
+        <button type="button" data-msg="Cuma akşamı içmeye gelir misin?" data-reply="Çok isterdim ama bu hafta tamamen dolu. Bir dahaki sefere ben ararım!">Cuma akşamı içmeye gelir misin?</button>
+        <button type="button" data-msg="Hafta sonu taşınmama yardım eder misin?" data-reply="Keşke yapabilsem, hafta sonu şehir dışındayım. Taşınma sonrası pizza bende ama!">Hafta sonu taşınmama yardım eder misin?</button>
+        <button type="button" data-msg="Yarın sabah 7'de toplantı yapalım mı?" data-reply="7 benim için biraz erken olur. 10'dan sonra her saat uyar, sence nasıl?">Yarın sabah 7'de toplantı yapalım mı?</button>
+      </div>
+      <div class="thread" aria-live="polite"></div>
+      <p class="demo-note">Uygulamada cevapları Groq üzerinden bir LLM yazıyor; burada önceden hazırlanmış örnekler var.</p>
+    </div>
+    <ul class="hl">
+      <li>İki mod: bahane üret ya da yazdığın cevabı yumuşat.</li>
+      <li>Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">GitHub'da kaynak kodu <span class="arrow">→</span></a></p>
+</article>
+
+<article class="project" id="subsafe" aria-labelledby="h-ss">
+    <h3 id="h-ss">SubSafe <small>React Native · Google Play</small></h3>
+    <p>Çevrimdışı bir abonelik takipçisi: hesap yok, bulut yok, cihazdan çıkan veri yok. Birkaç abonelik ekle:</p>
+    <div class="demo subsafe" data-demo="subsafe">
+      <div class="subs">
+        <button type="button" data-price="10.99" aria-pressed="false">Müzik <small>€10,99</small></button>
+        <button type="button" data-price="12.99" aria-pressed="false">Dizi ve film <small>€12,99</small></button>
+        <button type="button" data-price="2.99" aria-pressed="false">Bulut depolama <small>€2,99</small></button>
+        <button type="button" data-price="29.90" aria-pressed="false">Spor salonu <small>€29,90</small></button>
+      </div>
+      <div class="sums"><p class="total">Aylık <b>€0,00</b></p><p class="sent">Gönderilen veri <b>0</b> bayt</p></div>
+    </div>
+    <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">Google Play'de aç <span class="arrow">→</span></a></p>
+</article>
+
+    <p class="note">Daha fazlası GitHub'da: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş denemeler. <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
+</section>
+
+</main>
+</div>
+
+<footer class="bottom">
+  <p>Ziyaretçi sayısı: <span class="counter" id="hits">002805</span></p>
+  <p><a href="mailto:emirucgun@gmail.com?subject=Ziyaretçi defteri">Ziyaretçi defterini imzala</a> · Son güncelleme: <span id="updated" data-date="2026-12-11">2026-12-11</span></p>
+  <p class="small">Copyright © 2026 Emir Uçgun · Bu site 800×600 çözünürlükte en iyi görünür. · <button type="button" data-troll>Hile kodu</button></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

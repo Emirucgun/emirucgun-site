@@ -12,7 +12,8 @@
      8. The visitor counter and the "last updated" date
      9. The cheat code (troll mode)
 
-   The project demos (White Noise, Harmonica Tuner, Ghosted, SubSafe) are in demos.js.
+   main.js runs on every page. The project demos are in demos.js (only on the projects page);
+   the AI images gallery and the playlist are in media.js.
    No libraries: just plain JavaScript that runs in the browser.
    ========================================================================== */
 
@@ -38,7 +39,7 @@
   }
 
   /* ---------- 2. Remember the language you picked ----------
-     The language links save a "lang" cookie. middleware.js (on Vercel) reads it on your next visit. */
+     The language links save a "lang" cookie. middleware.js (on Vercel) reads it when you open the home page. */
   function saveLanguage(language) {
     const oneYearInSeconds = 60 * 60 * 24 * 365;
     document.cookie = `lang=${language}; path=/; max-age=${oneYearInSeconds}; samesite=lax`;
@@ -67,14 +68,17 @@
   });
 
   /* ---------- 4. The QR code window ---------- */
+  // The QR window is only on the home page.
   const qrWindow = document.getElementById('qr');
-  document.querySelectorAll('[data-qr]').forEach((button) => {
-    button.addEventListener('click', () => qrWindow.showModal());
-  });
-  // Clicking outside the white box closes the window.
-  qrWindow.addEventListener('click', (event) => {
-    if (event.target === qrWindow) qrWindow.close();
-  });
+  if (qrWindow) {
+    document.querySelectorAll('[data-qr]').forEach((button) => {
+      button.addEventListener('click', () => qrWindow.showModal());
+    });
+    // Clicking outside the white box closes the window.
+    qrWindow.addEventListener('click', (event) => {
+      if (event.target === qrWindow) qrWindow.close();
+    });
+  }
 
   /* ---------- 5. The clock: Torino and İstanbul, right now ----------
      Each clock in the page looks like <b data-tz="Europe/Rome">--:--</b>. */
@@ -140,7 +144,8 @@
     counter.textContent = String(visits).padStart(6, '0');   // 1338 → "001338"
   }
 
-  // "Last updated": build.py writes the date as 2026-12-11; show it as "11 Aralık 2026" / "11 December 2026".
+  // "Last updated": the date is written in the footer as 2026-12-11 (data-date="…");
+  // show it as "11 Aralık 2026" / "11 December 2026".
   const updated = document.getElementById('updated');
   if (updated && updated.dataset.date) {
     const date = new Date(updated.dataset.date);

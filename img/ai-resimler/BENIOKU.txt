@@ -1,0 +1,17 @@
+AI RESİMLERİM
+=============
+
+"AI Resimlerim" sayfasındaki resimler bu klasörden gelir.
+
+Resimleri sırayla numaralandır:
+
+    1.jpg
+    2.jpg
+    3.jpg
+    ...
+
+- .png, .webp ve .jpeg de olur (ör. 4.png).
+- Sayfa 1'den başlar ve ilk eksik numarada durur. Yani numara atlama:
+  1, 2, 4 koyarsan sadece 1 ve 2 görünür.
+- Sırayı değiştirmek için dosyaların numaralarını değiştir.
+- Kod değiştirmen gerekmez. (Merak edersen: media.js)

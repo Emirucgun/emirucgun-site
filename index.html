@@ -23,9 +23,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/site.css">
 <script src="/main.js" defer></script>
-<script src="/demos.js" defer></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#start">İçeriğe geç</a>
 
 <svg class="sprite" aria-hidden="true" width="0" height="0">
@@ -40,21 +39,22 @@
 
 <div class="page">
 <header class="top">
-  <p class="title">Emir Uçgun'un Kişisel Sayfası</p>
-  <p class="lang" role="group" aria-label="Dil"><a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" aria-current="page">Türkçe</a> | <a href="/en" hreflang="en" lang="en" data-lang="en" >English</a></p>
+  <p class="title"><a href="/">Emir Uçgun'un Kişisel Sayfası</a></p>
+  <p class="lang" role="group" aria-label="Dil"><a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" aria-current="page">Türkçe</a> | <a href="/en" hreflang="en" lang="en" data-lang="en">English</a></p>
 </header>
 
 <div class="cols">
 <nav class="menu" aria-label="Menü">
   <p class="bar">Menü</p>
   <ul>
-    <li><a href="#start">Ana Sayfa</a></li>
-    <li><a href="#about">Hakkımda</a></li>
-    <li><a href="#experience">Deneyim</a></li>
-    <li><a href="#projects">Projelerim</a></li>
-    <li><a href="#toolkit">Araçlar</a></li>
-    <li><a href="#writing">Yazılarım</a></li>
-    <li><a href="#contact">İletişim</a></li>
+    <li><a href="/" aria-current="page">Ana Sayfa</a></li>
+    <li><a href="/#about">Hakkımda</a></li>
+    <li><a href="/#experience">Deneyim</a></li>
+    <li><a href="/projeler">Projelerim</a></li>
+    <li><a href="/yazilar">Yazılarım</a></li>
+    <li><a href="/ai-resimlerim">AI Resimlerim</a></li>
+    <li><a href="/playlist">Playlist</a></li>
+    <li><a href="/#contact">İletişim</a></li>
   </ul>
   <p class="bar">Bağlantılar</p>
   <ul>
@@ -64,7 +64,6 @@
     <li><a href="https://medium.com/@emirucgun">Medium</a></li>
   </ul>
 </nav>
-
 
 <main id="main">
 
@@ -118,84 +117,6 @@
     </article>
 </section>
 
-<!-- projects -->
-<section class="stop" id="projects" aria-labelledby="h-projects">
-    <h2 id="h-projects">Projeler</h2>
-<article class="project" id="white-noise" aria-labelledby="h-wn">
-    <h3 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h3>
-    <p>Odak ve uyku için bir uygulama. Hiçbir ses döngüye alınmış bir kayıt değil: her şey o anda, kodla üretiliyor. Aşağıdaki mikser de öyle. Dene:</p>
-    <div class="demo noise" data-demo="noise">
-      <button class="play" type="button" data-play aria-pressed="false"><svg class="i-play"><use href="#i-play"/></svg><svg class="i-pause"><use href="#i-pause"/></svg><span class="sr">Çal / durdur</span></button>
-      <label><span>Yağmur</span><input type="range" name="rain" min="0" max="100" value="55"></label>
-      <label><span>Rüzgâr</span><input type="range" name="wind" min="0" max="100" value="35"></label>
-      <label><span>Binaural</span><input type="range" name="binaural" min="0" max="100" value="20"></label>
-      <p class="demo-note">Uygulamadaki <code>AVAudioSourceNode</code> motorunun Web Audio ile kurulmuş küçük bir kardeşi. Kulaklıkla daha iyi.</p>
-    </div>
-    <ul class="hl">
-      <li>Özel <code>AVAudioSourceNode</code> blokları sesi gerçek zamanlı üretiyor; binaural katmanlar bir Pomodoro sayacıyla birbirine geçiyor.</li>
-      <li>Singleton ses ve ekran yöneticileriyle MVVM; cam efektli SwiftUI materyalleri ve gece için OLED dostu bir mod.</li>
-    </ul>
-    <p class="links"><a href="https://github.com/Emirucgun/wn0">GitHub'da kaynak kodu <span class="arrow">→</span></a></p>
-</article>
-
-<article class="project" id="harmonica-tuner" aria-labelledby="h-ht">
-    <h3 id="h-ht">Harmonica Tuner <small>React Native · Expo</small></h3>
-    <p>10 delikli mızıka için gerçek zamanlı akort: hangi delik, üfleme mi çekme mi, kaç sent sapma. Uygulamadaki YIN algoritması burada da çalışıyor:</p>
-    <div class="demo tuner" data-demo="tuner" aria-live="polite">
-      <div class="readout"><b class="note">—</b><span class="cents">&nbsp;</span></div>
-      <div class="needle" aria-hidden="true"><i></i></div>
-      <div class="holes" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i></div>
-      <p class="hole-text">Mikrofonu aç ya da örnek melodiyi çal.</p>
-      <div class="demo-btns">
-        <button class="btn" type="button" data-mic aria-pressed="false"><svg><use href="#i-mic"/></svg>Mikrofonu aç</button>
-        <button class="btn" type="button" data-melody aria-pressed="false"><svg><use href="#i-note"/></svg>Örnek melodi</button>
-      </div>
-      <p class="demo-note">Ses cihazından çıkmaz; her şey tarayıcında hesaplanır.</p>
-    </div>
-    <ul class="hl">
-      <li>Android'in yerel <code>AudioRecord</code>'unu düşük gecikmeli PCM akışı için JavaScript'e köprüledim.</li>
-      <li>Temel frekans için YIN, mızıkanın düzenine eşlenmiş.</li>
-    </ul>
-    <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">GitHub'da kaynak kodu <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">Yazısını oku <span class="arrow">→</span></a></p>
-</article>
-
-<article class="project" id="ghosted" aria-labelledby="h-gh">
-    <h3 id="h-gh">Ghosted <small>UIKit · Groq</small></h3>
-    <p>Bir konuşmadan kibarca çıkmanın yolu: aldığın mesajı yapıştır, LLM sana bir çıkış yazsın. Bir mesaj seç:</p>
-    <div class="demo ghosted" data-demo="ghosted">
-      <div class="msgs">
-        <button type="button" data-msg="Cuma akşamı içmeye gelir misin?" data-reply="Çok isterdim ama bu hafta tamamen dolu. Bir dahaki sefere ben ararım!">Cuma akşamı içmeye gelir misin?</button>
-        <button type="button" data-msg="Hafta sonu taşınmama yardım eder misin?" data-reply="Keşke yapabilsem, hafta sonu şehir dışındayım. Taşınma sonrası pizza bende ama!">Hafta sonu taşınmama yardım eder misin?</button>
-        <button type="button" data-msg="Yarın sabah 7'de toplantı yapalım mı?" data-reply="7 benim için biraz erken olur. 10'dan sonra her saat uyar, sence nasıl?">Yarın sabah 7'de toplantı yapalım mı?</button>
-      </div>
-      <div class="thread" aria-live="polite"></div>
-      <p class="demo-note">Uygulamada cevapları Groq üzerinden bir LLM yazıyor; burada önceden hazırlanmış örnekler var.</p>
-    </div>
-    <ul class="hl">
-      <li>İki mod: bahane üret ya da yazdığın cevabı yumuşat.</li>
-      <li>Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.</li>
-    </ul>
-    <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">GitHub'da kaynak kodu <span class="arrow">→</span></a></p>
-</article>
-
-<article class="project" id="subsafe" aria-labelledby="h-ss">
-    <h3 id="h-ss">SubSafe <small>React Native · Google Play</small></h3>
-    <p>Çevrimdışı bir abonelik takipçisi: hesap yok, bulut yok, cihazdan çıkan veri yok. Birkaç abonelik ekle:</p>
-    <div class="demo subsafe" data-demo="subsafe">
-      <div class="subs">
-        <button type="button" data-price="10.99" aria-pressed="false">Müzik <small>€10,99</small></button>
-        <button type="button" data-price="12.99" aria-pressed="false">Dizi ve film <small>€12,99</small></button>
-        <button type="button" data-price="2.99" aria-pressed="false">Bulut depolama <small>€2,99</small></button>
-        <button type="button" data-price="29.90" aria-pressed="false">Spor salonu <small>€29,90</small></button>
-      </div>
-      <div class="sums"><p class="total">Aylık <b>€0,00</b></p><p class="sent">Gönderilen veri <b>0</b> bayt</p></div>
-    </div>
-    <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">Google Play'de aç <span class="arrow">→</span></a></p>
-</article>
-
-    <p class="note">Daha fazlası GitHub'da: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş denemeler. <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
-</section>
-
 <!-- toolkit -->
 <section class="stop" id="toolkit" aria-labelledby="h-kit">
     <h2 id="h-kit">Araçlar</h2>
@@ -205,17 +126,6 @@
       <div><dt>Backend ve yapay zekâ</dt><dd>Supabase, Groq API, Python</dd></div>
       <div><dt>Tasarım ve 3D</dt><dd>Figma, Blender, Three.js</dd></div>
     </dl>
-</section>
-
-<!-- writing -->
-<section class="stop" id="writing" aria-labelledby="h-writing">
-    <h2 id="h-writing">Yazılar</h2>
-    <blockquote class="quote">Tolstoy musun mübarek</blockquote>
-    <ul class="essays">
-      <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><b>Building a Real-Time Harmonica Tuner</b><time datetime="2026-02-24" lang="tr">24 Şub 2026</time><span lang="tr">YIN ile perde algılama ve yerel sesi gecikmeye yenilmeden JavaScript'e taşımak.</span></a></li>
-      <li><a href="https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f" lang="en"><b>Is Your Product Truly “AI-Powered” or Just AI-Bloated?</b><time datetime="2026-01-08" lang="tr">8 Oca 2026</time><span lang="tr">İhtiyacı olmayan bir ürüne model eklemenin bedeli.</span></a></li>
-    </ul>
-    <p class="links"><a href="https://medium.com/@emirucgun">Medium'da takip et <span class="arrow">→</span></a></p>
 </section>
 
 <!-- contact -->
