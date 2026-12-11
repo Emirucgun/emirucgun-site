@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3e6d2">
-<script>(function(){var d=document.documentElement;d.classList.add('js');try{var m=localStorage.getItem('mode');var n=localStorage.getItem('night');if(n===null){var h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Rome',hour:'numeric',hour12:false}).format(new Date());n=(h<7||h>=18)?'1':'0';}if(n==='1')d.classList.add('night');if(m!=='read')d.classList.add('world');}catch(e){}})();</script>
+<meta name="theme-color" content="#05070b">
+<script>(function(){var d=document.documentElement;d.classList.add('js');try{d.classList.add(localStorage.getItem('mode')==='read'?'read':'world');}catch(e){d.classList.add('world');}})();</script>
 <title>[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]</title>
-<meta name="description" content="[[iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Sitem, minyatür bir Torino'da bir tramvay yolculuğu.||iOS developer and Computer Engineering student at Politecnico di Torino. My site is a tram ride through a miniature Torino.]]">
+<meta name="description" content="[[iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Sitem bir işlemci: her proje, kendi fikrini çalıştıran bir blok.||iOS developer and Computer Engineering student at Politecnico di Torino. My site is a chip: every project is a block that runs its own idea.]]">
 <link rel="canonical" href="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
 <link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/">
 <link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en">
 <link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/">
 <meta property="og:title" content="[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]">
-<meta property="og:description" content="[[Minyatür bir Torino'da tramvaya bin: her durak bir bölüm.||Ride a tram through a miniature Torino: every stop is a chapter.]]">
+<meta property="og:description" content="[[Sitem bir işlemci. Kapağı kaldır, sinyali takip et; her proje çalışan bir blok.||My site is a chip. Lift the lid and follow the signal: every project is a block that runs.]]">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="[[tr_TR||en_US]]">
 <meta property="og:url" content="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
@@ -29,53 +29,53 @@
 <style>{{CSS}}</style>
 </head>
 <body>
-<a class="skip" href="#panel">[[İçeriğe geç||Skip to content]]</a>
+<a class="skip" href="#start">[[İçeriğe geç||Skip to content]]</a>
 
 <svg class="sprite" aria-hidden="true" width="0" height="0">
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8Z"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
-  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
 </svg>
 
 <canvas id="world" aria-hidden="true"></canvas>
-<div id="labels" aria-hidden="true"></div>
-<p class="loading" aria-hidden="true">[[Torino kuruluyor…||Building Torino…]]</p>
+<p class="loading" aria-hidden="true">[[Çip hazırlanıyor…||Powering up…]]</p>
 
 <header class="bar">
-  <a class="brand" href="#start">Emir Uçgun<small>[[iOS geliştirici||iOS developer]]</small></a>
+  <a class="brand" href="#start"><i aria-hidden="true"></i>Emir Uçgun</a>
   <div class="tools">
-    <button class="pill world-only" id="mapBtn" type="button" aria-expanded="false" aria-controls="map"><svg><use href="#i-map"/></svg><span>[[Harita||Map]]</span></button>
-    <button class="pill" id="readBtn" type="button" aria-pressed="false"><span class="to-read">[[Hızlı oku||Quick read]]</span><span class="to-world">[[3D Torino||3D Torino]]</span></button>
-    <button class="icon world-only" id="soundBtn" type="button" aria-pressed="false" aria-label="[[Ses||Sound]]"><svg><use href="#i-sound"/></svg></button>
-    <button class="icon" id="nightBtn" type="button" aria-pressed="false" aria-label="[[Gece||Night]]"><svg class="i-moon"><use href="#i-moon"/></svg><svg class="i-sun"><use href="#i-sun"/></svg></button>
+    <button class="pill" id="readBtn" type="button" aria-pressed="false"><span class="to-read">[[Hızlı oku||Quick read]]</span><span class="to-world">[[Çipe dön||Back to the chip]]</span></button>
     <div class="lang" role="group" aria-label="[[Dil||Language]]">
       <a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" {{CUR_TR}}>TR</a>
       <a href="/en" hreflang="en" lang="en" data-lang="en" {{CUR_EN}}>EN</a>
     </div>
     <a class="pill strong" href="/Emir-Ucgun-CV.pdf">CV</a>
   </div>
+  <div class="progress" aria-hidden="true"><i></i></div>
 </header>
 
-<nav class="map world-only" id="map" aria-label="[[Tramvay haritası||Tram map]]">
-  <p class="map-title">[[Hatlar||Lines]] <span><i style="background:#e8731c"></i>1 <i style="background:#2f6fd6"></i>2 <i style="background:#239a68"></i>3</span></p>
-  <svg id="mapSvg" role="group" aria-label="[[Duraklar||Stops]]"></svg>
-  <p class="map-hint">[[Bir durağa dokun, tramvay oraya gitsin. ← → tuşları da olur.||Tap a stop and the tram goes there. ← → work too.]]</p>
+<nav class="rail" aria-label="[[Bölümler||Sections]]">
+  <a href="#start"><i style="--c:#d7dbe2"></i><span>EU-1</span></a>
+  <a href="#about"><i style="--c:#6d5cff"></i><span>[[Hakkımda||About]]</span></a>
+  <a href="#experience"><i style="--c:#2bb3a3"></i><span>[[Deneyim||Experience]]</span></a>
+  <a href="#white-noise"><i style="--c:#ff8a3d"></i><span>White Noise</span></a>
+  <a href="#harmonica-tuner"><i style="--c:#f2c94c"></i><span>Harmonica Tuner</span></a>
+  <a href="#ghosted"><i style="--c:#d16bff"></i><span>Ghosted</span></a>
+  <a href="#subsafe"><i style="--c:#3ddc84"></i><span>SubSafe</span></a>
+  <a href="#toolkit"><i style="--c:#4ea8ff"></i><span>[[Araçlar||Toolkit]]</span></a>
+  <a href="#writing"><i style="--c:#ff6b8b"></i><span>[[Yazılar||Writing]]</span></a>
+  <a href="#contact"><i style="--c:#e6b85c"></i><span>[[İletişim||Contact]]</span></a>
 </nav>
 
-<main id="panel" tabindex="-1">
-  <div class="display world-only" aria-live="polite">
-    <i id="displayLine"></i><span id="display">Porta Nuova</span>
-    <button class="icon" id="panelToggle" type="button" aria-expanded="true" aria-controls="panel" aria-label="[[Paneli küçült||Collapse the panel]]"><svg><use href="#i-chev"/></svg></button>
-  </div>
+<main id="main">
 
-  <!-- ===================== Porta Nuova · start ===================== -->
-  <section class="stop active" id="start" data-label="[[Başlangıç||Start]]" aria-labelledby="h-start">
-    <p class="where"><b>Porta Nuova</b> · [[Torino'nun ana garı; yolculuk buradan başlıyor.||Torino's main station, where the ride begins.]]</p>
+<!-- ===================== the package (hero) ===================== -->
+<section class="stop hero" id="start" aria-labelledby="h-start">
+  <div class="card">
+    <p class="tag"><i style="--c:#d7dbe2"></i>EU-1 · iOS SoC</p>
     <h1 id="h-start">Emir Uçgun</h1>
     <p class="role">[[iOS geliştirici · Bilgisayar Mühendisliği, Politecnico di Torino||iOS developer · Computer Engineering, Politecnico di Torino]]</p>
     <p class="lead">[[iOS uygulamalarını uçtan uca geliştiriyorum: UIKit'ten SwiftUI'a, REST ve LLM entegrasyonundan gerçek zamanlı ses işlemeye kadar.||I build iOS apps end to end — UIKit to SwiftUI, REST and LLM integration, and custom real-time audio.]]</p>
@@ -84,164 +84,194 @@
       <a class="btn primary" href="mailto:emirucgun@gmail.com"><svg><use href="#i-mail"/></svg>[[E-posta gönder||Email me]]</a>
       <a class="btn" href="/Emir-Ucgun-CV.pdf"><svg><use href="#i-doc"/></svg>[[CV'yi aç||Open CV]]</a>
     </div>
-    <p class="clock" id="clock"><span>Torino <b data-tz="Europe/Rome">--:--</b></span><span>İstanbul <b data-tz="Europe/Istanbul">--:--</b></span><small>[[Torino'da yaşıyorum, Türkiye'den geliyorum.||I live in Torino; I'm from Türkiye.]]</small></p>
-    <div class="howto world-only">
-      <p><b>[[Minyatür bir Torino'da, bir tramvaydasın.||You're on a tram in a miniature Torino.]]</b> [[Her durak bir bölüm. Aşağıdan bir sonraki durağı seç, haritayı aç ya da bir binaya dokun. Sürükleyerek etrafa bak, tekerlekle yaklaş.||Every stop is a chapter. Pick the next stop below, open the map, or tap a building. Drag to look around, scroll to zoom.]]</p>
-    </div>
-  </section>
+    <p class="clock"><span class="osc" aria-hidden="true"></span>[[Saat kristali||Clock crystal]] · Torino <b data-tz="Europe/Rome">--:--</b> · İstanbul <b data-tz="Europe/Istanbul">--:--</b></p>
+    <p class="hint world-only"><span aria-hidden="true">↓</span> [[Kaydır: kapak kalkar, sinyal bloktan bloğa akar. Her proje, kendi fikrini çalıştıran bir blok — dokun, dene.||Scroll: the lid lifts and a signal runs from block to block. Every project is a block that runs its own idea — tap it, try it.]]</p>
+  </div>
+</section>
 
-  <!-- ===================== Politecnico · about ===================== -->
-  <section class="stop" id="about" data-label="[[Hakkımda||About]]" aria-labelledby="h-about">
-    <p class="where"><b>Politecnico</b> · [[Okulum; Bilgisayar Mühendisliği okuyorum.||My university; I study Computer Engineering here.]]</p>
+<!-- ===================== CORE · about ===================== -->
+<section class="stop" id="about" aria-labelledby="h-about">
+  <div class="card">
+    <p class="tag"><i style="--c:#6d5cff"></i>CORE · [[çekirdek||the core]]</p>
     <h2 id="h-about">[[Hakkımda||About]]</h2>
-    <div class="prose">
-      <p class="big">[[React Native ile başladım, Flutter'a geçtim ve sonunda Swift'te karar kıldım — çünkü ayrıntılar orada. Ses, animasyon, hareket: görmekten çok hissettiğin şeyler.||I started with React Native, moved into Flutter, and ended up in Swift — because that's where the details are. Audio, animation, motion: the things you feel rather than see.]]</p>
-      <p>[[Planlama ve kod üretimi için LLM'leri sürekli kullanıyorum. Yayına çıkan her satırı açıklayıp savunabildiğimden de emin oluyorum. Bu işin değerli olan tek hali bu — yaptıklarımı yazmamın sebebi de bu.||I use LLMs constantly for planning and code generation. I also make sure I can explain and defend every line that ships. That's the only version of this that's worth anything — and it's why I write about what I build.]]</p>
-      <p>[[Şu sıralar: bölümümü bitiriyorum, iOS'ta yarı zamanlı ya da staj pozisyonu arıyorum ve İtalyancamı yavaş yavaş geliştiriyorum.||Right now: finishing my degree, looking for a part-time or internship role in iOS, and slowly improving at Italian.]]</p>
-    </div>
+    <p class="big">[[React Native ile başladım, Flutter'a geçtim ve sonunda Swift'te karar kıldım — çünkü ayrıntılar orada. Ses, animasyon, hareket: görmekten çok hissettiğin şeyler.||I started with React Native, moved into Flutter, and ended up in Swift — because that's where the details are. Audio, animation, motion: the things you feel rather than see.]]</p>
+    <p>[[Planlama ve kod üretimi için LLM'leri sürekli kullanıyorum. Yayına çıkan her satırı açıklayıp savunabildiğimden de emin oluyorum. Bu işin değerli olan tek hali bu — yaptıklarımı yazmamın sebebi de bu.||I use LLMs constantly for planning and code generation. I also make sure I can explain and defend every line that ships. That's the only version of this that's worth anything — and it's why I write about what I build.]]</p>
     <dl class="facts">
       <div><dt>[[Yaşadığım yer||Based]]</dt><dd>[[Torino, İtalya||Torino, Italy]]</dd></div>
       <div><dt>[[Memleket||From]]</dt><dd>Türkiye</dd></div>
       <div><dt>[[Okul||Studying]]</dt><dd>[[Bilgisayar Müh. lisans||BSc Computer Eng.]]</dd></div>
-      <div><dt>[[Mezuniyet||Graduating]]</dt><dd>2028</dd></div>
-      <div><dt>[[Diller||Languages]]</dt><dd>[[Türkçe · İngilizce · İtalyanca||Turkish · English · Italian]]</dd></div>
-      <div><dt>[[Aradığım||Looking for]]</dt><dd>[[iOS stajı / yarı zamanlı||iOS internship / part-time]]</dd></div>
+      <div><dt>[[Diller||Languages]]</dt><dd>TR · EN · IT</dd></div>
     </dl>
     <div class="degree" id="degree" data-start="2024-09-15" data-end="2028-07-15">
-      <div class="degree-head"><b>[[Lisans||Degree]]</b><span id="degreeText">2024 → 2028</span></div>
+      <div class="degree-head"><b>[[Lisans · 2024 → 2028||Degree · 2024 → 2028]]</b><span id="degreeText"></span></div>
       <div class="track" aria-hidden="true"><i id="degreeBar" style="width:55%"></i></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== Piazza Castello · experience ===================== -->
-  <section class="stop" id="experience" data-label="[[Deneyim||Experience]]" aria-labelledby="h-exp">
-    <p class="where"><b>Piazza Castello</b> · [[Şehrin merkezi; üç hattın kesiştiği yer.||The heart of the city, where three lines meet.]]</p>
+<!-- ===================== L2 CACHE · experience ===================== -->
+<section class="stop" id="experience" aria-labelledby="h-exp">
+  <div class="card">
+    <p class="tag"><i style="--c:#2bb3a3"></i>L2 CACHE · [[öğrendiklerim||what I learned]]</p>
     <h2 id="h-exp">[[Deneyim||Experience]]</h2>
     <article class="job" id="flo">
       <div class="job-head"><h3>Flo</h3><span class="when">[[İstanbul · Tem — Ağu 2026||Istanbul · Jul — Aug 2026]]</span></div>
       <p class="what">[[iOS Geliştirme Stajyeri||iOS Development Intern]]</p>
-      <p>[[Geçen yaz Flo'da, altı kişilik bir iOS ekibinin içinde iki uygulama geliştirdim — önce production koduna uymak için UIKit ve Storyboard'larla, ekip geçişe başlayınca da SwiftUI ile.||Last summer I shipped two apps inside a six-person iOS team at Flo — starting in UIKit with Storyboards to match the production codebase, then moving to SwiftUI as the team began migrating.]]</p>
+      <p>[[Altı kişilik bir iOS ekibinin içinde iki uygulama geliştirdim — önce production koduna uymak için UIKit ve Storyboard'larla, ekip geçişe başlayınca SwiftUI ile.||Shipped two apps inside a six-person iOS team — starting in UIKit with Storyboards to match the production codebase, then moving to SwiftUI as the team began migrating.]]</p>
       <dl class="stats">
         <div><dt>[[Uygulama||Apps]]</dt><dd>2</dd></div>
         <div><dt>[[Süre||Duration]]</dt><dd>[[30 gün||30 days]]</dd></div>
         <div><dt>[[Ekip||Team]]</dt><dd>6</dd></div>
         <div><dt>[[Geçiş||Migration]]</dt><dd>UIKit → SwiftUI</dd></div>
       </dl>
-      <ul class="hl">
-        <li>[[Altı kişilik bir iOS ekibinde iki eksiksiz iOS uygulamasını uçtan uca geliştirdim.||Built two complete iOS applications end to end in a six-person iOS team.]]</li>
-        <li>[[UIKit ve Storyboard'larla başladım, ekip geçişe başlayınca SwiftUI'a geçtim.||Started in UIKit and Storyboards, then moved to SwiftUI as the team migrated.]]</li>
-        <li>[[Günlük stand-up'lar, görev bölme, kıdemli mühendisle kod incelemesi ve güncelleme–yayın döngüsü.||Daily standups, task breakdown, code review with the senior engineer, and the update and release cycle.]]</li>
-      </ul>
+      <p class="small">[[Günlük stand-up'lar, görev bölme, kıdemli mühendisle kod incelemesi ve güncelleme–yayın döngüsü.||Daily standups, task breakdown, code review with the senior engineer, and the update and release cycle.]]</p>
     </article>
     <article class="job" id="gdsc">
       <div class="job-head"><h3>GDSC</h3><span class="when">2023 — 2024</span></div>
       <p class="what">[[Çekirdek Üye ve Etkinlik Koordinatörü||Core Member & Event Coordinator]]</p>
       <p>[[100'den fazla öğrencinin katıldığı bir teknoloji zirvesini birlikte düzenledik; beş teknik atölye ve konuşma yürüttüm.||Co-organised a technology summit for 100+ students and ran five technical workshops and tech talks.]]</p>
     </article>
-    <article class="job" id="polito">
-      <div class="job-head"><h3>Politecnico di Torino</h3><span class="when">[[2024 — 2028 (beklenen)||2024 — expected 2028]]</span></div>
-      <p class="what">[[Bilgisayar Mühendisliği lisans||BSc in Computer Engineering]]</p>
-    </article>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== Mole Antonelliana · projects ===================== -->
-  <section class="stop" id="projects" data-label="[[Projeler||Projects]]" aria-labelledby="h-proj">
-    <p class="where"><b>Mole Antonelliana</b> · [[Torino'nun simgesi; içinde Ulusal Sinema Müzesi var. Projelerim de burada, perdede.||Torino's landmark, home of the National Cinema Museum. My projects are on screen here.]]</p>
-    <h2 id="h-proj">[[Projeler||Projects]]</h2>
-    <div class="plist">
-      <details class="p" id="white-noise" open>
-        <summary><span class="name">White Noise<small>[[Prosedürel ortam sesi mikseri||Procedural ambient mixer]]</small></span><span class="tag">SwiftUI</span></summary>
-        <div class="p-body">
-          <p>[[Çok kanallı, prosedürel bir ortam sesi mikserine dayanan odak ve uyku uygulaması. Hiçbir ses döngüye alınmış bir kayıt değil: ses o anda üretiliyor.||A focus and sleep app built on a multi-channel procedural ambient mixer. Nothing is a looped sample: the sound is generated.]]</p>
-          <ul class="hl">
-            <li>[[Özel <code>AVAudioSourceNode</code> blokları sesi gerçek zamanlı üretiyor; binaural katmanlar bir Pomodoro sayacıyla birbirine geçiyor.||Custom <code>AVAudioSourceNode</code> blocks generate audio in real time, with binaural-beat layers cross-faded by a Pomodoro timer.]]</li>
-            <li>[[Singleton ses ve ekran yöneticileriyle MVVM mimarisi.||MVVM architecture with singleton audio and display managers.]]</li>
-            <li>[[Cam efektli SwiftUI materyalleri ve prosedürel animasyon; gece için OLED dostu düşük parlaklık modu.||Glassmorphic SwiftUI materials and procedural animation; an OLED-safe low-luminance mode for overnight use.]]</li>
-          </ul>
-          <p class="links"><a href="https://github.com/Emirucgun/wn0">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
-        </div>
-      </details>
-      <details class="p" id="harmonica-tuner">
-        <summary><span class="name">Harmonica Tuner<small>[[Mızıka için gerçek zamanlı akort||Real-time harmonica tuner]]</small></span><span class="tag">React Native</span></summary>
-        <div class="p-body">
-          <p>[[10 delikli diatonik mızıkalar için gerçek zamanlı perde algılama: hangi delik, üfleme mi çekme mi, kaç sent sapma var — hepsini söylüyor.||Real-time pitch detection for 10-hole diatonic harmonicas — it tells you which hole, whether to blow or draw, and how many cents off you are.]]</p>
-          <ul class="hl">
-            <li>[[Android'in yerel <code>AudioRecord</code>'unu, düşük gecikmeli PCM akışı için JavaScript iş parçacığına köprüledim.||Bridged Android's native <code>AudioRecord</code> to the JavaScript thread for low-latency PCM streaming.]]</li>
-            <li>[[Temel frekans tahmini için YIN algoritması, mızıkanın düzenine eşlenmiş.||YIN algorithm for fundamental-frequency estimation, mapped to the harmonica layout.]]</li>
-          </ul>
-          <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">[[Yazısını oku||Read the write-up]] <span class="arrow">→</span></a></p>
-        </div>
-      </details>
-      <details class="p" id="ghosted">
-        <summary><span class="name">Ghosted<small>[[Bir konuşmadan kibarca çıkmanın yolu||A polite way out]]</small></span><span class="tag">UIKit</span></summary>
-        <div class="p-body">
-          <p>[[Konuşmadan çıkış asistanı: az önce aldığın mesajı yapıştır, bir LLM sana kibar bir çıkış yolu yazsın.||A conversation-exit assistant: paste the message you just received, get a polite way out drafted by an LLM.]]</p>
-          <ul class="hl">
-            <li>[[Groq LLM çıkarımı ile iki mod: bir bahane üret ya da yazdığın cevabı yumuşat.||Groq LLM inference behind two modes — generate an excuse, or soften a reply you already wrote.]]</li>
-            <li>[[Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.||UIKit with Storyboards and programmatic UI; usage streaks persisted locally.]]</li>
-          </ul>
-          <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
-        </div>
-      </details>
-      <details class="p" id="subsafe">
-        <summary><span class="name">SubSafe<small>[[Çevrimdışı abonelik takipçisi · yayında||Offline subscription tracker · live]]</small></span><span class="tag">Google Play</span></summary>
-        <div class="p-body">
-          <p>[[Google Play'de yayında olan, çevrimdışı çalışan bir abonelik takipçisi.||An offline subscription tracker, published on Google Play.]]</p>
-          <ul class="hl">
-            <li>[[Baştan yerel öncelikli: hesap yok, bulut yok, cihazdan çıkan veri yok.||Local-first by design: no account, no cloud, no data leaving the device.]]</li>
-            <li>[[Uçtan uca bir yayınlama alıştırması olarak React Native ve Expo ile geliştirildi.||Built with React Native and Expo as an end-to-end publishing exercise.]]</li>
-          </ul>
-          <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">[[Google Play'de aç||Get it on Google Play]] <span class="arrow">→</span></a></p>
-        </div>
-      </details>
+<!-- ===================== AUDIO DSP · White Noise ===================== -->
+<section class="stop" id="white-noise" aria-labelledby="h-wn">
+  <div class="card">
+    <p class="tag"><i style="--c:#ff8a3d"></i>AUDIO DSP · [[proje 1||project 1]]</p>
+    <h2 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h2>
+    <p>[[Odak ve uyku için bir uygulama. Hiçbir ses döngüye alınmış bir kayıt değil: her şey o anda, kodla üretiliyor. Aşağıdaki mikser de öyle — dene:||A focus and sleep app. Nothing is a looped sample: everything is generated, live, in code. So is the mixer below — try it:]]</p>
+    <div class="demo noise" data-demo="noise">
+      <button class="play" type="button" data-play aria-pressed="false"><svg class="i-play"><use href="#i-play"/></svg><svg class="i-pause"><use href="#i-pause"/></svg><span class="sr">[[Çal / durdur||Play / pause]]</span></button>
+      <div class="meter" aria-hidden="true"></div>
+      <label><span>[[Yağmur||Rain]]</span><input type="range" name="rain" min="0" max="100" value="55"></label>
+      <label><span>[[Rüzgâr||Wind]]</span><input type="range" name="wind" min="0" max="100" value="35"></label>
+      <label><span>Binaural</span><input type="range" name="binaural" min="0" max="100" value="20"></label>
+      <p class="demo-note">[[Uygulamadaki <code>AVAudioSourceNode</code> motorunun Web Audio ile kurulmuş küçük bir kardeşi. Kulaklıkla daha iyi.||A small sibling of the app's <code>AVAudioSourceNode</code> engine, built with Web Audio. Better with headphones.]]</p>
     </div>
-    <p class="note">[[Daha fazlası GitHub'da: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş birkaç deneme.||More on GitHub: student projects, Blender models, and a few things that never became products.]] <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
-  </section>
+    <ul class="hl">
+      <li>[[Özel <code>AVAudioSourceNode</code> blokları sesi gerçek zamanlı üretiyor; binaural katmanlar bir Pomodoro sayacıyla birbirine geçiyor.||Custom <code>AVAudioSourceNode</code> blocks generate audio in real time, with binaural-beat layers cross-faded by a Pomodoro timer.]]</li>
+      <li>[[Singleton ses ve ekran yöneticileriyle MVVM; cam efektli SwiftUI materyalleri ve gece için OLED dostu bir mod.||MVVM with singleton audio and display managers; glassmorphic SwiftUI materials and an OLED-safe mode for overnight use.]]</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/wn0">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
+  </div>
+</section>
 
-  <!-- ===================== Murazzi del Po · writing ===================== -->
-  <section class="stop" id="writing" data-label="[[Yazılar||Writing]]" aria-labelledby="h-writing">
-    <p class="where"><b>Murazzi del Po</b> · [[Nehir kıyısı: düşünmek için iyi bir yer.||The riverside: a good place to think.]]</p>
+<!-- ===================== PITCH UNIT · Harmonica Tuner ===================== -->
+<section class="stop" id="harmonica-tuner" aria-labelledby="h-ht">
+  <div class="card">
+    <p class="tag"><i style="--c:#f2c94c"></i>PITCH UNIT · [[proje 2||project 2]]</p>
+    <h2 id="h-ht">Harmonica Tuner <small>React Native · Expo</small></h2>
+    <p>[[10 delikli mızıka için gerçek zamanlı akort: hangi delik, üfleme mi çekme mi, kaç sent sapma. Uygulamadaki YIN algoritması burada da çalışıyor:||Real-time tuning for a 10-hole harmonica: which hole, blow or draw, and how many cents off. The app's YIN algorithm runs here too:]]</p>
+    <div class="demo tuner" data-demo="tuner" aria-live="polite">
+      <div class="readout"><b class="note">—</b><span class="cents">&nbsp;</span></div>
+      <div class="needle" aria-hidden="true"><i></i></div>
+      <div class="holes" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i></div>
+      <p class="hole-text">[[Mikrofonu aç ya da örnek melodiyi çal.||Turn on the microphone, or play the sample melody.]]</p>
+      <div class="demo-btns">
+        <button class="btn" type="button" data-mic aria-pressed="false"><svg><use href="#i-mic"/></svg>[[Mikrofonu aç||Use the microphone]]</button>
+        <button class="btn" type="button" data-melody aria-pressed="false"><svg><use href="#i-note"/></svg>[[Örnek melodi||Sample melody]]</button>
+      </div>
+      <p class="demo-note">[[Ses cihazından çıkmaz; her şey tarayıcında hesaplanır.||The audio never leaves your device; everything is computed in your browser.]]</p>
+    </div>
+    <ul class="hl">
+      <li>[[Android'in yerel <code>AudioRecord</code>'unu düşük gecikmeli PCM akışı için JavaScript'e köprüledim.||Bridged Android's native <code>AudioRecord</code> to JavaScript for low-latency PCM streaming.]]</li>
+      <li>[[Temel frekans için YIN, mızıkanın düzenine eşlenmiş.||YIN for the fundamental frequency, mapped to the harmonica layout.]]</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">[[Yazısını oku||Read the write-up]] <span class="arrow">→</span></a></p>
+  </div>
+</section>
+
+<!-- ===================== LANGUAGE ENGINE · Ghosted ===================== -->
+<section class="stop" id="ghosted" aria-labelledby="h-gh">
+  <div class="card">
+    <p class="tag"><i style="--c:#d16bff"></i>LANGUAGE ENGINE · [[proje 3||project 3]]</p>
+    <h2 id="h-gh">Ghosted <small>UIKit · Groq</small></h2>
+    <p>[[Bir konuşmadan kibarca çıkmanın yolu: aldığın mesajı yapıştır, LLM sana bir çıkış yazsın. Bir mesaj seç:||A polite way out of a conversation: paste the message you got, and an LLM drafts your exit. Pick a message:]]</p>
+    <div class="demo ghosted" data-demo="ghosted">
+      <div class="msgs">
+        <button type="button" data-msg="[[Cuma akşamı içmeye gelir misin?||Drinks on Friday?]]" data-reply="[[Çok isterdim ama bu hafta tamamen dolu. Bir dahaki sefere ben ararım!||I'd love to, but this week is packed. Next time it's on me!]]">[[Cuma akşamı içmeye gelir misin?||Drinks on Friday?]]</button>
+        <button type="button" data-msg="[[Hafta sonu taşınmama yardım eder misin?||Can you help me move this weekend?]]" data-reply="[[Keşke yapabilsem, hafta sonu şehir dışındayım. Taşınma sonrası pizza bende ama!||Wish I could — I'm out of town this weekend. Post-move pizza is on me, though!]]">[[Hafta sonu taşınmama yardım eder misin?||Can you help me move this weekend?]]</button>
+        <button type="button" data-msg="[[Yarın sabah 7'de toplantı yapalım mı?||Meeting tomorrow at 7am?]]" data-reply="[[7 benim için biraz erken olur. 10'dan sonra her saat uyar, sence nasıl?||7 is a little early for me. Any time after 10 works — how does that sound?]]">[[Yarın sabah 7'de toplantı yapalım mı?||Meeting tomorrow at 7am?]]</button>
+      </div>
+      <div class="thread" aria-live="polite"></div>
+      <p class="demo-note">[[Uygulamada cevapları Groq üzerinden bir LLM yazıyor; burada önceden hazırlanmış örnekler var.||In the app an LLM writes the replies through Groq; here they are prepared examples.]]</p>
+    </div>
+    <ul class="hl">
+      <li>[[İki mod: bahane üret ya da yazdığın cevabı yumuşat.||Two modes: generate an excuse, or soften a reply you already wrote.]]</li>
+      <li>[[Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.||UIKit with Storyboards and programmatic UI; usage streaks persisted locally.]]</li>
+    </ul>
+    <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
+  </div>
+</section>
+
+<!-- ===================== SECURE ENCLAVE · SubSafe ===================== -->
+<section class="stop" id="subsafe" aria-labelledby="h-ss">
+  <div class="card">
+    <p class="tag"><i style="--c:#3ddc84"></i>SECURE ENCLAVE · [[proje 4||project 4]]</p>
+    <h2 id="h-ss">SubSafe <small>React Native · Google Play</small></h2>
+    <p>[[Çevrimdışı bir abonelik takipçisi: hesap yok, bulut yok, cihazdan çıkan veri yok. Birkaç abonelik ekle; çipteki paketler sınıra çarpıp geri dönüyor:||An offline subscription tracker: no account, no cloud, no data leaving the device. Add a few subscriptions — on the chip, the packets hit the fence and come back:]]</p>
+    <div class="demo subsafe" data-demo="subsafe">
+      <div class="subs">
+        <button type="button" data-price="10.99" aria-pressed="false">[[Müzik||Music]] <small>€10,99</small></button>
+        <button type="button" data-price="12.99" aria-pressed="false">[[Dizi ve film||Films & series]] <small>€12,99</small></button>
+        <button type="button" data-price="2.99" aria-pressed="false">[[Bulut depolama||Cloud storage]] <small>€2,99</small></button>
+        <button type="button" data-price="29.90" aria-pressed="false">[[Spor salonu||Gym]] <small>€29,90</small></button>
+      </div>
+      <div class="sums"><p class="total">[[Aylık||Monthly]] <b>€0,00</b></p><p class="sent">[[Gönderilen veri||Data sent]] <b>0</b> [[bayt||bytes]]</p></div>
+    </div>
+    <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">[[Google Play'de aç||Get it on Google Play]] <span class="arrow">→</span></a></p>
+    <p class="note">[[Daha fazlası GitHub'da: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş denemeler.||More on GitHub: student projects, Blender models, and experiments that never became products.]] <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
+  </div>
+</section>
+
+<!-- ===================== INSTRUCTION SET · toolkit ===================== -->
+<section class="stop" id="toolkit" aria-labelledby="h-kit">
+  <div class="card">
+    <p class="tag"><i style="--c:#4ea8ff"></i>INSTRUCTION SET · [[komut seti||what it runs]]</p>
+    <h2 id="h-kit">[[Araçlar||Toolkit]]</h2>
+    <div class="isa">
+      <div><h3>iOS</h3><p><code>SWIFT</code><code>SWIFTUI</code><code>UIKIT</code><code>AVAUDIOENGINE</code></p></div>
+      <div><h3>[[Çok platformlu||Cross-platform]]</h3><p><code>REACT_NATIVE</code><code>EXPO</code><code>TYPESCRIPT</code></p></div>
+      <div><h3>[[Backend ve yapay zekâ||Backend & AI]]</h3><p><code>SUPABASE</code><code>GROQ_API</code><code>PYTHON</code></p></div>
+      <div><h3>[[Tasarım ve 3D||Design & 3D]]</h3><p><code>FIGMA</code><code>BLENDER</code><code>THREE_JS</code></p></div>
+    </div>
+    <p class="note">[[Bu çip de Three.js ile kodla çizildi: model dosyası yok, her blok birkaç kutu ve bir kanvas dokusu.||This chip is drawn in code with Three.js: no model files, every block is a few boxes and a canvas texture.]]</p>
+  </div>
+</section>
+
+<!-- ===================== LOG PORT · writing ===================== -->
+<section class="stop" id="writing" aria-labelledby="h-writing">
+  <div class="card">
+    <p class="tag"><i style="--c:#ff6b8b"></i>LOG PORT · [[çıktılar||output]]</p>
     <h2 id="h-writing">[[Yazılar||Writing]]</h2>
     <blockquote class="quote">[[Anlatamıyorsam, yayına çıkarmam.||If I can't explain it, I don't ship it.]]</blockquote>
-    <p>[[Bir şeyi zor yoldan öğrendiğimde yazıyorum — çoğunlukla mobil geliştirmenin bir özete sığmayan taraflarını. Yazılarım Medium'da ve İngilizce.||I write when I learn something the hard way. Mostly about the parts of mobile development that don't survive a summary.]]</p>
     <ul class="essays">
-      <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><b>Building a Real-Time Harmonica Tuner</b><time datetime="2026-02-24" {{LANGATTR}}>[[24 Şub 2026||Feb 24, 2026]]</time><span {{LANGATTR}}>[[YIN ile perde algılama, sent sapması ve yerel sesi gecikmeye yenilmeden JavaScript'e taşımak.||YIN pitch detection, cents deviation, and getting native audio into JavaScript without latency killing it.]]</span></a></li>
-      <li><a href="https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f" lang="en"><b>Is Your Product Truly “AI-Powered” or Just AI-Bloated?</b><time datetime="2026-01-08" {{LANGATTR}}>[[8 Oca 2026||Jan 8, 2026]]</time><span {{LANGATTR}}>[[İhtiyacı olmayan bir ürüne model eklemenin bedeli; bir özelliği gösterişten ayırmak.||What it costs to bolt a model onto a product that never needed one, and how to tell a feature from a gimmick.]]</span></a></li>
+      <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><b>Building a Real-Time Harmonica Tuner</b><time datetime="2026-02-24" {{LANGATTR}}>[[24 Şub 2026||Feb 24, 2026]]</time><span {{LANGATTR}}>[[YIN ile perde algılama ve yerel sesi gecikmeye yenilmeden JavaScript'e taşımak.||YIN pitch detection, and getting native audio into JavaScript without latency killing it.]]</span></a></li>
+      <li><a href="https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f" lang="en"><b>Is Your Product Truly “AI-Powered” or Just AI-Bloated?</b><time datetime="2026-01-08" {{LANGATTR}}>[[8 Oca 2026||Jan 8, 2026]]</time><span {{LANGATTR}}>[[İhtiyacı olmayan bir ürüne model eklemenin bedeli.||What it costs to bolt a model onto a product that never needed one.]]</span></a></li>
     </ul>
-    <p><a class="btn" href="https://medium.com/@emirucgun">[[Medium'da takip et||Follow on Medium]] <span class="arrow">→</span></a></p>
-  </section>
+    <p class="links"><a href="https://medium.com/@emirucgun">[[Medium'da takip et||Follow on Medium]] <span class="arrow">→</span></a></p>
+  </div>
+</section>
 
-  <!-- ===================== Valentino · toolkit ===================== -->
-  <section class="stop" id="toolkit" data-label="[[Araçlar||Toolkit]]" aria-labelledby="h-kit">
-    <p class="where"><b>Parco del Valentino</b> · [[Po kıyısında bir park ve bir şato.||A park and a castle on the Po.]]</p>
-    <h2 id="h-kit">[[Araçlar||Toolkit]]</h2>
-    <div class="kit">
-      <div><h3>iOS</h3><ul class="chips"><li>Swift</li><li>SwiftUI</li><li>UIKit</li><li>AVAudioEngine</li></ul></div>
-      <div><h3>[[Çok platformlu||Cross-platform]]</h3><ul class="chips"><li>React Native</li><li>Expo</li><li>TypeScript</li></ul></div>
-      <div><h3>[[Backend ve yapay zekâ||Backend & AI]]</h3><ul class="chips"><li>Supabase</li><li>Groq API</li><li>Python</li></ul></div>
-      <div><h3>[[Tasarım ve 3D||Design & 3D]]</h3><ul class="chips"><li>Figma</li><li>Blender</li><li>Three.js</li></ul></div>
-    </div>
-    <p class="note">[[Bu şehir de Three.js ile, kodla kuruldu: hiçbir model dosyası yok, her bina birkaç kutu ve koniden ibaret.||This city is built with Three.js, in code: no model files, every building is a few boxes and cones.]]</p>
-  </section>
-
-  <!-- ===================== Caffè al Bicerin · contact ===================== -->
-  <section class="stop" id="contact" data-label="[[İletişim||Contact]]" aria-labelledby="h-contact">
-    <p class="where"><b>Caffè al Bicerin</b> · [[1763'ten beri kahve, çikolata ve kremadan bicerin yapan küçük bir kafe. Kahve benden.||A tiny café serving bicerin — coffee, chocolate and cream — since 1763. The coffee's on me.]]</p>
+<!-- ===================== I/O · contact ===================== -->
+<section class="stop" id="contact" aria-labelledby="h-contact">
+  <div class="card">
+    <p class="tag"><i style="--c:#e6b85c"></i>I/O · [[pinler||the pins]]</p>
     <h2 id="h-contact">[[İletişim||Contact]]</h2>
     <div class="mail"><a href="mailto:emirucgun@gmail.com">emirucgun@gmail.com</a><button class="btn" type="button" data-copy="emirucgun@gmail.com"><svg><use href="#i-copy"/></svg>[[Kopyala||Copy]]</button></div>
-    <p class="note">[[Genelde aynı gün, çoğu zaman birkaç saat içinde dönerim · CET, Torino||I usually reply the same day, often within hours · CET, Torino]]</p>
-    <ul class="links">
-      <li><a href="https://www.linkedin.com/in/eucgun"><span>LinkedIn</span><small>in/eucgun</small><span class="arrow">→</span></a></li>
-      <li><a href="https://github.com/Emirucgun"><span>GitHub</span><small>@Emirucgun</small><span class="arrow">→</span></a></li>
-      <li><a href="https://medium.com/@emirucgun"><span>Medium</span><small>@emirucgun</small><span class="arrow">→</span></a></li>
-      <li><a href="/Emir-Ucgun-CV.pdf"><span>CV</span><small>[[PDF · tek sayfa||PDF · one page]]</small><span class="arrow">→</span></a></li>
-      <li><a href="/emir-ucgun.vcf" download><span>[[Kişilere kaydet||Save contact]]</span><small>vCard</small><span class="arrow">→</span></a></li>
-      <li><button type="button" data-qr><span>[[QR kodu||QR code]]</span><small>[[Siteyi başka bir telefonda aç||Open the site on another phone]]</small><span class="arrow">→</span></button></li>
+    <p class="note">[[Genelde aynı gün dönerim · CET, Torino||I usually reply the same day · CET, Torino]]</p>
+    <ul class="pins">
+      <li><a href="https://www.linkedin.com/in/eucgun"><code>P1</code><span>LinkedIn</span><small>in/eucgun</small></a></li>
+      <li><a href="https://github.com/Emirucgun"><code>P2</code><span>GitHub</span><small>@Emirucgun</small></a></li>
+      <li><a href="https://medium.com/@emirucgun"><code>P3</code><span>Medium</span><small>@emirucgun</small></a></li>
+      <li><a href="/Emir-Ucgun-CV.pdf"><code>P4</code><span>CV</span><small>PDF</small></a></li>
+      <li><a href="/emir-ucgun.vcf" download><code>P5</code><span>[[Kişilere kaydet||Save contact]]</span><small>vCard</small></a></li>
+      <li><button type="button" data-qr><code>P6</code><span>[[QR kodu||QR code]]</span><small>[[Başka telefonda aç||Open on a phone]]</small></button></li>
     </ul>
-  </section>
+    <p class="foot">© 2026 Emir Uçgun · [[Torino'da kodla çizildi.||Drawn in code, in Torino.]] · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[Read in English||Türkçe oku]]</a></p>
+  </div>
+</section>
 
-  <nav class="next world-only" id="next" aria-label="[[Buradan gidilebilecek duraklar||Stops you can ride to from here]]"></nav>
-  <footer class="foot">© 2026 Emir Uçgun · [[Torino'da kodla kuruldu.||Built in code, in Torino.]] · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[Read in English||Türkçe oku]]</a></footer>
 </main>
 
 <dialog class="qr" id="qr" aria-labelledby="qrName">
