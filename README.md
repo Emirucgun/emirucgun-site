@@ -12,32 +12,44 @@ successfully", Comic Sans everywhere, a CV button that runs away, error dialogs 
 The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe) are unchanged.
 `prefers-reduced-motion` stops the little animation there is (RGB).
 
-## Files
-The main page is plain HTML, CSS and JavaScript. No frameworks, no build tools other than one small Python script.
+## Pages
+Each page is its own HTML file. **Edit the file you see; there is no build step.**
+The Turkish pages are in the root, the English ones in `en/`. Changing a Turkish page does not change the
+English one: edit both if you want both to match.
 
+| Menu item | Turkish file → address | English file → address |
+| --- | --- | --- |
+| Ana Sayfa (intro, about, experience, tools, contact) | `index.html` → `/` | `en/index.html` → `/en` |
+| Projelerim (with the four demos) | `projeler.html` → `/projeler` | `en/projects.html` → `/en/projects` |
+| Yazılarım | `yazilar.html` → `/yazilar` | `en/writing.html` → `/en/writing` |
+| AI Resimlerim | `ai-resimlerim.html` → `/ai-resimlerim` | `en/ai-images.html` → `/en/ai-images` |
+| Playlist | `playlist.html` → `/playlist` | `en/playlist.html` → `/en/playlist` |
+
+The header, menu and footer are repeated in every page: to change the menu, change it in all ten files.
+
+## Pictures and videos (no code needed)
+Each folder has a `BENIOKU.txt` that explains it in Turkish.
+- **Home page background:** `img/arkaplan/arkaplan.jpg` (or `.png`). Repeated like tiles, at its own size.
+- **AI images:** `img/ai-resimler/1.jpg`, `2.jpg`, `3.jpg`… (`.png`, `.webp`, `.jpeg` work too). Don't skip a number.
+- **Playlist:** `playlist/videolar.txt`, one YouTube link per line, optionally ` | title` after it.
+
+## Other files
 | File | What it is |
 | --- | --- |
-| `tools/site/page.html` | **The page itself.** Both languages side by side: `[[Türkçe||English]]`. |
-| `tools/site/build.py` | Turns `page.html` into `index.html` (Turkish), `en/index.html` (English) and `404.html`. |
-| `site.css` | All the styles for the page, in numbered sections with comments. |
-| `main.js` | The small things the page does: copy email, language cookie, clocks, degree bar, RGB ON, visitor counter, and the cheat-code switch. |
-| `demos.js` | The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe). |
+| `site.css` | All the styles, in numbered sections with comments. |
+| `main.js` | Runs on every page: copy email, language cookie, clocks, degree bar, RGB ON, visitor counter, the cheat-code switch. |
+| `demos.js` | The four project demos (only on the projects page). |
+| `media.js` | Fills the AI images gallery and the playlist. |
 | `troll.js`, `troll.css` | The cheat code. Loaded only when someone turns it on. |
-| `img/emoji-240.webp`, `img/emoji-480.webp` | The picture next to the intro (the second one is for sharp screens). |
+| `img/emoji-240.webp`, `img/emoji-480.webp` | The picture next to the intro. |
+| `404.html` | The blue-screen "page not found". |
 | `tools/site/images.cjs` | Renders `og.png`, `og-en.png` (link previews) and `apple-touch-icon.png`. Needs Playwright. |
 | `middleware.js` | On Vercel: on `/`, picks the language (`?lang=`, then the `lang` cookie, then the browser's language). It also serves the studio home page (below). |
 
-**Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
-
-## Editing
-- **Text:** edit `tools/site/page.html` (both languages), then run `python3 tools/site/build.py`.
-  Never edit `index.html` or `en/index.html` by hand: the next build overwrites them.
-- **Styles:** edit `site.css` directly. No build needed.
-- **Scripts:** edit `main.js`, `demos.js` or `troll.js` directly. No build needed.
-- **New project:** copy one `<article class="project">` inside `#projects` in `page.html`, change it, rebuild.
+**Contact details** appear in: `index.html`, `en/index.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Local preview
-`python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.
+`npx serve .` from the repository root and visit `localhost:3000`, `localhost:3000/projeler` or `localhost:3000/en`. Language detection and redirects only run on Vercel.
 
 ## Deploy
 Hosted on Vercel, connected to this repository (`main` branch, auto-deploy on push).

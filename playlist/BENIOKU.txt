@@ -1,0 +1,15 @@
+PLAYLIST
+========
+
+"Playlist" sayfasındaki videolar bu klasördeki videolar.txt dosyasından gelir.
+
+videolar.txt içine her satıra bir YouTube bağlantısı yaz. İstersen bağlantıdan sonra
+" | " koyup bir başlık ekle:
+
+    https://www.youtube.com/watch?v=VIDEO_KODU | Sanatçı – Şarkı (canlı)
+    https://youtu.be/VIDEO_KODU
+
+- youtube.com/watch?v=..., youtu.be/..., /shorts/... ve /live/... bağlantılarının hepsi çalışır.
+- # ile başlayan satırlar senin notların, sayfada görünmez.
+- Videolar dosyadaki sırayla görünür.
+- Kod değiştirmen gerekmez. (Merak edersen: media.js)

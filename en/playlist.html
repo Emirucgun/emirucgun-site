@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Playlist — Emir Uçgun</title>
+<meta name="description" content="iOS developer and Computer Engineering student at Politecnico di Torino. Projects, writing and contact.">
+<link rel="canonical" href="https://www.emirucgun.com/en/playlist">
+<link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/playlist">
+<link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en/playlist">
+<link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/playlist">
+<meta property="og:title" content="Playlist — Emir Uçgun">
+<meta property="og:description" content="iOS developer · Computer Engineering, Politecnico di Torino. Projects you can try in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://www.emirucgun.com/en/playlist">
+<meta property="og:image" content="https://www.emirucgun.com/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+<script src="/main.js" defer></script>
+<script src="/media.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#playlist">Skip to content</a>
+
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+</svg>
+
+<div class="page">
+<header class="top">
+  <p class="title"><a href="/en">Emir Uçgun's Home Page</a></p>
+  <p class="lang" role="group" aria-label="Language"><a href="/playlist" hreflang="tr" lang="tr" data-lang="tr">Türkçe</a> | <a href="/en/playlist" hreflang="en" lang="en" data-lang="en" aria-current="page">English</a></p>
+</header>
+
+<div class="cols">
+<nav class="menu" aria-label="Menu">
+  <p class="bar">Menu</p>
+  <ul>
+    <li><a href="/en">Home</a></li>
+    <li><a href="/en#about">About Me</a></li>
+    <li><a href="/en#experience">Experience</a></li>
+    <li><a href="/en/projects">My Projects</a></li>
+    <li><a href="/en/writing">My Writing</a></li>
+    <li><a href="/en/ai-images">My AI Images</a></li>
+    <li><a href="/en/playlist" aria-current="page">Playlist</a></li>
+    <li><a href="/en#contact">Contact</a></li>
+  </ul>
+  <p class="bar">Links</p>
+  <ul>
+    <li><a href="/Emir-Ucgun-CV.pdf">CV (PDF)</a></li>
+    <li><a href="https://github.com/Emirucgun">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/eucgun">LinkedIn</a></li>
+    <li><a href="https://medium.com/@emirucgun">Medium</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<!-- playlist -->
+<section class="stop" id="playlist" aria-labelledby="h-playlist">
+    <h2 id="h-playlist">Songs and Live Performances I Love</h2>
+    <p>Songs and live performances I never get tired of. Click a video to play it here.</p>
+    <!-- The videos come from playlist/videolar.txt: one YouTube link per line (see BENIOKU.txt in that folder) -->
+    <div class="videos" data-playlist="/playlist/videolar.txt"></div>
+    <p class="note empty" hidden>No videos yet.</p>
+</section>
+
+</main>
+</div>
+
+<footer class="bottom">
+  <p>Visitors: <span class="counter" id="hits">001337</span></p>
+  <p><a href="mailto:emirucgun@gmail.com?subject=Guestbook">Sign the guestbook</a> · Last updated: <span id="updated" data-date="2026-12-11">2026-12-11</span></p>
+  <p class="small">Copyright © 2026 Emir Uçgun · Best viewed at 800×600. · <button type="button" data-troll>Cheat code</button></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

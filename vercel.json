@@ -81,12 +81,12 @@
     },
     {
       "source": "/work",
-      "destination": "/#projects",
+      "destination": "/projeler",
       "permanent": false
     },
     {
       "source": "/writing",
-      "destination": "/#writing",
+      "destination": "/yazilar",
       "permanent": false
     }
   ]

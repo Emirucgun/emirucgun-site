@@ -1,5 +1,6 @@
 /* ==========================================================================
-   emirucgun.com — the stylesheet for the main page (index.html and en/index.html)
+   emirucgun.com — the stylesheet for every page of the main site
+   (index.html, projeler.html, yazilar.html, ai-resimlerim.html, playlist.html and the same under en/)
 
    The look: a simple personal home page, the way they looked around 2000.
    A centred white page, a menu box on the left, boxes with blue title bars,
@@ -10,13 +11,13 @@
      2. Basic rules for the whole page
      3. The page layout: header, menu, columns
      4. The boxes (each section of the page)
-     5. Buttons and the project demos
+     5. Buttons and the project demos (5b: AI images and playlist)
      6. The footer, the QR window and the small "copied" message
      7. Phones (small screens)
      8. "Reduce motion" setting: switch animations off
 
    Tip: the names after a dot (like .menu or .photo) are class names.
-   Search for the same name in tools/site/page.html to see which part of the page it styles.
+   Search for the same name in the .html files to see which part of the page it styles.
    ========================================================================== */
 
 /* ---------- 1. Fonts and colours ---------- */
@@ -53,6 +54,15 @@ body {
   background: #e4e9ef;
   color: var(--ink);
   font: 13px/1.6 var(--verdana);
+}
+
+/* The home page's background: a picture from img/arkaplan/, repeated like tiles, at its own size
+   (not stretched). Name the file arkaplan.jpg or arkaplan.png; see img/arkaplan/BENIOKU.txt.
+   If the picture is missing, the plain colour above shows instead. */
+body.home {
+  background-image: url(/img/arkaplan/arkaplan.png), url(/img/arkaplan/arkaplan.jpg);
+  background-repeat: repeat;
+  background-size: auto;
 }
 
 a {
@@ -146,6 +156,13 @@ code {
   color: #003366;
 }
 
+/* The site title is a link back to the home page, but looks like a plain title. */
+.title a,
+.title a:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
 .top .lang {
   margin: 0;
   font-size: 12px;
@@ -193,6 +210,13 @@ code {
 .menu li::before {
   content: "» ";
   color: var(--bar);
+}
+
+/* The page you are on is shown in bold and not underlined. */
+.menu a[aria-current="page"] {
+  font-weight: bold;
+  color: #000;
+  text-decoration: none;
 }
 
 main {
@@ -731,6 +755,75 @@ input[type=range] {
 
 .sums p {
   margin: 0;
+}
+
+/* ---------- 5b. AI images and playlist (filled in by media.js) ---------- */
+
+/* AI images: a grid of squares; each picture is cropped to fill its square. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid #000;
+}
+
+/* Playlist: two videos per row (one on phones). */
+.videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.video {
+  margin: 0;
+}
+
+/* The video picture with a play sign, and later the YouTube player: both 16:9. */
+.video-start,
+.video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid #000;
+}
+
+.video-start {
+  position: relative;
+  padding: 0;
+  background: #000;
+  cursor: pointer;
+}
+
+.video-start img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 14px;
+  background: #cc0000;
+  color: #fff;
+  font-size: 18px;
+  border: 2px outset #ff6666;
+}
+
+.video figcaption {
+  margin-top: 4px;
+  font-size: 12px;
 }
 
 /* ---------- 6. The footer, the QR window and the "copied" message ---------- */

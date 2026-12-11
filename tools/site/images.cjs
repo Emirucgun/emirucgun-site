@@ -1,5 +1,5 @@
 // Renders og.png and og-en.png (link previews: the top of the page itself) and
-// apple-touch-icon.png (from favicon.svg). Needs Playwright with Chromium. Run after build.py:
+// apple-touch-icon.png (from favicon.svg). Needs Playwright with Chromium. Run after changing the home page:
 //   node tools/site/images.cjs   (from anywhere; serves and writes the repository root)
 const { chromium } = require('playwright');
 const http = require('http');
