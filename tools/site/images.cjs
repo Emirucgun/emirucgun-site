@@ -1,4 +1,4 @@
-// Renders og.png and og-en.png (link previews: the welcome page itself) and
+// Renders og.png and og-en.png (link previews: the top of the page itself) and
 // apple-touch-icon.png (from favicon.svg). Needs Playwright with Chromium. Run after build.py:
 //   node tools/site/images.cjs   (from anywhere; serves and writes the repository root)
 const { chromium } = require('playwright');
@@ -23,13 +23,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   for (const [url, out] of [['/', 'og.png'], ['/en/', 'og-en.png']]) {
     const p = await b.newPage({ viewport: { width: 1200, height: 630 } });
     await p.addInitScript(() => { try { localStorage.setItem('look', 'retro'); sessionStorage.setItem('clippy', '1'); } catch {} });
-    await p.emulateMedia({ reducedMotion: 'reduce' });     // a still frame: no snow, no dove
+    await p.emulateMedia({ reducedMotion: 'reduce' });     // a still frame
     await p.goto(base + url, { waitUntil: 'load' });
     await p.evaluate(() => document.fonts.ready);
     await p.screenshot({ path: path.join(ROOT, out) });
     await p.close();
   }
-  const svg = fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8').replace('rx="14"', 'rx="0"');
+  const svg = fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8').replace('rx="10"', 'rx="0"');
   const q = await b.newPage({ viewport: { width: 180, height: 180 } });
   await q.setContent(`<style>body{margin:0}svg{width:180px;height:180px;display:block}</style>${svg}`);
   await q.screenshot({ path: path.join(ROOT, 'apple-touch-icon.png') });

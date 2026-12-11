@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b30000">
+<meta name="theme-color" content="#336699">
 <title>[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]</title>
 <meta name="description" content="[[iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Projeler, yazılar ve iletişim.||iOS developer and Computer Engineering student at Politecnico di Torino. Projects, writing and contact.]]">
 <link rel="canonical" href="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
@@ -24,11 +24,8 @@
 <script type="module" src="/demos.js"></script>
 <script src="/main.js" defer></script>
 <script src="/retro.js" defer></script>
-<!-- Two looks, both inlined so the first paint needs this one file: the homepage (the default) and plain.
-     Sources: tools/site/retro.css and tools/site/plain.css. The script below picks the one the visitor chose. -->
-<style id="lookRetro">{{RETRO}}</style>
-<style id="lookPlain" media="not all">{{CSS}}</style>
-<script>(function(){var d=document.documentElement;d.classList.add('js');try{if(localStorage.getItem('look')==='plain'){d.classList.add('plain');document.getElementById('lookPlain').media='all';document.getElementById('lookRetro').media='not all';}}catch(e){}})();</script>
+<!-- The stylesheet is inlined on purpose: the first paint needs this one file. Source: tools/site/site.css -->
+<style>{{CSS}}</style>
 </head>
 <body>
 <a class="skip" href="#start">[[İçeriğe geç||Skip to content]]</a>
@@ -43,66 +40,41 @@
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
 </svg>
 
-<header class="bar p-only">
-<div class="bar-in">
-  <a class="brand" href="#start">Emir Uçgun</a>
-  <nav class="nav" aria-label="[[Bölümler||Sections]]">
-    <a href="#about">[[Hakkımda||About]]</a>
-    <a href="#projects">[[Projeler||Projects]]</a>
-    <a href="#writing">[[Yazılar||Writing]]</a>
-    <a href="#contact">[[İletişim||Contact]]</a>
-  </nav>
-  <div class="tools">
-    <button class="troll-btn" type="button" data-look="retro">[[Nostalji görünümü||Nostalgia look]]</button>
-    <div class="lang" role="group" aria-label="[[Dil||Language]]">
-      <a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" {{CUR_TR}}>TR</a>
-      <a href="/en" hreflang="en" lang="en" data-lang="en" {{CUR_EN}}>EN</a>
-    </div>
-    <a class="cv" href="/Emir-Ucgun-CV.pdf">CV</a>
-  </div>
-</div>
+<div class="page">
+<header class="top">
+  <p class="title">[[Emir Uçgun'un Kişisel Sayfası||Emir Uçgun's Home Page]]</p>
+  <p class="lang" role="group" aria-label="[[Dil||Language]]"><a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" {{CUR_TR}}>Türkçe</a> | <a href="/en" hreflang="en" lang="en" data-lang="en" {{CUR_EN}}>English</a></p>
 </header>
 
-<!-- the welcome page: click to enter -->
-<section class="splash r-only" id="welcome" aria-label="[[Hoş geldiniz||Welcome]]">
-  <p class="wordart-wave" aria-hidden="true">[[<span style="--y:-0.0px">H</span><span style="--y:-4.1px">O</span><span style="--y:-6.7px">Ş</span><span style="--y:-6.7px">G</span><span style="--y:-4.1px">E</span><span style="--y:-0.0px">L</span><span style="--y:4.1px">D</span><span style="--y:6.7px">İ</span><span style="--y:6.7px">N</span><span style="--y:4.1px">İ</span><span style="--y:0.0px">Z</span>||<span style="--y:-0.0px">W</span><span style="--y:-6.1px">E</span><span style="--y:-6.1px">L</span><span style="--y:-0.0px">C</span><span style="--y:6.1px">O</span><span style="--y:6.1px">M</span><span style="--y:0.0px">E</span>]]</p>
-  <a class="portrait" href="#main"><picture><source type="image/avif" srcset="/img/emir-240.avif 240w, /img/emir-480.avif 480w" sizes="260px"><source type="image/webp" srcset="/img/emir-240.webp 240w, /img/emir-480.webp 480w" sizes="260px"><img src="/img/emir-480.webp" width="480" height="480" alt="Emir Uçgun"></picture></a>
-  <p class="enter"><a href="#main">[[Girmek İçin Tıklayın||Click Here To Enter]]</a></p>
-  <p class="quick"><a href="/Emir-Ucgun-CV.pdf">CV</a> · <a href="mailto:emirucgun@gmail.com">[[E-posta||Email]]</a> · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[English||Türkçe]]</a></p>
-  <p class="dove" aria-hidden="true">🕊️</p>
-  <p class="rights">[[Her Hakkı Emir Uçgun'a Aittir||All Rights Reserved to Emir Uçgun]]</p>
-</section>
-
-<div class="frames">
-<nav class="side r-only" aria-label="[[Menü||Menu]]">
+<div class="cols">
+<nav class="menu" aria-label="[[Menü||Menu]]">
+  <p class="bar">[[Menü||Menu]]</p>
   <ul>
-    <li><a href="#main"><span aria-hidden="true">📰</span>[[Haberler||News]]</a></li>
-    <li><a href="#about"><span aria-hidden="true">🚶</span>[[Biyografim||My Biography]]</a></li>
-    <li><a href="#experience"><span aria-hidden="true">💼</span>[[Deneyimlerim||My Experience]]</a></li>
-    <li><a href="#projects"><span aria-hidden="true">🔊</span>[[Projelerim||My Projects]]</a></li>
-    <li><a href="#toolkit"><span aria-hidden="true">🧰</span>[[Araçlarım||My Tools]]</a></li>
-    <li><a href="#writing"><span aria-hidden="true">🎶</span>[[Yazılarım||My Writing]]</a></li>
-    <li><a href="#contact"><span aria-hidden="true">💕</span>[[İletişim||Contact]]</a></li>
-    <li><a href="/Emir-Ucgun-CV.pdf"><span aria-hidden="true">📄</span>[[CV'm||My CV]]</a></li>
-    <li><a href="mailto:emirucgun@gmail.com"><span aria-hidden="true">✉️</span>emirucgun@gmail.com</a></li>
+    <li><a href="#start">[[Ana Sayfa||Home]]</a></li>
+    <li><a href="#about">[[Hakkımda||About Me]]</a></li>
+    <li><a href="#experience">[[Deneyim||Experience]]</a></li>
+    <li><a href="#projects">[[Projelerim||My Projects]]</a></li>
+    <li><a href="#toolkit">[[Araçlar||Tools]]</a></li>
+    <li><a href="#writing">[[Yazılarım||My Writing]]</a></li>
+    <li><a href="#contact">[[İletişim||Contact]]</a></li>
   </ul>
-  <p class="side-tools"><a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[English||Türkçe]]</a><br><button type="button" data-look="plain">[[Sade görünüm||Plain look]]</button></p>
+  <p class="bar">[[Bağlantılar||Links]]</p>
+  <ul>
+    <li><a href="/Emir-Ucgun-CV.pdf">CV (PDF)</a></li>
+    <li><a href="https://github.com/Emirucgun">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/eucgun">LinkedIn</a></li>
+    <li><a href="https://medium.com/@emirucgun">Medium</a></li>
+  </ul>
 </nav>
+
 
 <main id="main">
 
-<!-- the masthead: WordArt, the welcome line, the clock in a box -->
-<div class="masthead r-only" aria-hidden="true">
-  <p class="logo"><span class="wordart-name">Emir Uçgun</span><span class="dotcom"><i>●</i>COM</span><span class="daisy">🌼</span></p>
-  <p class="welcome">[[Emir Uçgun Web Sayfalarına hoş geldiniz.<br>Bu sayfalardan ona e-posta atabilir, projelerini deneyebilir, yazılarını okuyabilirsiniz.||Welcome to the Web Pages of Emir Uçgun.<br>From these pages you can email him, try his projects and read his writing.]]</p>
-  <form class="clockbox" onsubmit="return false"><label>[[Saat||Time]] <input type="text" id="clockface" size="10" value="--:--:--" readonly tabindex="-1"></label></form>
-</div>
-
-
 <!-- intro -->
 <section class="hero" id="start" aria-labelledby="h-start">
-    <div class="nameline"><h1 id="h-start">Emir Uçgun</h1><button class="rgb r-only" id="rgbBtn" type="button" aria-pressed="false">RGB ON</button></div>
+    <div class="nameline"><h1 id="h-start">Emir Uçgun</h1><button class="rgb" id="rgbBtn" type="button" aria-pressed="false">RGB ON</button></div>
     <p class="role">[[iOS geliştirici · Bilgisayar Mühendisliği, Politecnico di Torino||iOS developer · Computer Engineering, Politecnico di Torino]]</p>
+    <img class="photo" src="/img/emir-240.webp" width="120" height="120" alt="[[Emir Uçgun'un fotoğrafı||A photo of Emir Uçgun]]">
     <p class="lead">[[iOS uygulamalarını uçtan uca geliştiriyorum: UIKit'ten SwiftUI'a, REST ve LLM entegrasyonundan gerçek zamanlı ses işlemeye kadar.||I build iOS apps end to end — UIKit to SwiftUI, REST and LLM integration, and custom real-time audio.]]</p>
     <div class="status"><span class="dot" aria-hidden="true"></span><div><b>[[Müsait||Available]]</b><p>[[Bir iOS stajı ya da yarı zamanlı bir rol — Torino'dan ya da uzaktan.||An iOS internship or a part-time role — from Torino or remote.]]</p></div></div>
     <div class="ctas">
@@ -264,17 +236,16 @@
       <li><a href="/emir-ucgun.vcf" download><span>[[Kişilere kaydet||Save contact]]</span><small>vCard</small></a></li>
       <li><button type="button" data-qr><span>[[QR kodu||QR code]]</span><small>[[Başka telefonda aç||Open on a phone]]</small></button></li>
     </ul>
-    <p class="foot">© 2026 Emir Uçgun · Torino · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[Read in English||Türkçe oku]]</a></p>
 </section>
 
-<footer class="home-foot r-only">
-  <p class="vine" aria-hidden="true"></p>
-  <p>[[Bu sayfayı||This page has been visited by]] <span class="counter" id="hits">001337</span> [[kişi ziyaret etti||people]]</p>
-  <p><a href="mailto:emirucgun@gmail.com?subject=[[Ziyaretçi Defteri||Guestbook]]">📖 [[Ziyaretçi Defterimi İmzalayın||Sign My Guestbook]]</a></p>
-  <p class="rights">[[Her Hakkı Emir Uçgun'a Aittir||All Rights Reserved to Emir Uçgun]] · [[Son güncelleme||Last updated]]: <span id="updated" data-date="{{UPDATED}}">{{UPDATED}}</span></p>
-  <p class="cheat"><button type="button" data-troll>🎮 [[Hile kodu||Cheat code]]</button> · <button type="button" data-look="plain">[[Sade görünüm||Plain look]]</button></p>
-</footer>
 </main>
+</div>
+
+<footer class="bottom">
+  <p>[[Ziyaretçi sayısı||Visitors]]: <span class="counter" id="hits">001337</span></p>
+  <p><a href="mailto:emirucgun@gmail.com?subject=[[Ziyaretçi defteri||Guestbook]]">[[Ziyaretçi defterini imzala||Sign the guestbook]]</a> · [[Son güncelleme||Last updated]]: <span id="updated" data-date="{{UPDATED}}">{{UPDATED}}</span></p>
+  <p class="small">Copyright © 2026 Emir Uçgun · [[Bu site 800×600 çözünürlükte en iyi görünür.||Best viewed at 800×600.]] · <button type="button" data-troll>[[Hile kodu||Cheat code]]</button></p>
+</footer>
 </div>
 
 <dialog class="qr" id="qr" aria-labelledby="qrName">

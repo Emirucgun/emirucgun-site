@@ -1,42 +1,29 @@
 # emirucgun.com
 
-Personal site: **a 2002 personal homepage, as if made in FrontPage** — inspired by the spirit of akrepnalan.com
-(nothing taken from it: the backgrounds are drawn by `tools/site/tiles.py`, the "gifs" are emoji, the portrait is mine).
-Turkish by default, English at `/en`. Static files; Vercel serves the repository as-is.
+Personal site: **a simple personal home page, the way they looked around 2000.** A centred table-style layout,
+a plain banner ("Emir Uçgun'un Kişisel Sayfası"), a menu box on the left, white boxes with blue title bars, Verdana,
+blue underlined links and the browser's own buttons and sliders. Turkish by default, English at `/en`.
+Static files; Vercel serves the repository as-is.
 
-## What's on the page
-- **Welcome page:** red flowers, a wavy WordArt "HOŞGELDİNİZ / WELCOME", the portrait in a bevelled frame,
-  "Girmek İçin Tıklayın / Click Here To Enter" (plus CV, email and language links right under it), falling snow, a dove.
-- **The "frames":** a starry menu on the left (a strip at the top on phones) with emoji icons and tiny cyan links;
-  the page on pink flowers: WordArt "Emir Uçgun ●COM" and a swaying daisy, a third-person welcome line, a clock in
-  a form box (Torino time), each section on a light FrontPage-style panel with its own WordArt heading, flower vines
-  between sections, and the **RGB ON** button next to the name (press for RGB MAX).
-- **The clock that follows the mouse:** the date running round, the numbers 1–12 and dotted hands, trailing the pointer
-  (mouse only).
-- **Footer:** "Bu sayfayı 001337 kişi ziyaret etti" (this browser's visits), Sign My Guestbook (email),
-  "Her Hakkı Emir Uçgun'a Aittir", last updated.
-- **Cheat code** (footer, the Konami code ↑↑↓↓←→←→BA, or a link ending in `#troll`): `troll.js` — an install stuck at
-  99% ending in "Task failed successfully", Comic Sans everywhere, a CV button that runs away, error dialogs now and then.
-- **404:** a blue screen; any key goes home.
-- The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe) are unchanged.
-
-UX rules the look keeps: text always sits on a light panel, CV and email are on the welcome page and in the first panel,
-the menu is real navigation, nothing pops up on its own, and `prefers-reduced-motion` stops every animation.
-**Plain look** (menu, footer; remembered) switches to a quiet one-column design; "Nostalgia look" in its header switches back.
+A few extras: **RGB ON** next to the name (press it: RGB MAX), a visitor counter in the footer (this browser's
+visits — there is no server), a guestbook link (email), "best viewed at 800×600", the **cheat code** (footer link,
+the Konami code ↑↑↓↓←→←→BA, or a link ending in `#troll`: an install stuck at 99% ending in "Task failed
+successfully", Comic Sans everywhere, a CV button that runs away, error dialogs now and then), and a blue-screen 404.
+The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe) are unchanged.
+`prefers-reduced-motion` stops the little animation there is (RGB).
 
 ## Files
 - `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
-  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs. Both looks
-  are inlined: `retro.css` (the homepage look, default) and `plain.css`; elements only for one look carry `r-only` or `p-only`.
-  - `tiles.py`: draws `img/bg-red.svg`, `img/bg-pink.svg`, `img/bg-stars.svg`, `img/vine.svg`.
-  - `images.cjs`: renders `og.png`, `og-en.png` (the welcome page) and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
-- `img/emir-*.avif|webp` — the portrait (also used by the studio site, under `studio/img/`).
-- `retro.js` — the look switch, RGB, the counter, the clock box, snow, and the clock that follows the mouse.
-- `troll.js` — the cheat code (loaded only when asked for). `demos.js` — the project demos. `main.js` — copy email,
-  language cookie, the clock, degree progress, QR dialog, and the cheat-code switch.
+  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
+  `site.css` is inlined into each page.
+  - `images.cjs`: renders `og.png`, `og-en.png` (the top of the page) and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
+- `img/emir-*.avif|webp` — the photo (also used by the studio site, under `studio/img/`).
+- `retro.js` — RGB ON and the visitor counter. `troll.js` — the cheat code (loaded only when asked for).
+  `demos.js` — the project demos. `main.js` — copy email, language cookie, the clock, degree progress, QR dialog,
+  and the cheat-code switch.
 - `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
   top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
-- Fonts: Inter (plain look), Comic Neue (SIL OFL, where Comic Sans is missing); the homepage look uses system Verdana, Tahoma, Times and Impact.
+- Fonts: the page uses the system's Verdana; Comic Neue (SIL OFL) is only for the cheat code where Comic Sans is missing.
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Editing

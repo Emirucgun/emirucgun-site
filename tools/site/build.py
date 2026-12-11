@@ -11,7 +11,7 @@ The project demos are /demos.js, served as is (no build step).
 
 Template syntax (tools/site/page.html):
     [[türkçe||english]]          an inline pair, usable inside attributes
-    {{RETRO}} {{CSS}}            the two looks: retro.css (the default) and plain.css
+    {{CSS}}                      the stylesheet, tools/site/site.css
     {{QR}} {{LANG}} {{UPDATED}}  the QR code path, the page language, the build date
 """
 import datetime
@@ -24,11 +24,7 @@ PAIR = re.compile(r"\[\[(.*?)\|\|(.*?)\]\]", re.S)
 
 
 def css():
-    return minify((HERE / "plain.css").read_text())
-
-
-def retro():
-    return minify((HERE / "retro.css").read_text())
+    return minify((HERE / "site.css").read_text())
 
 
 def minify(c):
@@ -41,7 +37,6 @@ def render(src, lang):
     out = (out.replace("{{LANG}}", lang)
               .replace("{{UPDATED}}", datetime.date.today().isoformat())
               .replace("{{CSS}}", css())
-              .replace("{{RETRO}}", retro())
               .replace("{{QR}}", (HERE / "qr-path.txt").read_text().strip())
               .replace("{{CUR_TR}}", 'aria-current="page"' if lang == "tr" else "")
               .replace("{{CUR_EN}}", 'aria-current="page"' if lang == "en" else "")
