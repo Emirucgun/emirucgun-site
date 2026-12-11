@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#008080">
 <title>[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]</title>
 <meta name="description" content="[[iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Projeler, yazılar ve iletişim.||iOS developer and Computer Engineering student at Politecnico di Torino. Projects, writing and contact.]]">
 <link rel="canonical" href="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
@@ -24,8 +23,12 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="module" src="/demos.js"></script>
 <script src="/main.js" defer></script>
-<!-- The stylesheet is inlined on purpose: the first paint needs this one file. Source: tools/site/site.css -->
-<style>{{CSS}}</style>
+<script src="/retro.js" defer></script>
+<!-- Two looks, both inlined so the first paint needs this one file: retro (the default) and plain.
+     Sources: tools/site/retro.css and tools/site/plain.css. The script below picks the one the visitor chose. -->
+<style id="lookRetro">{{RETRO}}</style>
+<style id="lookPlain" media="not all">{{CSS}}</style>
+<script>(function(){var d=document.documentElement;d.classList.add('js');try{if(localStorage.getItem('look')==='plain'){d.classList.add('plain');document.getElementById('lookPlain').media='all';document.getElementById('lookRetro').media='not all';}}catch(e){}})();</script>
 </head>
 <body>
 <a class="skip" href="#start">[[İçeriğe geç||Skip to content]]</a>
@@ -40,7 +43,7 @@
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
 </svg>
 
-<header class="bar">
+<header class="bar p-only">
 <div class="bar-in">
   <a class="brand" href="#start">Emir Uçgun</a>
   <nav class="nav" aria-label="[[Bölümler||Sections]]">
@@ -50,7 +53,7 @@
     <a href="#contact">[[İletişim||Contact]]</a>
   </nav>
   <div class="tools">
-    <button class="troll-btn" id="trollBtn" type="button" aria-pressed="false" title="↑↑↓↓←→←→BA">[[Troll modu||Troll mode]]</button>
+    <button class="troll-btn" type="button" data-look="retro">[[Retro görünüm||Retro look]]</button>
     <div class="lang" role="group" aria-label="[[Dil||Language]]">
       <a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" {{CUR_TR}}>TR</a>
       <a href="/en" hreflang="en" lang="en" data-lang="en" {{CUR_EN}}>EN</a>
@@ -60,11 +63,27 @@
 </div>
 </header>
 
+<div class="marquee r-only" aria-hidden="true"><span>★ WELCOME TO MY HOMEPAGE ★ BEST VIEWED IN NETSCAPE NAVIGATOR 4.0 AT 800×600 ★ UNDER CONSTRUCTION 🚧 ★ SIGN MY GUESTBOOK ★ Y2K COMPLIANT ★ WELCOME TO MY HOMEPAGE ★ BEST VIEWED IN NETSCAPE NAVIGATOR 4.0 AT 800×600 ★ UNDER CONSTRUCTION 🚧 ★ SIGN MY GUESTBOOK ★ Y2K COMPLIANT ★</span></div>
+
+<nav class="desktop r-only" aria-label="[[Masaüstü||Desktop]]">
+  <a href="#start"><span aria-hidden="true">💻</span>emir.exe</a>
+  <a href="#about"><span aria-hidden="true">📄</span>[[hakkimda.txt||about.txt]]</a>
+  <a href="#experience"><span aria-hidden="true">💼</span>[[deneyim.doc||experience.doc]]</a>
+  <a href="#projects"><span aria-hidden="true">📁</span>[[Projeler||Projects]]</a>
+  <a href="#toolkit"><span aria-hidden="true">🧰</span>[[araclar.dll||toolkit.dll]]</a>
+  <a href="#writing"><span aria-hidden="true">📝</span>[[yazilar.doc||writing.doc]]</a>
+  <a href="#contact"><span aria-hidden="true">📬</span>[[iletisim.vcf||contact.vcf]]</a>
+  <a href="/Emir-Ucgun-CV.pdf"><span aria-hidden="true">📄</span>CV.pdf</a>
+</nav>
+
 <main id="main">
 
 <!-- intro -->
-<section class="hero" id="start" aria-labelledby="h-start">
-    <h1 id="h-start">Emir Uçgun</h1>
+<section class="hero win" id="start" aria-labelledby="h-start">
+<div class="titlebar r-only" aria-hidden="true"><span><i>💻</i>emir_ucgun.exe</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only" aria-hidden="true">Hello there.</p>
+    <div class="nameline"><h1 id="h-start" class="wordart">Emir Uçgun</h1><button class="rgb r-only" id="rgbBtn" type="button" aria-pressed="false" title="RGB">RGB ON</button></div>
     <p class="role">[[iOS geliştirici · Bilgisayar Mühendisliği, Politecnico di Torino||iOS developer · Computer Engineering, Politecnico di Torino]]</p>
     <p class="lead">[[iOS uygulamalarını uçtan uca geliştiriyorum: UIKit'ten SwiftUI'a, REST ve LLM entegrasyonundan gerçek zamanlı ses işlemeye kadar.||I build iOS apps end to end — UIKit to SwiftUI, REST and LLM integration, and custom real-time audio.]]</p>
     <div class="status"><span class="dot" aria-hidden="true"></span><div><b>[[Müsait||Available]]</b><p>[[Bir iOS stajı ya da yarı zamanlı bir rol — Torino'dan ya da uzaktan.||An iOS internship or a part-time role — from Torino or remote.]]</p></div></div>
@@ -73,15 +92,24 @@
       <a class="btn" href="/Emir-Ucgun-CV.pdf"><svg><use href="#i-doc"/></svg>[[CV'yi aç||Open CV]]</a>
     </div>
     <p class="clock">[[Şu an||Right now]]: Torino <b data-tz="Europe/Rome">--:--</b> · İstanbul <b data-tz="Europe/Istanbul">--:--</b></p>
+    <div class="r-only era" aria-hidden="true">
+      <div class="loading"><span>Loading…</span><i><b></b></i><span>99%</span></div>
+      <p class="counter">[[Ziyaretçi||Visitors]]: <span id="hits">001337</span></p>
+      <p class="construction"><span>🚧</span> UNDER CONSTRUCTION <span>👷</span></p>
+    </div>
+</div>
 </section>
 
 <!-- about -->
-<section class="stop" id="about" aria-labelledby="h-about">
+<section class="stop win" id="about" aria-labelledby="h-about">
+<div class="titlebar r-only" aria-hidden="true"><span><i>📄</i>[[hakkimda.txt||about.txt]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only alt" aria-hidden="true">I have no idea what I'm doing.</p>
     <h2 id="h-about">[[Hakkımda||About]]</h2>
     <p class="big">[[React Native ile başladım, Flutter'a geçtim ve sonunda Swift'te karar kıldım — çünkü ayrıntılar orada. Ses, animasyon, hareket: görmekten çok hissettiğin şeyler.||I started with React Native, moved into Flutter, and ended up in Swift — because that's where the details are. Audio, animation, motion: the things you feel rather than see.]]</p>
     <p>[[Planlama ve kod üretimi için LLM'leri sürekli kullanıyorum. Yayına çıkan her satırı açıklayıp savunabildiğimden de emin oluyorum. Bu işin değerli olan tek hali bu — yaptıklarımı yazmamın sebebi de bu.||I use LLMs constantly for planning and code generation. I also make sure I can explain and defend every line that ships. That's the only version of this that's worth anything — and it's why I write about what I build.]]</p>
     <dl class="facts">
-      <div><dt>[[Yaşadığım yer||Based]]</dt><dd>[[Torino, İtalya||Torino, Italy]]</dd></div>
+      <div><dt>[[Yaşadığım yer||Based]]</dt><dd>[[Torino, İtalya||Torino, Italy]] <span class="spin r-only" aria-hidden="true">🌐</span></dd></div>
       <div><dt>[[Memleket||From]]</dt><dd>Türkiye</dd></div>
       <div><dt>[[Okul||Studying]]</dt><dd>[[Bilgisayar Müh. lisans||BSc Computer Eng.]]</dd></div>
       <div><dt>[[Diller||Languages]]</dt><dd>TR · EN · IT</dd></div>
@@ -90,13 +118,17 @@
       <div class="degree-head"><b>[[Lisans · 2024 → 2028||Degree · 2024 → 2028]]</b><span id="degreeText"></span></div>
       <div class="track" aria-hidden="true"><i id="degreeBar" style="width:55%"></i></div>
     </div>
+</div>
 </section>
 
 <!-- experience -->
-<section class="stop" id="experience" aria-labelledby="h-exp">
+<section class="stop win" id="experience" aria-labelledby="h-exp">
+<div class="titlebar r-only" aria-hidden="true"><span><i>💼</i>[[deneyim.doc||experience.doc]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only" aria-hidden="true">Stonks 📈</p>
     <h2 id="h-exp">[[Deneyim||Experience]]</h2>
     <article class="job" id="flo">
-      <div class="job-head"><h3>Flo</h3><span class="when">[[İstanbul · Tem — Ağu 2026||Istanbul · Jul — Aug 2026]]</span></div>
+      <div class="job-head"><h3>Flo <span class="new r-only" aria-hidden="true">NEW!</span></h3><span class="when">[[İstanbul · Tem — Ağu 2026||Istanbul · Jul — Aug 2026]]</span></div>
       <p class="what">[[iOS Geliştirme Stajyeri||iOS Development Intern]]</p>
       <p>[[Altı kişilik bir iOS ekibinin içinde iki uygulama geliştirdim — önce production koduna uymak için UIKit ve Storyboard'larla, ekip geçişe başlayınca SwiftUI ile.||Shipped two apps inside a six-person iOS team — starting in UIKit with Storyboards to match the production codebase, then moving to SwiftUI as the team began migrating.]]</p>
       <dl class="stats">
@@ -112,12 +144,21 @@
       <p class="what">[[Çekirdek Üye ve Etkinlik Koordinatörü||Core Member & Event Coordinator]]</p>
       <p>[[100'den fazla öğrencinin katıldığı bir teknoloji zirvesini birlikte düzenledik; beş teknik atölye ve konuşma yürüttüm.||Co-organised a technology summit for 100+ students and ran five technical workshops and tech talks.]]</p>
     </article>
+</div>
 </section>
 
+<!-- the prize -->
+<a class="prize r-only" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener"><span aria-hidden="true">🎉</span> CONGRATULATIONS!!! You are the 1,000,000th visitor! <u>CLICK HERE</u> to claim your prize! <span aria-hidden="true">🎉</span></a>
+
 <!-- projects -->
-<section class="stop" id="projects" aria-labelledby="h-projects">
-    <h2 id="h-projects">[[Projeler||Projects]]</h2>
-<article class="project" id="white-noise" aria-labelledby="h-wn">
+<section class="stop win" id="projects" aria-labelledby="h-projects">
+<div class="titlebar r-only" aria-hidden="true"><span><i>📁</i>C:\[[Projeler||Projects]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <h2 id="h-projects">[[Projeler||Projects]] <span class="hot r-only" aria-hidden="true">🔥 HOT! 🔥</span></h2>
+<article class="project win" id="white-noise" aria-labelledby="h-wn">
+<div class="titlebar r-only" aria-hidden="true"><span><i>💿</i>white_noise.exe</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only" aria-hidden="true">This is fine. 🔥</p>
     <h3 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h3>
     <p>[[Odak ve uyku için bir uygulama. Hiçbir ses döngüye alınmış bir kayıt değil: her şey o anda, kodla üretiliyor. Aşağıdaki mikser de öyle — dene:||A focus and sleep app. Nothing is a looped sample: everything is generated, live, in code. So is the mixer below — try it:]]</p>
     <div class="demo noise" data-demo="noise">
@@ -132,9 +173,13 @@
       <li>[[Singleton ses ve ekran yöneticileriyle MVVM; cam efektli SwiftUI materyalleri ve gece için OLED dostu bir mod.||MVVM with singleton audio and display managers; glassmorphic SwiftUI materials and an OLED-safe mode for overnight use.]]</li>
     </ul>
     <p class="links"><a href="https://github.com/Emirucgun/wn0">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
+</div>
 </article>
 
-<article class="project" id="harmonica-tuner" aria-labelledby="h-ht">
+<article class="project win" id="harmonica-tuner" aria-labelledby="h-ht">
+<div class="titlebar r-only" aria-hidden="true"><span><i>🎵</i>harmonica_tuner.exe</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only alt" aria-hidden="true">Hello darkness, my old friend</p>
     <h3 id="h-ht">Harmonica Tuner <small>React Native · Expo</small></h3>
     <p>[[10 delikli mızıka için gerçek zamanlı akort: hangi delik, üfleme mi çekme mi, kaç sent sapma. Uygulamadaki YIN algoritması burada da çalışıyor:||Real-time tuning for a 10-hole harmonica: which hole, blow or draw, and how many cents off. The app's YIN algorithm runs here too:]]</p>
     <div class="demo tuner" data-demo="tuner" aria-live="polite">
@@ -153,9 +198,13 @@
       <li>[[Temel frekans için YIN, mızıkanın düzenine eşlenmiş.||YIN for the fundamental frequency, mapped to the harmonica layout.]]</li>
     </ul>
     <p class="links"><a href="https://github.com/Emirucgun/harmonica-tuner">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">[[Yazısını oku||Read the write-up]] <span class="arrow">→</span></a></p>
+</div>
 </article>
 
-<article class="project" id="ghosted" aria-labelledby="h-gh">
+<article class="project win" id="ghosted" aria-labelledby="h-gh">
+<div class="titlebar r-only" aria-hidden="true"><span><i>👻</i>ghosted.exe</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only" aria-hidden="true">Left on read.</p>
     <h3 id="h-gh">Ghosted <small>UIKit · Groq</small></h3>
     <p>[[Bir konuşmadan kibarca çıkmanın yolu: aldığın mesajı yapıştır, LLM sana bir çıkış yazsın. Bir mesaj seç:||A polite way out of a conversation: paste the message you got, and an LLM drafts your exit. Pick a message:]]</p>
     <div class="demo ghosted" data-demo="ghosted">
@@ -172,9 +221,13 @@
       <li>[[Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.||UIKit with Storyboards and programmatic UI; usage streaks persisted locally.]]</li>
     </ul>
     <p class="links"><a href="https://github.com/Emirucgun/Ghosted-App">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></p>
+</div>
 </article>
 
-<article class="project" id="subsafe" aria-labelledby="h-ss">
+<article class="project win" id="subsafe" aria-labelledby="h-ss">
+<div class="titlebar r-only" aria-hidden="true"><span><i>🔒</i>subsafe.apk</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only alt" aria-hidden="true">Not stonks 📉</p>
     <h3 id="h-ss">SubSafe <small>React Native · Google Play</small></h3>
     <p>[[Çevrimdışı bir abonelik takipçisi: hesap yok, bulut yok, cihazdan çıkan veri yok. Birkaç abonelik ekle:||An offline subscription tracker: no account, no cloud, no data leaving the device. Add a few subscriptions:]]</p>
     <div class="demo subsafe" data-demo="subsafe">
@@ -187,13 +240,18 @@
       <div class="sums"><p class="total">[[Aylık||Monthly]] <b>€0,00</b></p><p class="sent">[[Gönderilen veri||Data sent]] <b>0</b> [[bayt||bytes]]</p></div>
     </div>
     <p class="links"><a href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">[[Google Play'de aç||Get it on Google Play]] <span class="arrow">→</span></a></p>
+</div>
 </article>
 
     <p class="note">[[Daha fazlası GitHub'da: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş denemeler.||More on GitHub: student projects, Blender models, and experiments that never became products.]] <a href="https://github.com/Emirucgun">github.com/Emirucgun</a></p>
+</div>
 </section>
 
 <!-- toolkit -->
-<section class="stop" id="toolkit" aria-labelledby="h-kit">
+<section class="stop win" id="toolkit" aria-labelledby="h-kit">
+<div class="titlebar r-only" aria-hidden="true"><span><i>🧰</i>[[araclar.dll||toolkit.dll]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only alt" aria-hidden="true">Works on my machine ✔</p>
     <h2 id="h-kit">[[Araçlar||Toolkit]]</h2>
     <dl class="kit">
       <div><dt>iOS</dt><dd>Swift, SwiftUI, UIKit, AVAudioEngine</dd></div>
@@ -201,24 +259,37 @@
       <div><dt>[[Backend ve yapay zekâ||Backend & AI]]</dt><dd>Supabase, Groq API, Python</dd></div>
       <div><dt>[[Tasarım ve 3D||Design & 3D]]</dt><dd>Figma, Blender, Three.js</dd></div>
     </dl>
+    <div class="fun r-only">
+      <a class="btn98" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener">💾 Download more RAM</a>
+      <button class="btn98" type="button" id="rollBtn">🛩️ Do a barrel roll</button>
+    </div>
+</div>
 </section>
 
 <!-- writing -->
-<section class="stop" id="writing" aria-labelledby="h-writing">
+<section class="stop win" id="writing" aria-labelledby="h-writing">
+<div class="titlebar r-only" aria-hidden="true"><span><i>📝</i>[[yazilar.doc||writing.doc]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only" aria-hidden="true">TL;DR</p>
     <h2 id="h-writing">[[Yazılar||Writing]]</h2>
     <blockquote class="quote">[[Anlatamıyorsam, yayına çıkarmam.||If I can't explain it, I don't ship it.]]</blockquote>
     <ul class="essays">
-      <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><b>Building a Real-Time Harmonica Tuner</b><time datetime="2026-02-24" {{LANGATTR}}>[[24 Şub 2026||Feb 24, 2026]]</time><span {{LANGATTR}}>[[YIN ile perde algılama ve yerel sesi gecikmeye yenilmeden JavaScript'e taşımak.||YIN pitch detection, and getting native audio into JavaScript without latency killing it.]]</span></a></li>
+      <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><b>Building a Real-Time Harmonica Tuner <span class="new r-only" aria-hidden="true">NEW!</span></b><time datetime="2026-02-24" {{LANGATTR}}>[[24 Şub 2026||Feb 24, 2026]]</time><span {{LANGATTR}}>[[YIN ile perde algılama ve yerel sesi gecikmeye yenilmeden JavaScript'e taşımak.||YIN pitch detection, and getting native audio into JavaScript without latency killing it.]]</span></a></li>
       <li><a href="https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f" lang="en"><b>Is Your Product Truly “AI-Powered” or Just AI-Bloated?</b><time datetime="2026-01-08" {{LANGATTR}}>[[8 Oca 2026||Jan 8, 2026]]</time><span {{LANGATTR}}>[[İhtiyacı olmayan bir ürüne model eklemenin bedeli.||What it costs to bolt a model onto a product that never needed one.]]</span></a></li>
     </ul>
     <p class="links"><a href="https://medium.com/@emirucgun">[[Medium'da takip et||Follow on Medium]] <span class="arrow">→</span></a></p>
+</div>
 </section>
 
 <!-- contact -->
-<section class="stop" id="contact" aria-labelledby="h-contact">
+<section class="stop win" id="contact" aria-labelledby="h-contact">
+<div class="titlebar r-only" aria-hidden="true"><span><i>📬</i>[[iletisim.vcf||contact.vcf]]</span><b><i data-win="min">_</i><i data-win="max">□</i><i data-win="close">×</i></b></div>
+<div class="wb">
+    <p class="sticker r-only alt" aria-hidden="true">Sir, this is a Wendy's.</p>
     <h2 id="h-contact">[[İletişim||Contact]]</h2>
-    <div class="mail"><a href="mailto:emirucgun@gmail.com">emirucgun@gmail.com</a><button class="btn" type="button" data-copy="emirucgun@gmail.com"><svg><use href="#i-copy"/></svg>[[Kopyala||Copy]]</button></div>
-    <p class="note">[[Genelde aynı gün dönerim · CET, Torino||I usually reply the same day · CET, Torino]]</p>
+    <p class="respects r-only">Press F to pay respects · [[Saygı gösterildi||Respects paid]]: <b id="respects">0</b></p>
+    <div class="mail"><span class="spin at r-only" aria-hidden="true">@</span><a href="mailto:emirucgun@gmail.com">emirucgun@gmail.com</a><button class="btn" type="button" data-copy="emirucgun@gmail.com"><svg><use href="#i-copy"/></svg>[[Kopyala||Copy]]</button></div>
+    <p class="note">[[Genelde aynı gün dönerim · CET, Torino||I usually reply the same day · CET, Torino]] <span class="blink r-only" aria-hidden="true">📬 You've got mail!</span></p>
     <ul class="links-list">
       <li><a href="https://www.linkedin.com/in/eucgun"><span>LinkedIn</span><small>in/eucgun</small></a></li>
       <li><a href="https://github.com/Emirucgun"><span>GitHub</span><small>@Emirucgun</small></a></li>
@@ -228,9 +299,52 @@
       <li><button type="button" data-qr><span>[[QR kodu||QR code]]</span><small>[[Başka telefonda aç||Open on a phone]]</small></button></li>
     </ul>
     <p class="foot">© 2026 Emir Uçgun · Torino · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[Read in English||Türkçe oku]]</a></p>
+</div>
 </section>
 
 </main>
+
+<footer class="geo r-only">
+  <div class="ring">
+    <p>[[Bu site <b>iOS Developers Webring</b> üyesidir||This site is a member of the <b>iOS Developers Webring</b>]]</p>
+    <p><button type="button" data-ring="prev">« [[Önceki||Prev]]</button> | <button type="button" data-ring="random">🎲 [[Rastgele||Random]]</button> | <button type="button" data-ring="next">[[Sonraki||Next]] »</button></p>
+  </div>
+  <p class="guest"><a href="mailto:emirucgun@gmail.com?subject=Guestbook">📖 Sign my guestbook!</a></p>
+  <div class="dvd" aria-hidden="true"><b id="dvd">DVD</b><small>[[Köşe||Corner hits]]: <span id="corners">0</span></small></div>
+  <p class="hamsters" aria-hidden="true"><span>🐹</span><span>🐹</span><span>🐹</span><span>🐹</span><span>🐹</span></p>
+  <ul class="badges" aria-label="[[Rozetler||Badges]]">
+    <li class="b1">Netscape <b>NOW!</b></li>
+    <li class="b2">Made with <b>Notepad</b></li>
+    <li class="b3">Best viewed with <b>any browser</b></li>
+    <li class="b4"><b>Y2K</b> compliant</li>
+    <li class="b5">HTML <b>4.01</b></li>
+  </ul>
+  <p class="updated">[[Son güncelleme||Last updated]]: <span id="updated" data-date="{{UPDATED}}">{{UPDATED}}</span> · <button type="button" data-look="plain">[[Sade görünüm||Plain look]]</button></p>
+</footer>
+
+<div class="taskbar r-only">
+  <button class="start" id="startBtn" type="button" aria-expanded="false" aria-controls="startMenu"><span class="flag" aria-hidden="true"></span>[[Başlat||Start]]</button>
+  <nav class="startmenu" id="startMenu" hidden aria-label="[[Başlat menüsü||Start menu]]">
+    <p class="side" aria-hidden="true">Emir Uçgun</p>
+    <ul>
+      <li><a href="#start">💻 Emir Uçgun</a></li>
+      <li><a href="#about">📄 [[Hakkımda||About]]</a></li>
+      <li><a href="#experience">💼 [[Deneyim||Experience]]</a></li>
+      <li><a href="#projects">📁 [[Projeler||Projects]]</a></li>
+      <li><a href="#toolkit">🧰 [[Araçlar||Toolkit]]</a></li>
+      <li><a href="#writing">📝 [[Yazılar||Writing]]</a></li>
+      <li><a href="#contact">📬 [[İletişim||Contact]]</a></li>
+      <li class="sep" role="presentation"></li>
+      <li><a href="/Emir-Ucgun-CV.pdf">📄 CV.pdf</a></li>
+      <li><a href="mailto:emirucgun@gmail.com">✉️ [[E-posta gönder||Email me]]</a></li>
+      <li><a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">🌐 [[English||Türkçe]]</a></li>
+      <li><button type="button" data-look="plain">🧼 [[Sade görünüm||Plain look]]</button></li>
+      <li><button type="button" data-troll>🎮 [[Hile kodu||Cheat code]] <small>↑↑↓↓←→←→BA</small></button></li>
+    </ul>
+  </nav>
+  <span class="task" id="task" aria-hidden="true">💻 emir_ucgun.exe</span>
+  <span class="tray"><span aria-hidden="true">🔊</span><b data-tz="Europe/Rome" title="Torino">--:--</b></span>
+</div>
 
 <dialog class="qr" id="qr" aria-labelledby="qrName">
   <div class="qr-card">

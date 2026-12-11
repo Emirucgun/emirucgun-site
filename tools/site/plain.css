@@ -1,4 +1,4 @@
-/* emirucgun.com — a plain, quiet page.
+/* emirucgun.com — the plain look (the default is retro.css; "Plain look" switches to this one).
    One column, one accent, light or dark with the system. Nothing moves on its own: the only
    motion is a short hover/focus change, and the demos run only when you press something.
    Built into index.html and en/index.html by tools/site/build.py. Edit this file, not the output. */
@@ -186,3 +186,6 @@ dialog.qr::backdrop{background:rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* the retro look's furniture (windows, taskbar, stickers…) does not exist in this one */
+.r-only{display:none!important}

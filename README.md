@@ -1,32 +1,49 @@
 # emirucgun.com
 
-Personal site: one plain, scrolling page. Turkish by default, English at `/en`. Static files; Vercel serves the
-repository as-is. Light or dark follows the system. Nothing moves on its own: the four project demos run only when
-you press something, and `prefers-reduced-motion` turns off what little transition there is.
+Personal site: **a Geocities homepage on a Windows 98 desktop.** Every section is a window, a taskbar with a Start menu
+is the navigation, and the jokes are existing internet memes, as text — no meme images (most are someone's photos or
+drawings). Turkish by default, English at `/en`. Static files; Vercel serves the repository as-is.
+
+Rules the look keeps, so the site still works as a CV: nothing blocks the content (no popups on their own, except one
+Clippy tip per visit that is easy to close), links look like links, the CV and email are in the first window, the Start
+menu and the desktop icons are real navigation, and `prefers-reduced-motion` stops every animation. "Plain look" (Start
+menu, footer) switches to a quiet one-column design and is remembered; "Retro look" in its header switches back.
+
+## What's on the page
+- **Everywhere:** a marquee ("WELCOME TO MY HOMEPAGE… BEST VIEWED IN NETSCAPE NAVIGATOR 4.0 AT 800×600"), sparkles behind
+  the mouse, desktop icons (wide screens), the taskbar showing the window you are reading, and a clock.
+- **Windows:** `_` and `×` minimise (the title bar brings it back), `□` fills the screen (Esc to leave). One sticker per
+  window: "Hello there.", "I have no idea what I'm doing.", "Stonks 📈", "This is fine. 🔥", "Hello darkness, my old friend",
+  "Left on read.", "Not stonks 📉", "Works on my machine ✔", "TL;DR", "Sir, this is a Wendy's."
+- **The first window:** WordArt name with **RGB ON** (press it: RGB MAX), a loading bar stuck at 99%, a visitor counter,
+  UNDER CONSTRUCTION.
+- **Elsewhere:** blinking NEW!, 🔥 HOT! 🔥, a spinning globe and a spinning @, "You've got mail!", the 1,000,000th-visitor
+  prize banner (a rickroll), Download more RAM (a rickroll), Do a barrel roll, Press F to pay respects, To Be Continued
+  at the end, Clippy once per visit ("It looks like you're trying to hire an iOS developer…", with the CV and email).
+- **Footer:** a webring (prev · random · next move between the windows), Sign my guestbook (email), the DVD logo
+  (it counts corner hits), dancing hamsters, 88×31 badges, last updated.
+- **Cheat code** (Start menu, the Konami code ↑↑↓↓←→←→BA, or a link ending in `#troll`): `troll.js` adds the part that
+  gets in the way — an install stuck at 99% ending in "Task failed successfully", Comic Sans everywhere, a CV button that
+  runs away three times, Windows 95 error dialogs now and then. It lasts for the tab.
+- **404:** a blue screen; any key goes home.
+- The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe) are unchanged.
 
 ## Files
 - `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
-  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
-  `site.css` is inlined into each page.
-  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
-- `demos.js` — the project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe). Served as is, no build step.
-- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog, and the switch for troll mode.
-- `troll.js` — **troll mode**, loaded only when asked for: the "Troll mode" button in the header, the Konami code
-  (↑↑↓↓←→←→BA) or a link ending in `#troll` (e.g. `emirucgun.com/#troll`). It lasts for the tab (sessionStorage), never
-  for the next visit, and "Back to normal" is always on screen. Every joke is an existing internet meme used as text —
-  no meme images (most are someone's photos or drawings): an install stuck at 99% that ends in "Task failed successfully",
-  a Geocities marquee and visitor counter, RGB on the name, one sticker per section ("Hello there.", "Stonks", "This is fine",
-  "Left on read.", "Works on my machine", "TL;DR", "Sir, this is a Wendy's"…), a CV button that runs away three times,
-  "Download more RAM" (a rickroll) and "Do a barrel roll", Windows 95 error dialogs now and then, "Press F to pay respects",
-  and "To Be Continued" at the end. Font: Comic Sans where installed, else Comic Neue (`fonts/ComicNeue-*`, SIL OFL).
-  Edit the memes in `STICKERS` and `ERRORS` at the top of the file.
+  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs. Both looks
+  are inlined: `retro.css` (default) and `plain.css`; elements only for one look carry `r-only` or `p-only`.
+  - `images.cjs`: renders `og.png`, `og-en.png` (the top of the page) and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
+- `retro.js` — the look switch, the Start menu, window buttons, RGB, webring, counter, DVD, sparkles, F, barrel roll, Clippy.
+- `troll.js` — the cheat code (loaded only when asked for). `demos.js` — the project demos. `main.js` — copy email,
+  language cookie, the clock, degree progress, QR dialog, and the cheat-code switch.
 - `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
   top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
+- Fonts: Inter (plain look), Comic Neue (SIL OFL, where Comic Sans is missing); the retro look uses system Tahoma/Verdana and Arial Black.
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Editing
 - **Text:** `tools/site/page.html`, both languages, then `python3 tools/site/build.py`.
-- **New project:** add an `<article class="project">` inside `#projects` in `page.html`, rebuild.
+- **New project:** copy an `<article class="project win">` (its title bar, sticker and `.wb` body) inside `#projects`, rebuild.
 
 ## Local preview
 `python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.
