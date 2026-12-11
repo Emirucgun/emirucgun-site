@@ -1,7 +1,7 @@
-/* Emir Uçgun — the look switch, and the toys of the retro look (the default).
-   Everything here is an extra: without JavaScript the windows are still windows, the links still links,
-   and the Start menu's sections are also on the desktop and in the plain header.
-   Nothing blocks the content; prefers-reduced-motion turns off the moving toys. No dependencies. */
+/* Emir Uçgun — the look switch, and the toys of the homepage look (the default):
+   snow and a dove on the welcome page, a clock in a form box, the visitor counter, RGB ON,
+   and the clock that follows the mouse. Everything here is an extra: without JavaScript the
+   pages, the menu and the links all work. prefers-reduced-motion turns the moving toys off. */
 (() => {
   const root = document.documentElement;
   const $ = (s, el = document) => el.querySelector(s);
@@ -9,51 +9,20 @@
   const tr = root.lang.startsWith('tr');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(pointer: fine)').matches;
-  const retro = () => !root.classList.contains('plain');
+  const homepage = () => !root.classList.contains('plain');
   const session = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { return null; } };
-  const toast = (msg) => {
-    const t = $('#toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toast.t);
-    toast.t = setTimeout(() => t.classList.remove('show'), 2000);
-  };
 
-  /* ---------- the look: retro (default) or plain; remembered ---------- */
+  /* ---------- the look: homepage (default) or plain; remembered ---------- */
   function setLook(look) {
     const plain = look === 'plain';
     root.classList.toggle('plain', plain);
     $('#lookPlain').media = plain ? 'all' : 'not all';
     $('#lookRetro').media = plain ? 'not all' : 'all';
     try { localStorage.setItem('look', look); } catch {}
-    closeMenu();
     if (plain) root.classList.remove('rgbmax');
+    $('#start')?.scrollIntoView();
   }
   $$('[data-look]').forEach((b) => b.addEventListener('click', () => setLook(b.dataset.look)));
-
-  /* ---------- Start menu ---------- */
-  const startBtn = $('#startBtn'), menu = $('#startMenu');
-  function closeMenu() { if (menu && !menu.hidden) { menu.hidden = true; startBtn.setAttribute('aria-expanded', 'false'); } }
-  startBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    menu.hidden = !menu.hidden;
-    startBtn.setAttribute('aria-expanded', String(!menu.hidden));
-    if (!menu.hidden) $('a,button', menu)?.focus();
-  });
-  menu?.addEventListener('click', (e) => { if (e.target.closest('a,button')) closeMenu(); });
-  document.addEventListener('click', (e) => { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (menu && !menu.hidden) { closeMenu(); startBtn.focus(); } $$('.win.max').forEach((w) => w.classList.remove('max')); } });
-
-  /* ---------- window buttons: _ and × minimise, □ fills the screen (wide screens); the title bar brings it back ---------- */
-  $$('.titlebar').forEach((bar) => bar.addEventListener('click', (e) => {
-    const win = bar.closest('.win');
-    const act = e.target.closest('[data-win]')?.dataset.win;
-    const wide = matchMedia('(min-width: 700px)').matches;      // on phones the windows are already full width
-    if (act === 'min' || act === 'close') { win.classList.add('min'); win.classList.remove('max'); }
-    else if (act === 'max') { win.classList.remove('min'); if (wide) win.classList.toggle('max'); }
-    else win.classList.remove('min', 'max');                    // the title bar brings a window back to normal
-  }));
 
   /* ---------- RGB ON → RGB MAX ---------- */
   const rgb = $('#rgbBtn');
@@ -61,144 +30,102 @@
     const on = root.classList.toggle('rgbmax');
     rgb.textContent = on ? 'RGB MAX' : 'RGB ON';
     rgb.setAttribute('aria-pressed', String(on));
-    if (on && reduced) toast('RGB MAX');
   });
 
-  /* ---------- visitor counter (this browser's visits, from a classic starting number) ---------- */
+  /* ---------- the visitor counter (this browser's visits, from a classic starting number) ---------- */
   const hits = $('#hits');
   if (hits) {
-    let n = 1336;
+    let n = 1337;
     try { n = +(localStorage.getItem('hits') || 1336) + (session('counted') ? 0 : 1); localStorage.setItem('hits', n); session('counted', '1'); } catch {}
     hits.textContent = String(n).padStart(6, '0');
   }
 
-  /* ---------- the taskbar shows the window you are reading; the webring moves between them ---------- */
-  const wins = $$('main > .win');
-  let current = 0;
-  const task = $('#task');
-  if ('IntersectionObserver' in window && wins.length) {
-    const seen = new Map();
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((en) => seen.set(en.target, en.intersectionRatio));
-      let best = null;
-      for (const [w, r] of seen) if (r > 0 && (!best || r > seen.get(best))) best = w;
-      if (!best) return;
-      current = wins.indexOf(best);
-      if (task) task.textContent = $('.titlebar span', best)?.textContent || '';
-    }, { threshold: [0, .25, .5, .75] });
-    wins.forEach((w) => io.observe(w));
-  }
-  $$('[data-ring]').forEach((b) => b.addEventListener('click', () => {
-    let i = current;
-    if (b.dataset.ring === 'next') i = (current + 1) % wins.length;
-    else if (b.dataset.ring === 'prev') i = (current - 1 + wins.length) % wins.length;
-    else { do { i = Math.floor(Math.random() * wins.length); } while (wins.length > 1 && i === current); }
-    wins[i].classList.remove('min');
-    wins[i].scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  }));
-
   /* ---------- last updated ---------- */
   const updated = $('#updated');
-  if (updated && updated.dataset.date) {
+  if (updated?.dataset.date) {
     updated.textContent = new Date(updated.dataset.date).toLocaleDateString(tr ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
-  /* ---------- Do a barrel roll ---------- */
-  $('#rollBtn')?.addEventListener('click', () => {
-    if (reduced) { toast('Do a barrel roll'); return; }
-    root.classList.remove('rolling'); void root.offsetWidth; root.classList.add('rolling');
-    setTimeout(() => root.classList.remove('rolling'), 1500);
-  });
-
-  /* ---------- Press F to pay respects ---------- */
-  let respects = 0;
-  const bigF = document.createElement('div');
-  bigF.className = 'bigf r-only'; bigF.textContent = 'F'; bigF.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(bigF);
-  addEventListener('keydown', (e) => {
-    if (!retro() || (e.key !== 'f' && e.key !== 'F') || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.closest('input,textarea,select,[contenteditable]')) return;
-    respects++;
-    const r = $('#respects'); if (r) r.textContent = respects;
-    bigF.classList.add('show');
-    clearTimeout(bigF.t);
-    bigF.t = setTimeout(() => bigF.classList.remove('show'), 450);
-  });
-
-  /* ---------- To Be Continued, when you reach the end ---------- */
-  const contact = $('#contact');
-  if (contact && 'IntersectionObserver' in window) {
-    const tbc = document.createElement('div');
-    tbc.className = 'tbc r-only'; tbc.textContent = 'To Be Continued'; tbc.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(tbc);
-    let done = false;
-    new IntersectionObserver(([en], io) => {
-      if (!en.isIntersecting || done || !retro()) return;
-      done = true; io.disconnect();
-      tbc.classList.add('show');
-      if (!reduced) root.classList.add('sepia');
-      setTimeout(() => { tbc.classList.remove('show'); root.classList.remove('sepia'); }, 3000);
-    }, { threshold: .55 }).observe(contact);
+  /* ---------- the clock in a form box (Torino time, with seconds) ---------- */
+  const face = $('#clockface');
+  if (face) {
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    const tick = () => { face.value = fmt.format(new Date()).replace(' ', ''); };
+    tick();
+    setInterval(tick, 1000);
   }
 
-  /* ---------- the DVD logo; it will hit the corner eventually ---------- */
-  const dvd = $('#dvd'), box = dvd?.parentElement;
-  if (dvd && !reduced) {
-    const colors = ['#f0f', '#0ff', '#ff0', '#0f0', '#f60', '#69f', '#fff'];
-    let x = 10, y = 10, vx = 1.1, vy = .8, ci = 0, visible = false, corners = 0;
-    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(box);
-    (function step() {
-      if (visible && retro()) {
-        const W = box.clientWidth - dvd.offsetWidth, H = box.clientHeight - dvd.offsetHeight;
-        x += vx; y += vy;
-        let hx = false, hy = false;
-        if (x <= 0 || x >= W) { vx = -vx; x = Math.max(0, Math.min(W, x)); hx = true; }
-        if (y <= 0 || y >= H) { vy = -vy; y = Math.max(0, Math.min(H, y)); hy = true; }
-        if (hx || hy) dvd.style.color = colors[ci = (ci + 1) % colors.length];
-        if (hx && hy) { corners++; $('#corners').textContent = corners; toast('IT HIT THE CORNER!'); }
-        dvd.style.transform = `translate(${x}px, ${y}px)`;
-      }
-      requestAnimationFrame(step);
-    })();
+  /* ---------- snow on the welcome page ---------- */
+  const splash = $('.splash');
+  if (splash && !reduced) {
+    let visible = true;
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(splash);
+    setInterval(() => {
+      if (!visible || !homepage() || document.hidden || splash.querySelectorAll('.snowflake').length > 28) return;
+      const f = document.createElement('span');
+      f.className = 'snowflake';
+      f.textContent = Math.random() < .5 ? '❄' : '❅';
+      f.style.left = `${Math.random() * 100}%`;
+      f.style.fontSize = `${10 + Math.random() * 14}px`;
+      f.style.setProperty('--drift', `${(Math.random() - .5) * 120}px`);
+      f.style.animationDuration = `${6 + Math.random() * 6}s`;
+      f.setAttribute('aria-hidden', 'true');
+      f.addEventListener('animationend', () => f.remove());
+      splash.appendChild(f);
+    }, 280);
   }
 
-  /* ---------- sparkles behind the mouse ---------- */
+  /* ---------- the clock that follows the mouse ----------
+     The date runs round the outside, the numbers 1–12 make the face, and the hands are dots;
+     each piece trails a little behind the one before, so the clock flows after the pointer. */
   if (finePointer && !reduced) {
-    let last = 0;
-    const stars = ['✨', '⭐', '✦', '★'];
+    const box = document.createElement('div');
+    box.className = 'mouseclock r-only';
+    box.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(box);
+    const days = tr ? ['PAZAR', 'PAZARTESİ', 'SALI', 'ÇARŞAMBA', 'PERŞEMBE', 'CUMA', 'CUMARTESİ'] : ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const months = tr ? ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'] : ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+    const now0 = new Date();
+    const dateText = ` ${days[now0.getDay()]} ${now0.getDate()} ${months[now0.getMonth()]} ${now0.getFullYear()}`.split('');
+    const make = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; box.appendChild(s); return { el: s, x: 0, y: 0 }; };
+    const date = dateText.map((c) => make('d', c));
+    const numbers = Array.from({ length: 12 }, (_, i) => make('f', String(i + 1)));
+    const hours = Array.from({ length: 3 }, () => make('h', '•'));
+    const minutes = Array.from({ length: 4 }, () => make('m', '•'));
+    const seconds = Array.from({ length: 5 }, () => make('s', '•'));
+    const all = [...hours, ...minutes, ...seconds, ...numbers, ...date];
+    let mx = -200, my = -200, shown = false, spin = 0;
     addEventListener('pointermove', (e) => {
-      if (!retro() || e.pointerType !== 'mouse') return;
-      const now = performance.now();
-      if (now - last < 45) return;
-      last = now;
-      const s = document.createElement('span');
-      s.className = 'spark r-only';
-      s.textContent = stars[Math.floor(Math.random() * stars.length)];
-      s.style.left = `${e.clientX + 6}px`;
-      s.style.top = `${e.clientY + 6}px`;
-      s.style.setProperty('--dx', `${(Math.random() - .5) * 30}px`);
-      s.style.setProperty('--dy', `${10 + Math.random() * 24}px`);
-      s.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(s);
-      setTimeout(() => s.remove(), 820);
+      if (e.pointerType !== 'mouse') return;
+      mx = e.clientX + 70; my = e.clientY + 40;
+      if (!shown) { shown = true; all.forEach((p) => { p.x = mx; p.y = my; }); }
     }, { passive: true });
-  }
-
-  /* ---------- Clippy, once per visit ---------- */
-  if (!session('clippy')) {
-    setTimeout(() => {
-      if (!retro() || session('clippy')) return;
-      session('clippy', '1');
-      const c = document.createElement('aside');
-      c.className = 'clippy r-only';
-      c.setAttribute('role', 'complementary');
-      c.setAttribute('aria-label', 'Clippy');
-      c.innerHTML = `<div class="bubble"><p>It looks like you're trying to hire an iOS developer. Would you like help?</p><div>
-        <a href="/Emir-Ucgun-CV.pdf">📄 ${tr ? "CV'yi aç" : 'Open the CV'}</a>
-        <a href="mailto:emirucgun@gmail.com">✉️ ${tr ? 'E-posta' : 'Email'}</a>
-        <button type="button">Don't show me this tip again</button></div></div><span class="paperclip" aria-hidden="true">📎</span>`;
-      $('button', c).addEventListener('click', () => c.remove());
-      document.body.appendChild(c);
-    }, 15000);
+    document.addEventListener('pointerleave', () => { shown = false; box.style.opacity = 0; });
+    const R = 38;
+    (function frame() {
+      box.style.opacity = shown && homepage() ? 1 : 0;
+      if (shown && homepage()) {
+        const t = new Date();
+        const sec = t.getSeconds(), min = t.getMinutes(), hr = t.getHours() % 12;
+        const target = new Map();
+        const a = (turns) => turns * Math.PI * 2 - Math.PI / 2;
+        hours.forEach((p, i) => target.set(p, [Math.cos(a((hr + min / 60) / 12)) * (i + 1) * 6, Math.sin(a((hr + min / 60) / 12)) * (i + 1) * 6]));
+        minutes.forEach((p, i) => target.set(p, [Math.cos(a(min / 60)) * (i + 1) * 7, Math.sin(a(min / 60)) * (i + 1) * 7]));
+        seconds.forEach((p, i) => target.set(p, [Math.cos(a(sec / 60)) * (i + 1) * 7, Math.sin(a(sec / 60)) * (i + 1) * 7]));
+        numbers.forEach((p, i) => target.set(p, [Math.cos(a((i + 1) / 12)) * R, Math.sin(a((i + 1) / 12)) * R]));
+        spin -= .006;
+        date.forEach((p, i) => { const ang = spin + i * (Math.PI * 2 / date.length); target.set(p, [Math.cos(ang) * R * 1.6, Math.sin(ang) * R * 1.6]); });
+        // each piece trails behind the previous one
+        let lx = mx, ly = my;
+        all.forEach((p, i) => {
+          const k = i < 12 ? .35 : .22;
+          p.x += (lx - p.x) * k; p.y += (ly - p.y) * k;
+          lx = p.x; ly = p.y;
+          const [ox, oy] = target.get(p);
+          p.el.style.transform = `translate(${(p.x + ox).toFixed(1)}px, ${(p.y + oy).toFixed(1)}px)`;
+        });
+      }
+      requestAnimationFrame(frame);
+    })();
   }
 })();
