@@ -1,55 +1,54 @@
 # emirucgun.com
 
-Personal site: **a tram ride through a toy Torino**. Every stop is a chapter of the site; the panel shows the chapter of
-the stop the tram is at. Turkish by default, English at `/en`. Static files, no framework; Vercel serves the repository as-is.
+Personal site: **the site is a chip.** A package with "EU-1" on its lid; scroll and the lid lifts, and a signal
+runs along the traces from block to block. Every block is a chapter, and every project is the block that runs its
+own idea — with a working demo. Turkish by default, English at `/en`. Static files; Vercel serves the repository as-is.
 
 ## How it works
-- The page is plain HTML: one `<section class="stop">` per stop. Search engines, screen readers, "Quick read" mode,
-  devices without WebGL and browsers without JavaScript all get the same content as an ordinary page.
-- `/world.js` (built from `tools/world/`) adds the 3D city around it: Three.js, everything built in code from boxes,
-  cones and cylinders (no model files). It sets `html.world`; without it the page reads top to bottom.
-- **Limited freedom:** the tram runs on rails, but the rails are a network with junctions. Visitors pick the next stop
-  under the panel, tap any stop on the map (the tram finds its route), tap a landmark, or use ← → and 1–7.
-  Drag to look around and scroll or pinch to zoom, within limits.
-- Day or night follows the time in Torino (sky, lit windows, street lamps); the moon/sun button overrides it.
-- Sound is off until asked; it is generated (filtered noise and a synthesized tram bell), not recorded.
-- The one Turkish detail: the clock at the start shows Torino and İstanbul.
+- The page is an ordinary scrolling document: one `<section class="stop">` per block, each with a `.card`.
+  Search engines, screen readers, "Quick read" mode, devices without WebGL and browsers without JavaScript get
+  the same sections as a plain page.
+- `/world.js` (built from `tools/world/`) draws the chip behind the page (Three.js, bloom, no model files) and ties
+  the camera to the scroll. A section's "ride" starts when its top enters the screen and ends when it is 35% from
+  the top (10% on phones, so the chip has the screen before the card slides up). Tapping a block scrolls to its section;
+  the dots on the right (a bar on phones) show where you are.
 
-| Stop | Section `id` | Line |
-| --- | --- | --- |
-| Porta Nuova | `start` | 1, 2 |
-| Politecnico | `about` | 2 |
-| Piazza Castello | `experience` (`flo`) | 1, 3 |
-| Mole Antonelliana | `projects` (`white-noise`, `harmonica-tuner`, `ghosted`, `subsafe`) | 1 |
-| Murazzi del Po | `writing` | 1 |
-| Valentino | `toolkit` | 1 |
-| Caffè al Bicerin | `contact` | 3 |
+| Block | Section `id` | On the chip | Demo in the card |
+| --- | --- | --- | --- |
+| package (lid "EU-1") | `start` | the lid lifts as you scroll | — |
+| CORE | `about` | a heartbeat | — |
+| L2 CACHE | `experience` (`flo`, `gdsc`) | cells fill in | — |
+| AUDIO DSP | `white-noise` | a spectrum of the live audio | a procedural mixer: rain, wind, binaural (Web Audio, no recordings) |
+| PITCH UNIT | `harmonica-tuner` | ten reeds; the one played lights up | YIN pitch detection on the microphone or a sample melody, mapped to a C harmonica |
+| LANGUAGE ENGINE | `ghosted` | a wave of tokens while a reply is typed | sample messages and prepared polite replies |
+| SECURE ENCLAVE | `subsafe` | packets hit a fence and come back | a subscription list; "data sent: 0 bytes" |
+| INSTRUCTION SET | `toolkit` | opcodes light up in turn | — |
+| LOG PORT | `writing` | lines of output scroll past | — |
+| I/O | `contact` | the package's pins | — |
 
-Deep links ride there: `/#projects`, `/#ghosted` (opens that project), old `/#profile` lands on About.
+The one Turkish detail: the clock crystal in the first card shows Torino and İstanbul.
 
 ## Files
 - `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
   `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
-  `site.css` is inlined into each page (both layouts: `html.world` and the plain page).
-- `tools/world/` — the 3D city. `cd tools/world && npm install && npm run build` writes `/world.js` (minified, ~150 KB gzipped).
-  - `src/network.js`: stops, lines, rails, routing — the single source for the city, the map and the buttons.
-  - `src/city.js`: the blocks, porticoes (Via Roma, Via Po), the river, the hills, the Alps and the landmarks.
-  - `src/tram.js`, `src/sound.js`, `src/main.js` (camera, riding, labels, map, panel, day/night).
-  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` from the city (see the comment at the top).
-  - `?fixedstep` in the URL advances the animation by a fixed step per frame, for tests in slow software-rendered browsers.
-- `main.js` — the small things both layouts need: copy email, language cookie, the Torino/İstanbul clock, degree progress,
-  QR dialog, and a fallback to the plain page if the city never starts.
+  `site.css` is inlined into each page.
+- `tools/world/` — the chip. `cd tools/world && npm install && npm run build` writes `/world.js` (~160 KB gzipped).
+  - `src/floorplan.js`: where the blocks sit, the story order, the traces. `src/chip.js`: the 3D chip and each block's
+    moving parts. `src/demos.js`: the four demos (they work without the chip; the chip reads their `state`).
+    `src/main.js`: renderer, scroll story, camera, pointer.
+  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` (see the comment at the top).
+  - `?fixedstep` in the URL advances the animation by a fixed step per frame, for tests in software-rendered browsers.
+- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog, and a fallback to the plain page
+  if the chip never starts.
 - `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
-  top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`; no header stays Turkish). It also serves
-  the studio home page (below).
-- `Emir-Ucgun-CV.pdf`, `emir-ucgun.vcf`: the CV and the contact card. `/about`, `/work`, `/writing` redirect to their sections.
+  top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Editing
 - **Text:** `tools/site/page.html`, both languages, then `python3 tools/site/build.py`.
-- **New project:** copy a `<details class="p">` in the Projects section and give it an `id`.
-- **New stop:** add it to `STOPS`, `TOUR` and `EDGES` in `tools/world/src/network.js` (rails follow streets every 20 units),
-  add a `<section class="stop" id="…" data-label="…">` to the page, rebuild both.
+- **New project:** add a block to `BLOCKS` and `STORY` in `tools/world/src/floorplan.js` (the story snakes through
+  a 3 × 3 grid; neighbours keep the traces short), give it something to do in `chip.js`, add its `<section>` and
+  a dot in `.rail` in `page.html`, rebuild both.
 
 ## Local preview
 `python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.
