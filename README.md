@@ -1,78 +1,62 @@
 # emirucgun.com
 
-Personal site, in the visual language of an Anatolian kilim ("Dokuma ve Masal": weaving and tale).
-Turkish by default, English at `/en`. Static HTML, CSS and a little JavaScript; no framework, and no build step on Vercel.
+Personal site: **a tram ride through a toy Torino**. Every stop is a chapter of the site; the panel shows the chapter of
+the stop the tram is at. Turkish by default, English at `/en`. Static files, no framework; Vercel serves the repository as-is.
 
-## The idea
-The page is one long kilim. Every section is a woven band with its own motif, the borders between them are
-*su yolu* (running water), and every colour is a natural kilim dye (madder, woad, buckthorn, walnut, undyed wool).
-Each section is titled with a Turkish saying (*Kolay gelsin*, *Söz uçar, yazı kalır*…), and the Turkish words with a
-story are dotted links that open a short explanation. The glossary at the bottom (`#glossary`) holds all of it, with sources.
-Why a kilim: weaving and code are relatives (the Jacquard loom's punched cards → Babbage → Lovelace), and a kilim, like the
-motifs here, is made on a grid, knot by knot, row by row. On screen the motifs weave themselves in one row at a time.
+## How it works
+- The page is plain HTML: one `<section class="stop">` per stop. Search engines, screen readers, "Quick read" mode,
+  devices without WebGL and browsers without JavaScript all get the same content as an ordinary page.
+- `/world.js` (built from `tools/world/`) adds the 3D city around it: Three.js, everything built in code from boxes,
+  cones and cylinders (no model files). It sets `html.world`; without it the page reads top to bottom.
+- **Limited freedom:** the tram runs on rails, but the rails are a network with junctions. Visitors pick the next stop
+  under the panel, tap any stop on the map (the tram finds its route), tap a landmark, or use ← → and 1–7.
+  Drag to look around and scroll or pinch to zoom, within limits.
+- Day or night follows the time in Torino (sky, lit windows, street lamps); the moon/sun button overrides it.
+- Sound is off until asked; it is generated (filtered noise and a synthesized tram bell), not recorded.
+- The one Turkish detail: the clock at the start shows Torino and İstanbul.
 
-| # | Section (`id`) | Saying | Motif |
-| --- | --- | --- | --- |
-| 00 | hero (`top`) | Bir varmış, bir yokmuş | Göz |
-| 01 | About (`about`) | Gurbette | Kuş |
-| 02 | Experience (`experience`, `flo`) | Ustadan çırağa | Koçboynuzu |
-| 03 | Projects (`projects`, one `<details>` per project: `white-noise`, `harmonica-tuner`, `ghosted`, `subsafe`) | Kolay gelsin | Bereket |
-| 04 | Toolkit (`toolkit`) | Alet işler, el övünür | El, parmak, tarak |
-| 05 | Writing (`writing`) | Söz uçar, yazı kalır | Hayat ağacı |
-| 06 | Contact (`contact`) | Bir fincan kahvenin kırk yıl hatırı vardır | Bukağı |
-| 07 | Glossary (`glossary`) | Sözlük | Sandık |
-| — | footer | Gökten üç elma düştü · Su gibi git, su gibi gel | Su yolu |
-| — | 404 | Yıktın perdeyi, eyledin viran! (Karagöz) | — |
+| Stop | Section `id` | Line |
+| --- | --- | --- |
+| Porta Nuova | `start` | 1, 2 |
+| Politecnico | `about` | 2 |
+| Piazza Castello | `experience` (`flo`) | 1, 3 |
+| Mole Antonelliana | `projects` (`white-noise`, `harmonica-tuner`, `ghosted`, `subsafe`) | 1 |
+| Murazzi del Po | `writing` | 1 |
+| Valentino | `toolkit` | 1 |
+| Caffè al Bicerin | `contact` | 3 |
 
-Kept on purpose out of the design: political symbols (bozkurt, Göktürk script, crescent and star, tuğra), religious ones
-(calligraphy, mosques, muska) and souvenir clichés (nazar boncuğu, fez, whirling dervishes).
+Deep links ride there: `/#projects`, `/#ghosted` (opens that project), old `/#profile` lands on About.
 
-## Structure
-- `tools/site/` is the source. **Edit there, then run `python3 tools/site/build.py`**; it writes `index.html` (Turkish),
-  `en/index.html` (English), `404.html` and `favicon.svg`. The output is committed and served as-is.
-  - `page.html`: the bilingual page. `<x-tr>…</x-tr>` / `<x-en>…</x-en>` are blocks in one language only,
-    `[[türkçe||english]]` an inline pair (also inside attributes), `{{m:name}}` a motif that weaves in on scroll,
-    `{{m:name:static}}` one that is already woven.
-  - `site.css`: the whole stylesheet (inlined into each page, so the first paint needs one request). Colours are tokens at the top.
-  - `motifs.py`: the motifs, drawn as text grids (`#` main knot, `+` accent knot). Run it to print them.
-  - `404.html`: the Karagöz page.
-  - `images.py`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` with the site's own fonts and motifs (needs Node + Playwright).
-  - `check-contrast.py`: checks every text colour pair against 4.5:1, in both looks.
-- `main.js`: theme, language choice, weaving on scroll, the glossary popovers, the section highlight in the header,
-  copy email, QR dialog, `/#project` deep links (old `/#profile` lands on `#about`), and the degree "loom" (semesters woven so far).
-- `middleware.js`: on `/`, picks the language. `?lang=tr|en` (the TR/EN switch) wins, then the `lang` cookie
-  (set when someone picks a language), then the browser's top `Accept-Language`: Turkish stays on `/`, anything else
-  is sent to `/en`. No header at all (most crawlers) stays Turkish. It also serves the studio home page (below).
-- `Emir-Ucgun-CV.pdf`, `emir-ucgun.vcf`: the CV and the contact card behind the buttons.
-- `/about`, `/work`, `/writing` redirect to `/#about`, `/#projects`, `/#writing` (see `vercel.json`).
-
-## Editing
-- **Text:** in `tools/site/page.html`, always both languages. Then `python3 tools/site/build.py`.
-- **New project:** copy one `<details class="p">` block in the Projects section, give it an `id` (its deep link) and the next number.
-- **New essay:** add an `<li>` to `.essays`.
-- **Glossary:** each entry is a `.entry` with an `id="g-…"`. A link `<a class="g" href="#g-…" data-g="g-…">` anywhere on the page
-  opens that entry as a popover, so the explanation is written once.
-- **Motif:** add a grid to `tools/site/motifs.py` and to `MOTIFS`; use it as `{{m:name}}`.
-- **Colours:** change the tokens at the top of `site.css`, then run `python3 tools/site/check-contrast.py`.
-- **Turkish capitals:** `text-transform: uppercase` gives `İ` only under `lang="tr"`; the pages set `lang` for that reason.
-- **QR code:** the path in `tools/site/qr-path.txt` encodes `https://www.emirucgun.com`.
+## Files
+- `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
+  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
+  `site.css` is inlined into each page (both layouts: `html.world` and the plain page).
+- `tools/world/` — the 3D city. `cd tools/world && npm install && npm run build` writes `/world.js` (minified, ~150 KB gzipped).
+  - `src/network.js`: stops, lines, rails, routing — the single source for the city, the map and the buttons.
+  - `src/city.js`: the blocks, porticoes (Via Roma, Via Po), the river, the hills, the Alps and the landmarks.
+  - `src/tram.js`, `src/sound.js`, `src/main.js` (camera, riding, labels, map, panel, day/night).
+  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` from the city (see the comment at the top).
+  - `?fixedstep` in the URL advances the animation by a fixed step per frame, for tests in slow software-rendered browsers.
+- `main.js` — the small things both layouts need: copy email, language cookie, the Torino/İstanbul clock, degree progress,
+  QR dialog, and a fallback to the plain page if the city never starts.
+- `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
+  top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`; no header stays Turkish). It also serves
+  the studio home page (below).
+- `Emir-Ucgun-CV.pdf`, `emir-ucgun.vcf`: the CV and the contact card. `/about`, `/work`, `/writing` redirect to their sections.
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
-## Fonts
-Fraunces (headings, variable, SIL OFL: `fonts/Fraunces-OFL.txt`) and Inter (text; SF Pro on Apple devices), self-hosted in `fonts/`.
-
-## Theme
-Day is undyed wool, night is wool dyed in çivit (indigo). Follows the OS on first visit; the moon/sun button overrides it
-and the choice is stored in `localStorage`. An inline script in `<head>` applies it before first paint.
+## Editing
+- **Text:** `tools/site/page.html`, both languages, then `python3 tools/site/build.py`.
+- **New project:** copy a `<details class="p">` in the Projects section and give it an `id`.
+- **New stop:** add it to `STOPS`, `TOUR` and `EDGES` in `tools/world/src/network.js` (rails follow streets every 20 units),
+  add a `<section class="stop" id="…" data-label="…">` to the page, rebuild both.
 
 ## Local preview
-`python3 -m http.server` and visit `localhost:8000` (Turkish) or `localhost:8000/en/` (English). Language detection and
-redirects only run on Vercel.
+`python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.
 
 ## Deploy
 Hosted on Vercel, connected to this repository (`main` branch, auto-deploy on push).
-Vercel project settings: Framework Preset **Other**; Build, Output and Install commands empty.
-The repository root is served as-is.
+Vercel project settings: Framework Preset **Other**; Build, Output and Install commands empty. The repository root is served as-is.
 
 ## Studio subdomain (studio.emirucgun.com)
 A sales site for Turin restaurants (dish photos for delivery apps and Google, Google Business Profile, IT/EN QR menu,
