@@ -1,296 +1,552 @@
-// The working demos inside the project sections. Plain HTML controls; nothing moves until you press something.
-// Served as is (no build step): <script type="module" src="/demos.js">.
-//   White Noise      → a procedural ambient mixer (no recordings: noise, filters, oscillators)
-//   Harmonica Tuner  → YIN pitch detection on the microphone, mapped to a C harmonica
-//   Ghosted          → sample messages and polite replies, typed out (the app itself uses an LLM)
-//   SubSafe          → a subscription list whose data never leaves the device
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const tr = document.documentElement.lang.startsWith('tr');
+/* ==========================================================================
+   demos.js — the four small demos in the "Projects" section.
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = {
-  levels: new Float32Array(24),   // audio spectrum, 0..1
-  audioOn: false,
-  hole: -1, blow: true, tunerOn: false, cents: 0,
-};
+   Nothing here starts on its own: every demo waits until you press a button.
 
-let ctx = null;
-function audio() {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume();
-  return ctx;
-}
-function noiseBuffer(c, seconds, kind) {
-  const buf = c.createBuffer(2, c.sampleRate * seconds, c.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
-    let last = 0, b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < d.length; i++) {
-      const w = Math.random() * 2 - 1;
-      if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
-      else if (kind === 'pink') { b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .2; }
-      else d[i] = w;
+     1. White Noise      a sound mixer: rain, wind and a binaural beat, all made by code
+                         (no recordings), using the browser's Web Audio API
+     2. Harmonica Tuner  listens to the microphone (or plays a sample melody), finds the note
+                         with the YIN algorithm and shows which harmonica hole plays it
+     3. Ghosted          pick a message; a polite reply is typed back (prepared examples)
+     4. SubSafe          tick some subscriptions; the monthly total adds up, nothing is sent anywhere
+
+   Each demo is a function that gets its box in the page (the element with data-demo="…").
+   At the bottom of the file, startDemos() finds the boxes and starts each one.
+   ========================================================================== */
+
+(function () {
+  const isTurkish = document.documentElement.lang.startsWith('tr');
+  const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Pick the Turkish or the English text.
+  function t(turkish, english) {
+    return isTurkish ? turkish : english;
+  }
+
+  /* ---------- sound: one shared AudioContext ----------
+     The browser only allows sound after a click, so we create it the first time a demo needs it. */
+  let audioContext = null;
+
+  function getAudio() {
+    if (!audioContext) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
     }
+    if (audioContext.state === 'suspended') {
+      audioContext.resume();
+    }
+    return audioContext;
   }
-  return buf;
-}
 
-/* ============================================================
-   White Noise: rain, wind and a binaural beat, generated live
-   ============================================================ */
-function whiteNoise(root) {
-  let graph = null;
-  const play = $('[data-play]', root);
-  const sliders = Object.fromEntries($$('input[type=range]', root).map((r) => [r.name, r]));
+  /* Makes a few seconds of random "noise" sound, in stereo.
+       'white': plain random values (a hiss)
+       'pink':  softer, with less treble (sounds like rain)
+       'brown': deep and rumbly (sounds like wind)
+     The pink and brown formulas are well-known filters that smooth the random values. */
+  function makeNoise(audio, seconds, kind) {
+    const buffer = audio.createBuffer(2, audio.sampleRate * seconds, audio.sampleRate);
 
-  function build() {
-    const c = audio();
-    const master = c.createGain(); master.gain.value = 0;
-    const analyser = c.createAnalyser(); analyser.fftSize = 64; analyser.smoothingTimeConstant = .75;
-    master.connect(analyser).connect(c.destination);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = buffer.getChannelData(channel);
+      let last = 0;
+      let b0 = 0, b1 = 0, b2 = 0;
 
-    // rain: pink noise, high-passed, plus random drops
-    const rain = c.createGain();
-    const rainSrc = c.createBufferSource(); rainSrc.buffer = noiseBuffer(c, 3, 'pink'); rainSrc.loop = true;
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
-    rainSrc.connect(hp).connect(rain).connect(master); rainSrc.start();
-    const dropBuf = noiseBuffer(c, .05, 'white');
-    const dropTimer = setInterval(() => {
-      if (!graph || rain.gain.value < .02) return;
-      for (let k = 0; k < 3; k++) {
-        const s = c.createBufferSource(); s.buffer = dropBuf;
-        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 4000; bp.Q.value = 6;
-        const g = c.createGain(); const t = c.currentTime + Math.random() * .08;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35 * Math.random(), t + .002); g.gain.exponentialRampToValueAtTime(.001, t + .04);
-        s.connect(bp).connect(g).connect(rain); s.start(t); s.stop(t + .06);
-      }
-    }, 70);
+      for (let i = 0; i < samples.length; i++) {
+        const white = Math.random() * 2 - 1;   // a random number between -1 and 1
 
-    // wind: brown noise through a band-pass that slowly sweeps
-    const wind = c.createGain();
-    const windSrc = c.createBufferSource(); windSrc.buffer = noiseBuffer(c, 4, 'brown'); windSrc.loop = true;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = .8;
-    const lfo = c.createOscillator(); lfo.frequency.value = .09;
-    const lfoAmt = c.createGain(); lfoAmt.gain.value = 320;
-    lfo.connect(lfoAmt).connect(bp.frequency);
-    windSrc.connect(bp).connect(wind).connect(master); windSrc.start(); lfo.start();
-
-    // binaural: 200 Hz in the left ear, 200 + beat in the right
-    const bin = c.createGain();
-    const merger = c.createChannelMerger(2);
-    const L = c.createOscillator(), R = c.createOscillator();
-    L.frequency.value = 200; R.frequency.value = 206;
-    const lg = c.createGain(), rg = c.createGain(); lg.gain.value = rg.gain.value = .18;
-    L.connect(lg).connect(merger, 0, 0); R.connect(rg).connect(merger, 0, 1);
-    merger.connect(bin).connect(master); L.start(); R.start();
-
-    graph = { master, analyser, rain, wind, bin, R, dropTimer, data: new Uint8Array(analyser.frequencyBinCount) };
-    apply();
-  }
-  function apply() {
-    if (!graph) return;
-    const t = audio().currentTime;
-    graph.rain.gain.setTargetAtTime(+sliders.rain.value / 100, t, .1);
-    graph.wind.gain.setTargetAtTime(+sliders.wind.value / 100 * 1.4, t, .1);
-    graph.bin.gain.setTargetAtTime(+sliders.binaural.value / 100, t, .1);
-  }
-  Object.values(sliders).forEach((s) => s.addEventListener('input', apply));
-  play.addEventListener('click', () => {
-    if (!graph) build();
-    state.audioOn = !state.audioOn;
-    graph.master.gain.setTargetAtTime(state.audioOn ? .6 : 0, audio().currentTime, .25);
-    play.setAttribute('aria-pressed', String(state.audioOn));
-    root.classList.toggle('on', state.audioOn);
-  });
-  // the spectrum, for an optional .meter in the card
-  const meter = $('.meter', root);
-  const bars = meter ? Array.from({ length: 24 }, () => meter.appendChild(document.createElement('i'))) : [];
-  if (bars.length) (function tick() {
-    if (graph) {
-      graph.analyser.getByteFrequencyData(graph.data);
-      for (let i = 0; i < 24; i++) {
-        const v = state.audioOn ? graph.data[Math.min(graph.data.length - 1, i + 1)] / 255 : 0;
-        state.levels[i] += (v - state.levels[i]) * .35;
-        if (bars[i]) bars[i].style.transform = `scaleY(${.06 + state.levels[i] * .94})`;
+        if (kind === 'brown') {
+          last = (last + 0.02 * white) / 1.02;
+          samples[i] = last * 3.5;
+        } else if (kind === 'pink') {
+          b0 = 0.99765 * b0 + white * 0.099046;
+          b1 = 0.963 * b1 + white * 0.2965164;
+          b2 = 0.57 * b2 + white * 1.0526913;
+          samples[i] = (b0 + b1 + b2 + white * 0.1848) * 0.2;
+        } else {
+          samples[i] = white;
+        }
       }
     }
-    requestAnimationFrame(tick);
-  })();
-  return () => { if (graph && state.audioOn) play.click(); };
-}
-
-/* ============================================================
-   Harmonica Tuner: YIN on the microphone (or on a sample melody)
-   ============================================================ */
-const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-// a C diatonic harmonica, Richter tuning: MIDI notes for holes 1–10
-const BLOW = [60, 64, 67, 72, 76, 79, 84, 88, 91, 96];
-const DRAW = [62, 67, 71, 74, 77, 81, 83, 86, 89, 93];
-
-// YIN (de Cheveigné & Kawahara, 2002): the fundamental frequency of a buffer, or -1.
-export function yin(buf, sampleRate, threshold = .12) {
-  const half = Math.floor(buf.length / 2);
-  const minTau = Math.floor(sampleRate / 2400), maxTau = Math.min(half - 2, Math.floor(sampleRate / 70));
-  const d = new Float32Array(maxTau + 2);
-  for (let tau = 1; tau <= maxTau + 1; tau++) {
-    let sum = 0;
-    for (let i = 0; i < half; i++) { const x = buf[i] - buf[i + tau]; sum += x * x; }
-    d[tau] = sum;
+    return buffer;
   }
-  // cumulative mean normalised difference
-  d[0] = 1;
-  let run = 0;
-  for (let tau = 1; tau <= maxTau + 1; tau++) { run += d[tau]; d[tau] = d[tau] * tau / (run || 1); }
-  let tau = -1;
-  for (let t = Math.max(2, minTau); t < maxTau; t++) {
-    if (d[t] < threshold) { while (t + 1 < maxTau && d[t + 1] < d[t]) t++; tau = t; break; }
-  }
-  if (tau < 0) return -1;
-  // parabolic interpolation around the minimum
-  const a = d[tau - 1], b = d[tau], c = d[tau + 1];
-  const shift = (a - c) / (2 * (a - 2 * b + c) || 1);
-  return sampleRate / (tau + (Number.isFinite(shift) ? shift : 0));
-}
 
-function tuner(root) {
-  const note = $('.note', root), cents = $('.cents', root), where = $('.hole-text', root), needle = $('.needle i', root);
-  const holes = $$('.holes i', root);
-  const micBtn = $('[data-mic]', root), demoBtn = $('[data-melody]', root);
-  let analyser = null, stream = null, melody = null, buf = null;
+  /* ==========================================================================
+     1. White Noise: rain, wind and a binaural beat
+     ========================================================================== */
+  function whiteNoiseDemo(box) {
+    const playButton = box.querySelector('[data-play]');
+    const sliders = {
+      rain: box.querySelector('input[name=rain]'),
+      wind: box.querySelector('input[name=wind]'),
+      binaural: box.querySelector('input[name=binaural]'),
+    };
 
-  function listen(node) {
-    const c = audio();
-    analyser = c.createAnalyser(); analyser.fftSize = 2048;
-    buf = new Float32Array(analyser.fftSize);
-    node.connect(analyser);
-    state.tunerOn = true;
-    root.classList.add('on');
-  }
-  function stop() {
-    stream?.getTracks().forEach((t) => t.stop()); stream = null;
-    melody?.stop(); melody = null;
-    analyser = null; state.tunerOn = false; state.hole = -1;
-    root.classList.remove('on');
-    micBtn.setAttribute('aria-pressed', 'false'); demoBtn.setAttribute('aria-pressed', 'false');
-  }
-  micBtn.addEventListener('click', async () => {
-    if (stream) { stop(); return; }
-    stop();
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      listen(audio().createMediaStreamSource(stream));
-      micBtn.setAttribute('aria-pressed', 'true');
-      where.textContent = tr ? 'Islık çal, mırıldan ya da mızıkanı üfle.' : 'Whistle, hum, or play your harmonica.';
-    } catch {
-      where.textContent = tr ? 'Mikrofona izin verilmedi. Örnek melodiyi deneyebilirsin.' : 'No microphone access. Try the sample melody instead.';
+    let sounds = null;       // built the first time Play is pressed
+    let isPlaying = false;
+
+    function buildSounds() {
+      const audio = getAudio();
+
+      // Everything goes through one main volume knob, which starts silent.
+      const mainVolume = audio.createGain();
+      mainVolume.gain.value = 0;
+      mainVolume.connect(audio.destination);
+
+      // --- Rain: pink noise with the low sounds cut off, plus little random drops ---
+      const rainVolume = audio.createGain();
+      rainVolume.connect(mainVolume);
+
+      const rainNoise = audio.createBufferSource();
+      rainNoise.buffer = makeNoise(audio, 3, 'pink');
+      rainNoise.loop = true;
+      const cutLows = audio.createBiquadFilter();
+      cutLows.type = 'highpass';
+      cutLows.frequency.value = 900;
+      rainNoise.connect(cutLows).connect(rainVolume);
+      rainNoise.start();
+
+      const dropSound = makeNoise(audio, 0.05, 'white');
+      setInterval(() => {
+        if (!isPlaying || rainVolume.gain.value < 0.02) return;   // paused, or rain slider at zero: no drops
+        for (let k = 0; k < 3; k++) {
+          playDrop(audio, dropSound, rainVolume);
+        }
+      }, 70);
+
+      // --- Wind: brown noise through a filter that slowly moves up and down ---
+      const windVolume = audio.createGain();
+      windVolume.connect(mainVolume);
+
+      const windNoise = audio.createBufferSource();
+      windNoise.buffer = makeNoise(audio, 4, 'brown');
+      windNoise.loop = true;
+      const windFilter = audio.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 500;
+      windFilter.Q.value = 0.8;
+      windNoise.connect(windFilter).connect(windVolume);
+
+      // A very slow wave (one cycle every ~11 seconds) moves the filter: the wind "breathes".
+      const slowWave = audio.createOscillator();
+      slowWave.frequency.value = 0.09;
+      const waveSize = audio.createGain();
+      waveSize.gain.value = 320;
+      slowWave.connect(waveSize).connect(windFilter.frequency);
+
+      windNoise.start();
+      slowWave.start();
+
+      // --- Binaural beat: 200 Hz in the left ear, 206 Hz in the right ---
+      const binauralVolume = audio.createGain();
+      binauralVolume.connect(mainVolume);
+      const leftAndRight = audio.createChannelMerger(2);
+      leftAndRight.connect(binauralVolume);
+
+      const leftTone = audio.createOscillator();
+      leftTone.frequency.value = 200;
+      const leftVolume = audio.createGain();
+      leftVolume.gain.value = 0.18;
+      leftTone.connect(leftVolume).connect(leftAndRight, 0, 0);   // into the left channel
+
+      const rightTone = audio.createOscillator();
+      rightTone.frequency.value = 206;
+      const rightVolume = audio.createGain();
+      rightVolume.gain.value = 0.18;
+      rightTone.connect(rightVolume).connect(leftAndRight, 0, 1);  // into the right channel
+
+      leftTone.start();
+      rightTone.start();
+
+      sounds = { mainVolume, rainVolume, windVolume, binauralVolume };
+      applySliders();
     }
-  });
-  // a sample melody, played aloud and fed to the same detector
-  demoBtn.addEventListener('click', () => {
-    if (melody) { stop(); return; }
-    stop();
-    const c = audio();
-    const osc = c.createOscillator(); osc.type = 'triangle';
-    const g = c.createGain(); g.gain.value = 0;
-    osc.connect(g); g.connect(c.destination);
-    const tune = [[60, 1], [62, 0], [64, 1], [67, 1], [67, 0], [71, 0], [72, 1], [74, 0], [76, 1], [72, 1]];
-    const t0 = c.currentTime + .05;
-    tune.forEach(([m], i) => {
-      const t = t0 + i * .55;
-      const f = 440 * 2 ** ((m - 69) / 12) * 2 ** ((Math.random() * 16 - 8) / 1200);   // a few cents off, like a real reed
-      osc.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .03); g.gain.setValueAtTime(.22, t + .42); g.gain.linearRampToValueAtTime(0, t + .5);
+
+    // One short "tick" of a rain drop, at a random pitch and loudness.
+    function playDrop(audio, dropSound, output) {
+      const drop = audio.createBufferSource();
+      drop.buffer = dropSound;
+
+      const pitch = audio.createBiquadFilter();
+      pitch.type = 'bandpass';
+      pitch.frequency.value = 1800 + Math.random() * 4000;
+      pitch.Q.value = 6;
+
+      const volume = audio.createGain();
+      const when = audio.currentTime + Math.random() * 0.08;
+      volume.gain.setValueAtTime(0, when);
+      volume.gain.linearRampToValueAtTime(0.35 * Math.random(), when + 0.002);   // quick start
+      volume.gain.exponentialRampToValueAtTime(0.001, when + 0.04);              // quick fade
+
+      drop.connect(pitch).connect(volume).connect(output);
+      drop.start(when);
+      drop.stop(when + 0.06);
+    }
+
+    // Read the three sliders (0–100) and set the volumes. The change is smoothed over 0.1 s.
+    function applySliders() {
+      if (!sounds) return;
+      const now = getAudio().currentTime;
+      sounds.rainVolume.gain.setTargetAtTime(sliders.rain.value / 100, now, 0.1);
+      sounds.windVolume.gain.setTargetAtTime((sliders.wind.value / 100) * 1.4, now, 0.1);
+      sounds.binauralVolume.gain.setTargetAtTime(sliders.binaural.value / 100, now, 0.1);
+    }
+
+    Object.values(sliders).forEach((slider) => slider.addEventListener('input', applySliders));
+
+    function togglePlay() {
+      if (!sounds) buildSounds();
+      isPlaying = !isPlaying;
+      const targetVolume = isPlaying ? 0.6 : 0;
+      sounds.mainVolume.gain.setTargetAtTime(targetVolume, getAudio().currentTime, 0.25);   // fade in or out
+      playButton.setAttribute('aria-pressed', String(isPlaying));
+      box.classList.toggle('on', isPlaying);
+    }
+
+    playButton.addEventListener('click', togglePlay);
+
+    // Returned so the page can stop the sound when you switch tabs.
+    return function stopSound() {
+      if (isPlaying) togglePlay();
+    };
+  }
+
+  /* ==========================================================================
+     2. Harmonica Tuner: which note are you playing, and which hole is it?
+     ========================================================================== */
+
+  const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+  // A C harmonica (Richter tuning). The notes of holes 1–10, as MIDI numbers (60 = middle C).
+  const BLOW_NOTES = [60, 64, 67, 72, 76, 79, 84, 88, 91, 96];
+  const DRAW_NOTES = [62, 67, 71, 74, 77, 81, 83, 86, 89, 93];
+
+  // MIDI note number → frequency in Hz (69 is A4 = 440 Hz; each step is a semitone).
+  function midiToFrequency(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // Frequency in Hz → MIDI note number, with decimals (69.3 means "A4, 30 cents sharp").
+  function frequencyToMidi(frequency) {
+    return 69 + 12 * Math.log2(frequency / 440);
+  }
+
+  /* YIN (de Cheveigné & Kawahara, 2002): finds the pitch of a short piece of sound.
+     The idea: a note repeats itself every N samples. Try many N ("tau"), measure how different the sound
+     is from itself shifted by N, and pick the first N where it is almost the same.
+     Returns the frequency in Hz, or -1 if there is no clear note. */
+  function findPitch(samples, sampleRate, threshold = 0.12) {
+    const half = Math.floor(samples.length / 2);
+    const smallestTau = Math.floor(sampleRate / 2400);                     // highest note we look for: 2400 Hz
+    const largestTau = Math.min(half - 2, Math.floor(sampleRate / 70));    // lowest note we look for: 70 Hz
+    const difference = new Float32Array(largestTau + 2);
+
+    // Step 1: how different is the sound from itself, shifted by tau samples?
+    for (let tau = 1; tau <= largestTau + 1; tau++) {
+      let sum = 0;
+      for (let i = 0; i < half; i++) {
+        const delta = samples[i] - samples[i + tau];
+        sum += delta * delta;
+      }
+      difference[tau] = sum;
+    }
+
+    // Step 2: normalise, so the values are comparable (the "cumulative mean normalised difference").
+    difference[0] = 1;
+    let runningSum = 0;
+    for (let tau = 1; tau <= largestTau + 1; tau++) {
+      runningSum += difference[tau];
+      difference[tau] = (difference[tau] * tau) / (runningSum || 1);
+    }
+
+    // Step 3: the first tau under the threshold, then walk down to the bottom of that dip.
+    let bestTau = -1;
+    for (let tau = Math.max(2, smallestTau); tau < largestTau; tau++) {
+      if (difference[tau] < threshold) {
+        while (tau + 1 < largestTau && difference[tau + 1] < difference[tau]) {
+          tau++;
+        }
+        bestTau = tau;
+        break;
+      }
+    }
+    if (bestTau < 0) return -1;
+
+    // Step 4: fine-tune between samples by fitting a curve through the three values around the dip.
+    const before = difference[bestTau - 1];
+    const here = difference[bestTau];
+    const after = difference[bestTau + 1];
+    let shift = (before - after) / (2 * (before - 2 * here + after) || 1);
+    if (!Number.isFinite(shift)) shift = 0;
+
+    return sampleRate / (bestTau + shift);
+  }
+
+  function tunerDemo(box) {
+    const noteText = box.querySelector('.note');
+    const centsText = box.querySelector('.cents');
+    const holeText = box.querySelector('.hole-text');
+    const needle = box.querySelector('.needle i');
+    const holes = box.querySelectorAll('.holes i');
+    const micButton = box.querySelector('[data-mic]');
+    const melodyButton = box.querySelector('[data-melody]');
+
+    let analyser = null;       // reads the sound we are listening to
+    let samples = null;        // where the analyser puts the latest sound
+    let microphone = null;     // the microphone stream, while it is on
+    let melody = null;         // the sample melody, while it is playing
+    let isChecking = false;    // true while checkPitch() is running
+
+    // Start listening to a sound source (the microphone or the melody).
+    function listenTo(source) {
+      analyser = getAudio().createAnalyser();
+      analyser.fftSize = 2048;
+      samples = new Float32Array(analyser.fftSize);
+      source.connect(analyser);
+      box.classList.add('on');
+      if (!isChecking) {
+        isChecking = true;
+        requestAnimationFrame(checkPitch);
+      }
+    }
+
+    function stopListening() {
+      if (microphone) {
+        microphone.getTracks().forEach((track) => track.stop());
+        microphone = null;
+      }
+      if (melody) {
+        melody.stop();
+        melody = null;
+      }
+      analyser = null;
+      box.classList.remove('on');
+      micButton.setAttribute('aria-pressed', 'false');
+      melodyButton.setAttribute('aria-pressed', 'false');
+    }
+
+    micButton.addEventListener('click', async () => {
+      if (microphone) {           // already on: turn it off
+        stopListening();
+        return;
+      }
+      stopListening();
+      try {
+        // Ask for the microphone, with the browser's voice "improvements" switched off.
+        microphone = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        });
+        listenTo(getAudio().createMediaStreamSource(microphone));
+        micButton.setAttribute('aria-pressed', 'true');
+        holeText.textContent = t('Islık çal, mırıldan ya da mızıkanı üfle.', 'Whistle, hum, or play your harmonica.');
+      } catch (error) {
+        holeText.textContent = t('Mikrofona izin verilmedi. Örnek melodiyi deneyebilirsin.', 'No microphone access. Try the sample melody instead.');
+      }
     });
-    osc.start(t0); osc.stop(t0 + tune.length * .55);
-    osc.onended = () => { if (melody) stop(); };
-    melody = osc;
-    listen(g);
-    demoBtn.setAttribute('aria-pressed', 'true');
-  });
 
-  (function tick() {
-    if (analyser) {
-      analyser.getFloatTimeDomainData(buf);
-      let rms = 0;
-      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-      rms = Math.sqrt(rms / buf.length);
-      const f = rms > .01 ? yin(buf, audio().sampleRate) : -1;
-      if (f > 0) {
-        const midi = 69 + 12 * Math.log2(f / 440);
-        const m = Math.round(midi);
-        const c = Math.round((midi - m) * 100);
-        note.textContent = `${NAMES[(m % 12 + 12) % 12]}${Math.floor(m / 12) - 1}`;
-        cents.textContent = `${c > 0 ? '+' : ''}${c} ${tr ? 'sent' : 'cents'}`;
-        needle.style.transform = `translateX(${Math.max(-50, Math.min(50, c))}%)`;
-        let hole = BLOW.indexOf(m), blow = true;
-        if (hole < 0) { hole = DRAW.indexOf(m); blow = false; }
-        state.hole = hole; state.blow = blow; state.cents = c;
-        holes.forEach((h, i) => { h.classList.toggle('on', i === hole); h.classList.toggle('draw', i === hole && !blow); });
-        where.textContent = hole < 0
-          ? (tr ? 'Bu nota C mızıkada yok.' : "That note isn't on a C harmonica.")
-          : tr ? `Delik ${hole + 1} · ${blow ? 'üfle' : 'çek'}` : `Hole ${hole + 1} · ${blow ? 'blow' : 'draw'}`;
+    // Play a short tune out loud, and feed it to the same note finder.
+    melodyButton.addEventListener('click', () => {
+      if (melody) {               // already playing: stop it
+        stopListening();
+        return;
+      }
+      stopListening();
+
+      const audio = getAudio();
+      const tone = audio.createOscillator();
+      tone.type = 'triangle';
+      const volume = audio.createGain();
+      volume.gain.value = 0;
+      tone.connect(volume);
+      volume.connect(audio.destination);
+
+      const TUNE = [60, 62, 64, 67, 67, 71, 72, 74, 76, 72];   // MIDI notes
+      const NOTE_LENGTH = 0.55;                               // seconds
+      const startTime = audio.currentTime + 0.05;
+
+      TUNE.forEach((midi, index) => {
+        const when = startTime + index * NOTE_LENGTH;
+        // A few cents out of tune, like a real harmonica reed.
+        const centsOff = Math.random() * 16 - 8;
+        const frequency = midiToFrequency(midi + centsOff / 100);
+        tone.frequency.setValueAtTime(frequency, when);
+
+        volume.gain.setValueAtTime(0, when);
+        volume.gain.linearRampToValueAtTime(0.22, when + 0.03);
+        volume.gain.setValueAtTime(0.22, when + 0.42);
+        volume.gain.linearRampToValueAtTime(0, when + 0.5);
+      });
+
+      tone.start(startTime);
+      tone.stop(startTime + TUNE.length * NOTE_LENGTH);
+      tone.onended = () => {
+        if (melody) stopListening();
+      };
+
+      melody = tone;
+      listenTo(volume);
+      melodyButton.setAttribute('aria-pressed', 'true');
+    });
+
+    // Runs about 60 times a second while listening.
+    function checkPitch() {
+      if (!analyser) {           // stopped
+        isChecking = false;
+        return;
+      }
+      analyser.getFloatTimeDomainData(samples);
+
+      // How loud is it? (root mean square). Too quiet: don't guess a note.
+      let sumOfSquares = 0;
+      for (const value of samples) sumOfSquares += value * value;
+      const loudness = Math.sqrt(sumOfSquares / samples.length);
+
+      const frequency = loudness > 0.01 ? findPitch(samples, getAudio().sampleRate) : -1;
+      if (frequency > 0) showNote(frequency);
+
+      requestAnimationFrame(checkPitch);
+    }
+
+    function showNote(frequency) {
+      const exactMidi = frequencyToMidi(frequency);
+      const midi = Math.round(exactMidi);                    // the nearest note
+      const cents = Math.round((exactMidi - midi) * 100);    // how far off it is (-50 to +50)
+
+      const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      noteText.textContent = `${name}${octave}`;
+      centsText.textContent = `${cents > 0 ? '+' : ''}${cents} ${t('sent', 'cents')}`;
+
+      const needlePosition = Math.max(-50, Math.min(50, cents));
+      needle.style.transform = `translateX(${needlePosition}%)`;
+
+      // Which hole? Look in the blow notes first, then the draw notes.
+      let hole = BLOW_NOTES.indexOf(midi);
+      let isBlow = true;
+      if (hole < 0) {
+        hole = DRAW_NOTES.indexOf(midi);
+        isBlow = false;
+      }
+
+      holes.forEach((holeBox, index) => {
+        holeBox.classList.toggle('on', index === hole);
+        holeBox.classList.toggle('draw', index === hole && !isBlow);
+      });
+
+      if (hole < 0) {
+        holeText.textContent = t('Bu nota C mızıkada yok.', "That note isn't on a C harmonica.");
+      } else {
+        const action = isBlow ? t('üfle', 'blow') : t('çek', 'draw');
+        holeText.textContent = `${t('Delik', 'Hole')} ${hole + 1} · ${action}`;
       }
     }
-    requestAnimationFrame(tick);
-  })();
-  return stop;
-}
 
-/* ============================================================
-   Ghosted: a message comes in, a polite way out is typed back
-   ============================================================ */
-function ghosted(root) {
-  const thread = $('.thread', root);
-  let typing = null;
-  $$('[data-msg]', root).forEach((b) => b.addEventListener('click', () => {
-    clearInterval(typing);
-    $$('[data-msg]', root).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    thread.innerHTML = '';
-    const inMsg = document.createElement('p'); inMsg.className = 'in'; inMsg.textContent = b.dataset.msg;
-    const dots = document.createElement('p'); dots.className = 'out dots'; dots.innerHTML = '<i></i><i></i><i></i>';
-    thread.append(inMsg, dots);
-    setTimeout(() => {
-      dots.remove();
-      const out = document.createElement('p'); out.className = 'out';
-      thread.append(out);
-      const text = b.dataset.reply;
-      if (reduced) { out.textContent = text; return; }
-      let i = 0;
-      typing = setInterval(() => {
-        out.textContent = text.slice(0, ++i);
-        if (i >= text.length) clearInterval(typing);
-      }, 22);
-    }, reduced ? 0 : 900);
-  }));
-}
+    return stopListening;
+  }
 
-/* ============================================================
-   SubSafe: add subscriptions; the total updates, nothing is sent anywhere
-   ============================================================ */
-function subsafe(root) {
-  const total = $('.total b', root), sent = $('.sent b', root);
-  const fmt = new Intl.NumberFormat(tr ? 'tr-TR' : 'en-GB', { style: 'currency', currency: 'EUR' });
-  const update = () => {
-    const sum = $$('[data-price][aria-pressed="true"]', root).reduce((s, b) => s + +b.dataset.price, 0);
-    total.textContent = fmt.format(sum);
-    sent.textContent = '0';
-  };
-  $$('[data-price]', root).forEach((b) => b.addEventListener('click', () => {
-    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-    update();
-  }));
-  update();
-}
+  /* ==========================================================================
+     3. Ghosted: a message comes in, a polite way out is typed back
+     ========================================================================== */
+  function ghostedDemo(box) {
+    const conversation = box.querySelector('.thread');
+    const messageButtons = box.querySelectorAll('[data-msg]');
+    let typingTimer = null;
 
-function initDemos() {
-  const stops = [];
-  const n = $('[data-demo="noise"]'); if (n) stops.push(whiteNoise(n));
-  const t = $('[data-demo="tuner"]'); if (t) stops.push(tuner(t));
-  const g = $('[data-demo="ghosted"]'); if (g) ghosted(g);
-  const s = $('[data-demo="subsafe"]'); if (s) subsafe(s);
-  // leaving the page or hiding the tab stops the sound and the microphone
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stops.forEach((f) => f && f()); });
-}
+    function addBubble(className, text) {
+      const bubble = document.createElement('p');
+      bubble.className = className;
+      bubble.textContent = text;
+      conversation.appendChild(bubble);
+      return bubble;
+    }
 
-initDemos();
+    messageButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        clearInterval(typingTimer);
+        messageButtons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+
+        // Start a fresh conversation: their message, then "…" while "typing".
+        conversation.innerHTML = '';
+        addBubble('in', button.dataset.msg);
+        const typingDots = addBubble('out dots', '');
+        typingDots.innerHTML = '<i></i><i></i><i></i>';
+
+        const reply = button.dataset.reply;
+        const waitMs = prefersLessMotion ? 0 : 900;
+
+        setTimeout(() => {
+          typingDots.remove();
+          const answer = addBubble('out', '');
+
+          // "Reduce motion" setting: show the whole reply at once.
+          if (prefersLessMotion) {
+            answer.textContent = reply;
+            return;
+          }
+
+          // Otherwise type it one letter at a time.
+          let letters = 0;
+          typingTimer = setInterval(() => {
+            letters++;
+            answer.textContent = reply.slice(0, letters);
+            if (letters >= reply.length) clearInterval(typingTimer);
+          }, 22);
+        }, waitMs);
+      });
+    });
+  }
+
+  /* ==========================================================================
+     4. SubSafe: add up subscriptions; nothing leaves the device
+     ========================================================================== */
+  function subsafeDemo(box) {
+    const totalText = box.querySelector('.total b');
+    const sentText = box.querySelector('.sent b');
+    const buttons = box.querySelectorAll('[data-price]');
+    const euros = new Intl.NumberFormat(t('tr-TR', 'en-GB'), { style: 'currency', currency: 'EUR' });
+
+    function updateTotal() {
+      let total = 0;
+      buttons.forEach((button) => {
+        const isChosen = button.getAttribute('aria-pressed') === 'true';
+        if (isChosen) total += Number(button.dataset.price);
+      });
+      totalText.textContent = euros.format(total);
+      sentText.textContent = '0';   // the whole point: no data is ever sent
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const wasChosen = button.getAttribute('aria-pressed') === 'true';
+        button.setAttribute('aria-pressed', String(!wasChosen));
+        updateTotal();
+      });
+    });
+
+    updateTotal();
+  }
+
+  /* ==========================================================================
+     Start the demos that are on the page
+     ========================================================================== */
+  function startDemos() {
+    const stopFunctions = [];
+
+    const noiseBox = document.querySelector('[data-demo="noise"]');
+    if (noiseBox) stopFunctions.push(whiteNoiseDemo(noiseBox));
+
+    const tunerBox = document.querySelector('[data-demo="tuner"]');
+    if (tunerBox) stopFunctions.push(tunerDemo(tunerBox));
+
+    const ghostedBox = document.querySelector('[data-demo="ghosted"]');
+    if (ghostedBox) ghostedDemo(ghostedBox);
+
+    const subsafeBox = document.querySelector('[data-demo="subsafe"]');
+    if (subsafeBox) subsafeDemo(subsafeBox);
+
+    // Switching tabs or leaving the page stops the sound and the microphone.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopFunctions.forEach((stop) => stop());
+    });
+  }
+
+  startDemos();
+})();

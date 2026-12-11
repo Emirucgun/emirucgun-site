@@ -1,81 +1,216 @@
-/* Emir Uçgun — the small things the page does (the project demos are /demos.js).
-   No dependencies. */
-(() => {
-  const root = document.documentElement;
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const tr = root.lang.startsWith('tr');
+/* ==========================================================================
+   main.js — the small things the main page does.
 
-  /* ---------- toast ---------- */
-  const toast = $('#toast');
-  let toastT;
-  const say = (msg) => {
-    toast.textContent = msg;
+   Sections in this file:
+     1. Helpers (language, the little "copied" message)
+     2. Remember the language you picked
+     3. Copy the email address
+     4. The QR code window
+     5. The clock: Torino and İstanbul, right now
+     6. Degree progress bar
+     7. The "RGB ON" button
+     8. The visitor counter and the "last updated" date
+     9. The cheat code (troll mode)
+
+   The project demos (White Noise, Harmonica Tuner, Ghosted, SubSafe) are in demos.js.
+   No libraries: just plain JavaScript that runs in the browser.
+   ========================================================================== */
+
+(function () {
+  const page = document.documentElement;          // the <html> element
+  const isTurkish = page.lang.startsWith('tr');   // index.html is Turkish, en/index.html is English
+
+  /* ---------- 1. Helpers ---------- */
+
+  // Pick the Turkish or the English text.
+  function t(turkish, english) {
+    return isTurkish ? turkish : english;
+  }
+
+  // Show a short message at the bottom of the screen for 1.8 seconds.
+  const toast = document.getElementById('toast');
+  let hideToastTimer;
+  function showMessage(text) {
+    toast.textContent = text;
     toast.classList.add('show');
-    clearTimeout(toastT);
-    toastT = setTimeout(() => toast.classList.remove('show'), 1800);
-  };
+    clearTimeout(hideToastTimer);
+    hideToastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
 
-  /* ---------- language: remember an explicit choice (middleware.js reads the cookie) ---------- */
-  $$('[data-lang]').forEach((a) => a.addEventListener('click', () => {
-    document.cookie = `lang=${a.dataset.lang}; path=/; max-age=31536000; samesite=lax`;
-  }));
+  /* ---------- 2. Remember the language you picked ----------
+     The language links save a "lang" cookie. middleware.js (on Vercel) reads it on your next visit. */
+  function saveLanguage(language) {
+    const oneYearInSeconds = 60 * 60 * 24 * 365;
+    document.cookie = `lang=${language}; path=/; max-age=${oneYearInSeconds}; samesite=lax`;
+  }
+
+  document.querySelectorAll('[data-lang]').forEach((link) => {
+    link.addEventListener('click', () => saveLanguage(link.dataset.lang));
+  });
+
+  // If the address has ?lang=tr or ?lang=en, save it and tidy the address bar.
   if (location.search.includes('lang=')) {
-    document.cookie = `lang=${tr ? 'tr' : 'en'}; path=/; max-age=31536000; samesite=lax`;
+    saveLanguage(isTurkish ? 'tr' : 'en');
     history.replaceState(null, '', location.pathname + location.hash);
   }
 
-  /* ---------- copy email ---------- */
-  $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); say(tr ? 'E-posta adresi kopyalandı' : 'Email address copied'); }
-    catch { say(tr ? 'Kopyalanamadı' : "Couldn't copy"); }
-  }));
-
-  /* ---------- QR ---------- */
-  const qr = $('#qr');
-  $$('[data-qr]').forEach((b) => b.addEventListener('click', () => qr.showModal()));
-  qr.addEventListener('click', (e) => { if (e.target === qr) qr.close(); });
-
-  /* ---------- Torino and İstanbul, right now ---------- */
-  const tick = () => $$('[data-tz]').forEach((b) => {
-    b.textContent = new Intl.DateTimeFormat(tr ? 'tr-TR' : 'en-GB', { timeZone: b.dataset.tz, hour: '2-digit', minute: '2-digit' }).format(new Date());
+  /* ---------- 3. Copy the email address ---------- */
+  document.querySelectorAll('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+        showMessage(t('E-posta adresi kopyalandı', 'Email address copied'));
+      } catch (error) {
+        showMessage(t('Kopyalanamadı', "Couldn't copy"));
+      }
+    });
   });
-  tick();
-  setInterval(tick, 20000);
 
-  /* ---------- degree progress ---------- */
-  const deg = $('#degree');
-  if (deg) {
-    const s = new Date(deg.dataset.start), e = new Date(deg.dataset.end);
-    const p = Math.min(1, Math.max(0, (Date.now() - s) / (e - s)));
-    const sem = Math.min(8, Math.floor(p * 8) + 1);
-    $('#degreeBar').style.width = `${Math.round(p * 100)}%`;
-    $('#degreeText').textContent = tr ? `${sem}. dönem · %${Math.round(p * 100)}` : `Semester ${sem} of 8 · ${Math.round(p * 100)}%`;
+  /* ---------- 4. The QR code window ---------- */
+  const qrWindow = document.getElementById('qr');
+  document.querySelectorAll('[data-qr]').forEach((button) => {
+    button.addEventListener('click', () => qrWindow.showModal());
+  });
+  // Clicking outside the white box closes the window.
+  qrWindow.addEventListener('click', (event) => {
+    if (event.target === qrWindow) qrWindow.close();
+  });
+
+  /* ---------- 5. The clock: Torino and İstanbul, right now ----------
+     Each clock in the page looks like <b data-tz="Europe/Rome">--:--</b>. */
+  function updateClocks() {
+    document.querySelectorAll('[data-tz]').forEach((clock) => {
+      const format = new Intl.DateTimeFormat(t('tr-TR', 'en-GB'), {
+        timeZone: clock.dataset.tz,
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      clock.textContent = format.format(new Date());
+    });
+  }
+  updateClocks();
+  setInterval(updateClocks, 20 * 1000);   // every 20 seconds
+
+  /* ---------- 6. Degree progress bar ----------
+     The start and end dates are in the page: <div id="degree" data-start="…" data-end="…">. */
+  const degree = document.getElementById('degree');
+  if (degree) {
+    const start = new Date(degree.dataset.start);
+    const end = new Date(degree.dataset.end);
+    const now = Date.now();
+
+    // How far along, from 0 (just started) to 1 (finished).
+    let progress = (now - start) / (end - start);
+    progress = Math.min(1, Math.max(0, progress));
+
+    const percent = Math.round(progress * 100);
+    const semester = Math.min(8, Math.floor(progress * 8) + 1);   // the degree has 8 semesters
+
+    document.getElementById('degreeBar').style.width = `${percent}%`;
+    document.getElementById('degreeText').textContent =
+      t(`${semester}. dönem · %${percent}`, `Semester ${semester} of 8 · ${percent}%`);
   }
 
-  /* ---------- troll mode: /troll.js is loaded only when someone asks for it ----------
-     "Cheat code" in the Start menu, the Konami code (↑↑↓↓←→←→BA) or a link ending in #troll; it stays on for the tab.
-     The retro look already has the stickers and the marquee: troll mode adds the disruptive part (see troll.js). */
-  const trollBtn = $('#trollBtn');
-  let trollScript = null;
-  const loadTroll = () => trollScript || (trollScript = new Promise((ok, fail) => {
-    const s = document.createElement('script');
-    s.src = '/troll.js'; s.onload = ok; s.onerror = fail;
-    document.head.appendChild(s);
-  }));
-  const startTroll = (opts) => loadTroll().then(() => window.trollMode.start(opts)).catch(() => {});
-  trollBtn?.addEventListener('click', () => (window.trollMode?.on ? window.trollMode.stop() : startTroll()));
-  $$('[data-troll]').forEach((b) => b.addEventListener('click', () => { if (!window.trollMode?.on) startTroll(); }));
-  document.addEventListener('trollmode', (e) => trollBtn?.setAttribute('aria-pressed', String(e.detail)));
-  const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  let konami = 0;
-  addEventListener('keydown', (e) => {
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    konami = k === KONAMI[konami] ? konami + 1 : k === KONAMI[0] ? 1 : 0;
-    if (konami === KONAMI.length) { konami = 0; if (!window.trollMode?.on) startTroll(); }
+  /* ---------- 7. The "RGB ON" button ----------
+     Pressing it adds the class "rgbmax" to the page; site.css makes the colours cycle. */
+  const rgbButton = document.getElementById('rgbBtn');
+  if (rgbButton) {
+    rgbButton.addEventListener('click', () => {
+      const isMax = page.classList.toggle('rgbmax');
+      rgbButton.textContent = isMax ? 'RGB MAX' : 'RGB ON';
+      rgbButton.setAttribute('aria-pressed', String(isMax));
+    });
+  }
+
+  /* ---------- 8. The visitor counter and the "last updated" date ----------
+     There is no server: it counts this browser's visits, starting from a classic number (1337).
+     localStorage keeps the number between visits; sessionStorage makes sure a reload doesn't count twice. */
+  const counter = document.getElementById('hits');
+  if (counter) {
+    let visits = 1337;
+    try {
+      const alreadyCountedThisVisit = sessionStorage.getItem('counted');
+      visits = Number(localStorage.getItem('hits') || 1336);
+      if (!alreadyCountedThisVisit) visits = visits + 1;
+      localStorage.setItem('hits', visits);
+      sessionStorage.setItem('counted', '1');
+    } catch (error) {
+      // Some private-browsing modes block storage. Then we just show 1337.
+    }
+    counter.textContent = String(visits).padStart(6, '0');   // 1338 → "001338"
+  }
+
+  // "Last updated": build.py writes the date as 2026-12-11; show it as "11 Aralık 2026" / "11 December 2026".
+  const updated = document.getElementById('updated');
+  if (updated && updated.dataset.date) {
+    const date = new Date(updated.dataset.date);
+    updated.textContent = date.toLocaleDateString(t('tr-TR', 'en-GB'), { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  /* ---------- 9. The cheat code (troll mode) ----------
+     troll.js is only downloaded when someone asks for it:
+       - the "Cheat code" link in the footer,
+       - the Konami code on the keyboard: ↑ ↑ ↓ ↓ ← → ← → B A,
+       - or a link ending in #troll.
+     Once on, it stays on for this tab (troll.js remembers it in sessionStorage). */
+  let trollScriptLoading = null;
+
+  function loadTrollScript() {
+    if (!trollScriptLoading) {
+      trollScriptLoading = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/troll.js';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+    return trollScriptLoading;
+  }
+
+  function startTrollMode(options) {
+    if (window.trollMode && window.trollMode.on) return;   // already on
+    loadTrollScript()
+      .then(() => window.trollMode.start(options))
+      .catch(() => { /* the file didn't load: do nothing */ });
+  }
+
+  document.querySelectorAll('[data-troll]').forEach((button) => {
+    button.addEventListener('click', () => startTrollMode());
   });
-  let resume = false;
-  try { resume = sessionStorage.getItem('troll') === '1'; } catch {}
-  if (location.hash === '#troll') startTroll();
-  else if (resume) startTroll({ skipIntro: true });
+
+  // The Konami code: count how many keys in a row match the list.
+  const KONAMI_CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let keysMatched = 0;
+
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+
+    if (key === KONAMI_CODE[keysMatched]) {
+      keysMatched++;                 // the next key in the list: keep going
+    } else if (key === KONAMI_CODE[0]) {
+      keysMatched = 1;               // a wrong key, but it could be a new start
+    } else {
+      keysMatched = 0;               // a wrong key: start over
+    }
+
+    if (keysMatched === KONAMI_CODE.length) {
+      keysMatched = 0;
+      startTrollMode();
+    }
+  });
+
+  // Start it straight away for a #troll link, or if it was on before a reload.
+  let wasOnBeforeReload = false;
+  try {
+    wasOnBeforeReload = sessionStorage.getItem('troll') === '1';
+  } catch (error) {
+    // storage blocked: ignore
+  }
+
+  if (location.hash === '#troll') {
+    startTrollMode();
+  } else if (wasOnBeforeReload) {
+    startTrollMode({ skipIntro: true });
+  }
 })();

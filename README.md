@@ -13,22 +13,28 @@ The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe) ar
 `prefers-reduced-motion` stops the little animation there is (RGB).
 
 ## Files
-- `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
-  `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
-  `site.css` is inlined into each page.
-  - `images.cjs`: renders `og.png`, `og-en.png` (the top of the page) and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
-- `img/emir-*.avif|webp` — the photo (also used by the studio site, under `studio/img/`).
-- `retro.js` — RGB ON and the visitor counter. `troll.js` — the cheat code (loaded only when asked for).
-  `demos.js` — the project demos. `main.js` — copy email, language cookie, the clock, degree progress, QR dialog,
-  and the cheat-code switch.
-- `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
-  top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
-- Fonts: the page uses the system's Verdana; Comic Neue (SIL OFL) is only for the cheat code where Comic Sans is missing.
-- **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
+The main page is plain HTML, CSS and JavaScript. No frameworks, no build tools other than one small Python script.
+
+| File | What it is |
+| --- | --- |
+| `tools/site/page.html` | **The page itself.** Both languages side by side: `[[Türkçe||English]]`. |
+| `tools/site/build.py` | Turns `page.html` into `index.html` (Turkish), `en/index.html` (English) and `404.html`. |
+| `site.css` | All the styles for the page, in numbered sections with comments. |
+| `main.js` | The small things the page does: copy email, language cookie, clocks, degree bar, RGB ON, visitor counter, and the cheat-code switch. |
+| `demos.js` | The four project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe). |
+| `troll.js`, `troll.css` | The cheat code. Loaded only when someone turns it on. |
+| `img/emoji-240.webp`, `img/emoji-480.webp` | The picture next to the intro (the second one is for sharp screens). |
+| `tools/site/images.cjs` | Renders `og.png`, `og-en.png` (link previews) and `apple-touch-icon.png`. Needs Playwright. |
+| `middleware.js` | On Vercel: on `/`, picks the language (`?lang=`, then the `lang` cookie, then the browser's language). It also serves the studio home page (below). |
+
+**Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Editing
-- **Text:** `tools/site/page.html`, both languages, then `python3 tools/site/build.py`.
-- **New project:** add an `<article class="project">` inside `#projects`, rebuild.
+- **Text:** edit `tools/site/page.html` (both languages), then run `python3 tools/site/build.py`.
+  Never edit `index.html` or `en/index.html` by hand: the next build overwrites them.
+- **Styles:** edit `site.css` directly. No build needed.
+- **Scripts:** edit `main.js`, `demos.js` or `troll.js` directly. No build needed.
+- **New project:** copy one `<article class="project">` inside `#projects` in `page.html`, change it, rebuild.
 
 ## Local preview
 `python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.
