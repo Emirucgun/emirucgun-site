@@ -5,9 +5,9 @@
 Writes (all committed; Vercel serves them as they are, there is no build step there):
     index.html      Turkish, the default
     en/index.html   English
-    404.html        "this stop isn't on the map"
+    404.html        "page not found"
 
-The 3D city is a separate bundle, /world.js, built from tools/world (see its package.json).
+The project demos are /demos.js, served as is (no build step).
 
 Template syntax (tools/site/page.html):
     [[türkçe||english]]          an inline pair, usable inside attributes

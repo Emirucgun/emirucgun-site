@@ -1,54 +1,23 @@
 # emirucgun.com
 
-Personal site: **the site is a chip.** A package with "EU-1" on its lid; scroll and the lid lifts, and a signal
-runs along the traces from block to block. Every block is a chapter, and every project is the block that runs its
-own idea — with a working demo. Turkish by default, English at `/en`. Static files; Vercel serves the repository as-is.
-
-## How it works
-- The page is an ordinary scrolling document: one `<section class="stop">` per block, each with a `.card`.
-  Search engines, screen readers, "Quick read" mode, devices without WebGL and browsers without JavaScript get
-  the same sections as a plain page.
-- `/world.js` (built from `tools/world/`) draws the chip behind the page (Three.js, bloom, no model files) and ties
-  the camera to the scroll. A section's "ride" starts when its top enters the screen and ends when it is 35% from
-  the top (10% on phones, so the chip has the screen before the card slides up). Tapping a block scrolls to its section;
-  the dots on the right (a bar on phones) show where you are.
-
-| Block | Section `id` | On the chip | Demo in the card |
-| --- | --- | --- | --- |
-| package (lid "EU-1") | `start` | the lid lifts as you scroll | — |
-| CORE | `about` | a heartbeat | — |
-| L2 CACHE | `experience` (`flo`, `gdsc`) | cells fill in | — |
-| AUDIO DSP | `white-noise` | a spectrum of the live audio | a procedural mixer: rain, wind, binaural (Web Audio, no recordings) |
-| PITCH UNIT | `harmonica-tuner` | ten reeds; the one played lights up | YIN pitch detection on the microphone or a sample melody, mapped to a C harmonica |
-| LANGUAGE ENGINE | `ghosted` | a wave of tokens while a reply is typed | sample messages and prepared polite replies |
-| SECURE ENCLAVE | `subsafe` | packets hit a fence and come back | a subscription list; "data sent: 0 bytes" |
-| INSTRUCTION SET | `toolkit` | opcodes light up in turn | — |
-| LOG PORT | `writing` | lines of output scroll past | — |
-| I/O | `contact` | the package's pins | — |
-
-The one Turkish detail: the clock crystal in the first card shows Torino and İstanbul.
+Personal site: one plain, scrolling page. Turkish by default, English at `/en`. Static files; Vercel serves the
+repository as-is. Light or dark follows the system. Nothing moves on its own: the four project demos run only when
+you press something, and `prefers-reduced-motion` turns off what little transition there is.
 
 ## Files
 - `tools/site/` — the page. **Edit here, then `python3 tools/site/build.py`**: writes `index.html` (Turkish),
   `en/index.html` (English) and `404.html`. `page.html` holds both languages as `[[türkçe||english]]` pairs;
   `site.css` is inlined into each page.
-- `tools/world/` — the chip. `cd tools/world && npm install && npm run build` writes `/world.js` (~160 KB gzipped).
-  - `src/floorplan.js`: where the blocks sit, the story order, the traces. `src/chip.js`: the 3D chip and each block's
-    moving parts. `src/demos.js`: the four demos (they work without the chip; the chip reads their `state`).
-    `src/main.js`: renderer, scroll story, camera, pointer.
-  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` (see the comment at the top).
-  - `?fixedstep` in the URL advances the animation by a fixed step per frame, for tests in software-rendered browsers.
-- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog, and a fallback to the plain page
-  if the chip never starts.
+  - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
+- `demos.js` — the project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe). Served as is, no build step.
+- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog.
 - `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
   top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Editing
 - **Text:** `tools/site/page.html`, both languages, then `python3 tools/site/build.py`.
-- **New project:** add a block to `BLOCKS` and `STORY` in `tools/world/src/floorplan.js` (the story snakes through
-  a 3 × 3 grid; neighbours keep the traces short), give it something to do in `chip.js`, add its `<section>` and
-  a dot in `.rail` in `page.html`, rebuild both.
+- **New project:** add an `<article class="project">` inside `#projects` in `page.html`, rebuild.
 
 ## Local preview
 `python3 -m http.server` and visit `localhost:8000` or `localhost:8000/en/`. Language detection and redirects only run on Vercel.

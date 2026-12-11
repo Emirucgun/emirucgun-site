@@ -1,4 +1,4 @@
-/* Emir Uçgun — the small things the page does in both layouts (the 3D city is /world.js).
+/* Emir Uçgun — the small things the page does (the project demos are /demos.js).
    No dependencies. */
 (() => {
   const root = document.documentElement;
@@ -52,20 +52,4 @@
     $('#degreeBar').style.width = `${Math.round(p * 100)}%`;
     $('#degreeText').textContent = tr ? `${sem}. dönem · %${Math.round(p * 100)}` : `Semester ${sem} of 8 · ${Math.round(p * 100)}%`;
   }
-
-  /* ---------- deep links in the plain layout: /#ghosted opens that project ---------- */
-  const openFromHash = () => {
-    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (el && el.tagName === 'DETAILS') el.open = true;
-  };
-  openFromHash();
-  addEventListener('hashchange', openFromHash);
-
-  /* ---------- safety: if the 3D city never starts, fall back to the plain layout ---------- */
-  addEventListener('load', () => setTimeout(() => {
-    if (root.classList.contains('world') && !root.classList.contains('ready')) {
-      root.classList.remove('world');
-      root.classList.add('read');
-    }
-  }, 6000));
 })();
