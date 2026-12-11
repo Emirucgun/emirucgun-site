@@ -45,13 +45,14 @@
   document.addEventListener('click', (e) => { if (menu && !menu.hidden && !menu.contains(e.target)) closeMenu(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (menu && !menu.hidden) { closeMenu(); startBtn.focus(); } $$('.win.max').forEach((w) => w.classList.remove('max')); } });
 
-  /* ---------- window buttons: _ and × minimise, □ fills the screen; the title bar brings it back ---------- */
+  /* ---------- window buttons: _ and × minimise, □ fills the screen (wide screens); the title bar brings it back ---------- */
   $$('.titlebar').forEach((bar) => bar.addEventListener('click', (e) => {
     const win = bar.closest('.win');
     const act = e.target.closest('[data-win]')?.dataset.win;
+    const wide = matchMedia('(min-width: 700px)').matches;      // on phones the windows are already full width
     if (act === 'min' || act === 'close') { win.classList.add('min'); win.classList.remove('max'); }
-    else if (act === 'max') { win.classList.remove('min'); win.classList.toggle('max'); }
-    else win.classList.remove('min');
+    else if (act === 'max') { win.classList.remove('min'); if (wide) win.classList.toggle('max'); }
+    else win.classList.remove('min', 'max');                    // the title bar brings a window back to normal
   }));
 
   /* ---------- RGB ON → RGB MAX ---------- */
