@@ -1,5 +1,5 @@
-// The working demos inside the project sections. They are plain HTML controls and work without
-// the 3D chip; they write what they are doing into `state`, and the chip reacts to it.
+// The working demos inside the project sections. Plain HTML controls; nothing moves until you press something.
+// Served as is (no build step): <script type="module" src="/demos.js">.
 //   White Noise      → a procedural ambient mixer (no recordings: noise, filters, oscillators)
 //   Harmonica Tuner  → YIN pitch detection on the microphone, mapped to a C harmonica
 //   Ghosted          → sample messages and polite replies, typed out (the app itself uses an LLM)
@@ -8,12 +8,11 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const tr = document.documentElement.lang.startsWith('tr');
 
-export const state = {
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = {
   levels: new Float32Array(24),   // audio spectrum, 0..1
   audioOn: false,
   hole: -1, blow: true, tunerOn: false, cents: 0,
-  tokenAt: 0,                     // time of the last typed character
-  packets: [],                    // { born } for SubSafe
 };
 
 let ctx = null;
@@ -104,10 +103,10 @@ function whiteNoise(root) {
     play.setAttribute('aria-pressed', String(state.audioOn));
     root.classList.toggle('on', state.audioOn);
   });
-  // the spectrum, for the chip and the little meter in the card
+  // the spectrum, for an optional .meter in the card
   const meter = $('.meter', root);
   const bars = meter ? Array.from({ length: 24 }, () => meter.appendChild(document.createElement('i'))) : [];
-  (function tick() {
+  if (bars.length) (function tick() {
     if (graph) {
       graph.analyser.getByteFrequencyData(graph.data);
       for (let i = 0; i < 24; i++) {
@@ -256,13 +255,13 @@ function ghosted(root) {
       const out = document.createElement('p'); out.className = 'out';
       thread.append(out);
       const text = b.dataset.reply;
+      if (reduced) { out.textContent = text; return; }
       let i = 0;
       typing = setInterval(() => {
         out.textContent = text.slice(0, ++i);
-        state.tokenAt = performance.now();
         if (i >= text.length) clearInterval(typing);
       }, 22);
-    }, 900);
+    }, reduced ? 0 : 900);
   }));
 }
 
@@ -279,13 +278,12 @@ function subsafe(root) {
   };
   $$('[data-price]', root).forEach((b) => b.addEventListener('click', () => {
     b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
-    state.packets.push({ born: performance.now() });
     update();
   }));
   update();
 }
 
-export function initDemos() {
+function initDemos() {
   const stops = [];
   const n = $('[data-demo="noise"]'); if (n) stops.push(whiteNoise(n));
   const t = $('[data-demo="tuner"]'); if (t) stops.push(tuner(t));
@@ -294,3 +292,5 @@ export function initDemos() {
   // leaving the page or hiding the tab stops the sound and the microphone
   document.addEventListener('visibilitychange', () => { if (document.hidden) stops.forEach((f) => f && f()); });
 }
+
+initDemos();
