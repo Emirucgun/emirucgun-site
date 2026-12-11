@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4ecdd">
+<script>(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='dark'?'#111a2f':'#f4ecdd';}catch(e){}})();</script>
+<title>[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]</title>
+<meta name="description" content="[[iOS geliştirici ve Politecnico di Torino'da Bilgisayar Mühendisliği öğrencisi. Swift, SwiftUI, UIKit.||iOS developer and Computer Engineering student at Politecnico di Torino. Swift, SwiftUI, UIKit.]]">
+<link rel="canonical" href="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
+<link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/">
+<link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en">
+<link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/">
+<meta property="og:title" content="[[Emir Uçgun — iOS Geliştirici||Emir Uçgun — iOS Developer]]">
+<meta property="og:description" content="[[iOS geliştirici, Torino. Swift, SwiftUI, UIKit — ve biraz da Anadolu.||iOS developer in Torino. Swift, SwiftUI, UIKit — with a little Anatolia woven in.]]">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="[[tr_TR||en_US]]">
+<meta property="og:url" content="[[https://www.emirucgun.com/||https://www.emirucgun.com/en]]">
+<meta property="og:image" content="[[https://www.emirucgun.com/og.png||https://www.emirucgun.com/og-en.png]]">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/Fraunces-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/main.js" defer></script>
+<!-- The stylesheet is inlined on purpose: the first paint needs this one file. Source: tools/site/site.css -->
+<style>{{CSS}}</style>
+</head>
+<body>
+<a class="skip" href="#main">[[İçeriğe geç||Skip to content]]</a>
+
+<svg class="sprite" aria-hidden="true" width="0" height="0">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+{{SPRITE}}
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Emir Uçgun — [[başa dön||back to top]]">{{m:goz:static}}<span>Emir Uçgun</span></a>
+    <nav class="nav" aria-label="[[Bölümler||Sections]]">
+      <a href="#about">[[Hakkımda||About]]</a>
+      <a href="#experience">[[Deneyim||Experience]]</a>
+      <a href="#projects">[[Projeler||Projects]]</a>
+      <a href="#writing">[[Yazılar||Writing]]</a>
+      <a href="#contact">[[İletişim||Contact]]</a>
+      <a href="#glossary">[[Sözlük||Glossary]]</a>
+    </nav>
+    <div class="tools">
+      <a class="cv-mini" href="/Emir-Ucgun-CV.pdf">CV</a>
+      <div class="lang" role="group" aria-label="[[Dil||Language]]">
+        <a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" {{CUR_TR}}>TR</a>
+        <a href="/en" hreflang="en" lang="en" data-lang="en" {{CUR_EN}}>EN</a>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="[[Gece görünümüne geç||Switch to the night look]]">
+        <svg class="i-moon"><use href="#i-moon"/></svg><svg class="i-sun"><use href="#i-sun"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="su" aria-hidden="true"></div>
+
+<main id="main">
+
+<!-- ========================= 00 · Bir varmış, bir yokmuş ========================= -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="tale"><a class="g" href="#g-masal" data-g="g-masal">Bir varmış, bir yokmuş…</a><x-en><span class="tale-en">Once there was, once there wasn't — how every Turkish tale begins.</span></x-en></p>
+      <h1>Emir Uçgun</h1>
+      <p class="role">[[iOS geliştirici · Bilgisayar Mühendisliği, Politecnico di Torino||iOS developer · Computer Engineering, Politecnico di Torino]]</p>
+      <p class="lead">[[iOS uygulamalarını uçtan uca geliştiriyorum: UIKit'ten SwiftUI'a, REST ve LLM entegrasyonundan gerçek zamanlı ses işlemeye kadar.||I build iOS apps end to end — UIKit to SwiftUI, REST and LLM integration, and custom real-time audio.]]</p>
+      <div class="wish">
+        <span class="dot" aria-hidden="true"></span>
+        <b><x-tr>Müsait <small>· <a class="g" href="#g-hidirellez" data-g="g-hidirellez">Hıdırellez</a> dileğim</small></x-tr><x-en>Available <small>· my <a class="g" href="#g-hidirellez" data-g="g-hidirellez">Hıdırellez</a> wish</small></x-en></b>
+        <p>[[Bir iOS stajı ya da yarı zamanlı bir rol — Torino'dan ya da uzaktan. Swift, SwiftUI ve UIKit.||An iOS internship or a part-time role — from Torino or remote. Swift, SwiftUI and UIKit.]]</p>
+      </div>
+      <div class="ctas">
+        <a class="btn primary" href="mailto:emirucgun@gmail.com"><svg><use href="#i-mail"/></svg>[[E-posta gönder||Email me]]</a>
+        <a class="btn" href="/Emir-Ucgun-CV.pdf"><svg><use href="#i-doc"/></svg>[[CV'yi aç||Open CV]] <small>(PDF)</small></a>
+      </div>
+    </div>
+
+    <figure class="kilim-fig">
+      <nav class="kilim" aria-label="[[Kilim: sitenin bölümleri||Kilim: the sections of this site]]">
+        <div class="su" aria-hidden="true"></div>
+        <ol>
+          <li class="wide"><span class="cell">{{m:goz}}<small>[[Hoş geldin||Hoş geldin · welcome]]</small></span></li>
+          <li><a href="#about">{{m:kus}}<small><b>01</b>Gurbette</small></a></li>
+          <li><a href="#experience">{{m:koc}}<small><b>02</b>[[Ustadan çırağa||Ustadan çırağa]]</small></a></li>
+          <li><a href="#projects">{{m:bereket}}<small><b>03</b>Kolay gelsin</small></a></li>
+          <li><a href="#toolkit">{{m:el}}<small><b>04</b>Alet işler, el övünür</small></a></li>
+          <li><a href="#writing">{{m:agac}}<small><b>05</b>Söz uçar, yazı kalır</small></a></li>
+          <li><a href="#contact">{{m:bukagi}}<small><b>06</b>[[Kırk yıl hatırı||Kırk yıl hatırı]]</small></a></li>
+          <li class="wide"><a href="#glossary">{{m:sandik}}<small><b>07</b>[[Sözlük||Sözlük · glossary]]</small></a></li>
+        </ol>
+        <div class="su" aria-hidden="true"></div>
+      </nav>
+      <figcaption>[[Sitenin tamamı bu kilime dokundu: yukarıdan aşağı her motif bir bölüm. Birine dokun, oraya git.||The whole site is woven into this kilim: read top to bottom, each motif is a section. Tap one to go there.]]</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 01 · Gurbette (about) ========================= -->
+<section class="band" id="about" aria-labelledby="h-about">
+  <div class="wrap">
+    <header class="head">
+      {{m:kus}}
+      <p class="kicker"><span class="n">01</span>[[Hakkımda||About]]</p>
+      <h2 id="h-about"><a class="g" href="#g-gurbet" data-g="g-gurbet" style="text-decoration-thickness:1.4px">Gurbette</a></h2>
+      <p class="lit">[[Gurbet: yurdundan uzakta olmak — ve bunun hissi. Benimki Torino.||<i>gurbet</i> — being far from home, and the feeling that comes with it. Mine is Torino.]]</p>
+      <a class="motif-note" href="#g-kus" data-g="g-kus">[[Motif: Kuş||Motif: Kuş (bird)]]</a>
+    </header>
+    <div class="body">
+      <div class="prose">
+        <p class="big">[[Politecnico di Torino'da Bilgisayar Mühendisliği okuyorum. iOS uygulamalarını uçtan uca geliştiriyorum — UIKit'ten SwiftUI'a, REST ve LLM entegrasyonundan özel, gerçek zamanlı sese kadar.||Computer Engineering student at Politecnico di Torino. I build iOS apps end to end — UIKit to SwiftUI, REST and LLM integration, and custom real-time audio.]]</p>
+        <p>[[React Native ile başladım, Flutter'a geçtim ve sonunda Swift'te karar kıldım — çünkü ayrıntılar orada. Ses, animasyon, hareket: görmekten çok hissettiğin şeyler.||I started with React Native, moved into Flutter, and ended up in Swift — because that's where the details are. Audio, animation, motion: the things you feel rather than see.]]</p>
+      </div>
+
+      <aside class="parable" aria-label="[[Zümrüdüanka||The Simurgh]]">
+        {{m:kus:static}}
+        <div>
+          <p>[[Attar'ın Mantıku't-Tayr'ında kuşlar, Kaf Dağı'ndaki <a class="g" href="#g-simurg" data-g="g-simurg">Zümrüdüanka</a>'yı bulmak için yola çıkar. Yolun sonuna varan otuz kuş, aradıklarının kendileri olduğunu anlar: Farsçada <i>sî murg</i>, “otuz kuş”.||In Attar's <i>Conference of the Birds</i>, the birds set out to find the <a class="g" href="#g-simurg" data-g="g-simurg">Simurgh</a> on Mount Qaf. The thirty who reach the end find that they were what they were looking for: in Persian, <i>sī murgh</i> means “thirty birds”.]]</p>
+          <p>[[Üç çatı değiştirdikten sonra ben de benzer bir şey öğrendim: aradığım bir araç değil, işi nasıl yapmak istediğimmiş.||I changed frameworks three times before learning something similar: I wasn't looking for a tool, but for the way I want to work.]]</p>
+        </div>
+      </aside>
+
+      <div class="prose">
+        <p>[[Planlama ve kod üretimi için LLM'leri sürekli kullanıyorum. Yayına çıkan her satırı açıklayıp savunabildiğimden de emin oluyorum. Bu işin değerli olan tek hali bu — yaptıklarımı yazmamın sebebi de bu.||I use LLMs constantly for planning and code generation. I also make sure I can explain and defend every line that ships. That's the only version of this that's worth anything — and it's why I write about what I build.]]</p>
+        <p>[[Şu sıralar: Politecnico di Torino'da bölümümü bitiriyorum, iOS'ta yarı zamanlı ya da staj pozisyonu arıyorum ve İtalyancamı yavaş yavaş geliştiriyorum.||Right now: finishing my degree at Politecnico di Torino, looking for a part-time or internship role in iOS, and slowly improving at Italian.]]</p>
+      </div>
+
+      <dl class="facts">
+        <div><dt>[[Yaşadığım yer||Based]]</dt><dd>[[Torino, İtalya||Torino, Italy]]</dd></div>
+        <div><dt>[[Memleket||From]]</dt><dd>Türkiye</dd></div>
+        <div><dt>[[Okul||Studying]]</dt><dd>[[Bilgisayar Müh. lisans||BSc Computer Eng.]]</dd></div>
+        <div><dt>[[Mezuniyet||Graduating]]</dt><dd>2028</dd></div>
+        <div><dt>[[Diller||Languages]]</dt><dd>[[Türkçe · İngilizce · İtalyanca||Turkish · English · Italian]]</dd></div>
+        <div><dt>[[Aradığım||Looking for]]</dt><dd>[[iOS stajı / yarı zamanlı||iOS internship / part-time]]</dd></div>
+      </dl>
+
+      <div class="loom" id="loom" data-start="2024-09-15" data-end="2028-07-15">
+        <div class="loom-head"><h3>[[Lisans, tezgâhta||Degree, on the loom]]</h3><span>[[2024 → 2028 · 8 dönem||2024 → 2028 · 8 semesters]]</span></div>
+        <div class="warp" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="now" style="--p:40%"></i><i></i><i></i><i></i></div>
+        <p id="loomText">[[Sekiz dönemin dördü dokundu, beşincisi tezgâhta.||Four of eight semesters woven; the fifth is on the loom.]]</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 02 · Ustadan çırağa (experience) ========================= -->
+<section class="band" id="experience" aria-labelledby="h-exp">
+  <div class="wrap">
+    <header class="head">
+      {{m:koc}}
+      <p class="kicker"><span class="n">02</span>[[Deneyim||Experience]]</p>
+      <h2 id="h-exp">Ustadan çırağa</h2>
+      <p class="lit">[[<a class="g" href="#g-ahilik" data-g="g-ahilik">Ahilik</a> geleneğinde zanaat, ustanın yanında çıraklıkla öğrenilir. Staj da biraz öyle.||<i>lit.</i> “from master to apprentice” — in the Anatolian <a class="g" href="#g-ahilik" data-g="g-ahilik">Ahi</a> tradition, a craft is learned at a master's side. An internship is not so different.]]</p>
+      <a class="motif-note" href="#g-koc" data-g="g-koc">[[Motif: Koçboynuzu||Motif: Koçboynuzu (ram's horn)]]</a>
+    </header>
+    <div class="body">
+      <div class="jobs">
+        <article class="job" id="flo">
+          <div class="job-head"><h3>Flo</h3><span class="when">[[İstanbul · Tem — Ağu 2026||Istanbul · Jul — Aug 2026]]</span></div>
+          <p class="what">[[iOS Geliştirme Stajyeri||iOS Development Intern]]</p>
+          <p>[[Geçen yaz Flo'da, altı kişilik bir iOS ekibinin içinde iki uygulama geliştirdim — önce production koduna uymak için UIKit ve Storyboard'larla, ekip geçişe başlayınca da SwiftUI ile.||Last summer I shipped two apps inside a six-person iOS team at Flo — starting in UIKit with Storyboards to match the production codebase, then moving to SwiftUI as the team began migrating.]]</p>
+          <dl class="stats">
+            <div><dt>[[Uygulama||Apps]]</dt><dd>2</dd></div>
+            <div><dt>[[Süre||Duration]]</dt><dd>[[30 gün||30 days]]</dd></div>
+            <div><dt>[[Ekip||Team]]</dt><dd>[[6 kişi||6 people]]</dd></div>
+            <div><dt>[[Geçiş||Migration]]</dt><dd>UIKit → SwiftUI</dd></div>
+          </dl>
+          <ol class="hl">
+            <li>[[Altı kişilik bir iOS ekibinde iki eksiksiz iOS uygulamasını uçtan uca geliştirdim.||Built two complete iOS applications end to end in a six-person iOS team.]]</li>
+            <li>[[UIKit ve Storyboard'larla başladım, ekip geçişe başlayınca SwiftUI'a geçtim.||Started in UIKit and Storyboards, then moved to SwiftUI as the team migrated.]]</li>
+            <li>[[Günlük stand-up'lar, görev bölme, kıdemli mühendisle kod incelemesi ve uygulamanın güncelleme–yayın döngüsü.||Daily standups, task breakdown, code review with the senior engineer, and the app update and release cycle.]]</li>
+          </ol>
+          <p class="note" style="margin-top:16px">[[Ekip: üç orta seviye geliştirici, bir kıdemli mühendis, bir ürün yöneticisi ve iOS ile Android'den sorumlu bir lider.||The team: three mid-level developers, a senior engineer, a product manager, and a lead overseeing iOS and Android.]]</p>
+        </article>
+        <article class="job" id="gdsc">
+          <div class="job-head"><h3>GDSC</h3><span class="when">2023 — 2024</span></div>
+          <p class="what">[[Çekirdek Üye ve Etkinlik Koordinatörü||Core Member & Event Coordinator]]</p>
+          <p>[[100'den fazla öğrencinin katıldığı bir teknoloji zirvesini birlikte düzenledik; beş teknik atölye ve konuşma yürüttüm.||At GDSC I co-organised a technology summit for 100+ students and ran five technical workshops and tech talks.]]</p>
+        </article>
+        <article class="job" id="polito">
+          <div class="job-head"><h3>Politecnico di Torino</h3><span class="when">[[2024 — 2028 (beklenen)||2024 — expected 2028]]</span></div>
+          <p class="what">[[Bilgisayar Mühendisliği lisans · Torino||BSc in Computer Engineering · Torino]]</p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 03 · Kolay gelsin (projects) ========================= -->
+<section class="band" id="projects" aria-labelledby="h-proj">
+  <div class="wrap">
+    <header class="head">
+      {{m:bereket}}
+      <p class="kicker"><span class="n">03</span>[[Projeler||Projects]]</p>
+      <h2 id="h-proj"><a class="g" href="#g-kolay" data-g="g-kolay" style="text-decoration-thickness:1.4px">Kolay gelsin</a></h2>
+      <p class="lit">[[Çalışan birine söylenir: “İşin kolay olsun.” Türkçede her emeğe bir selam vardır.||<i>lit.</i> “may it come easy” — what you say to anyone you find at work.]]</p>
+      <a class="motif-note" href="#g-bereket" data-g="g-bereket">[[Motif: Bereket||Motif: Bereket (abundance)]]</a>
+    </header>
+    <div class="body">
+      <div class="plist">
+        <details class="p" id="white-noise">
+          <summary><span class="num">01</span><span class="name">White Noise<span class="line">[[Prosedürel ortam sesi mikseri · 2026||Procedural ambient mixer · 2026]]</span></span><span class="tag">SwiftUI</span><span class="tog" aria-hidden="true"></span></summary>
+          <div class="p-body">
+            <p>[[Çok kanallı, prosedürel bir ortam sesi mikserine dayanan odak ve uyku uygulaması. Hiçbir ses döngüye alınmış bir kayıt değil: ses o anda üretiliyor.||A focus and sleep app built on a multi-channel procedural ambient mixer. Nothing is a looped sample: the sound is generated.]]</p>
+            <ol class="hl">
+              <li>[[Özel <code>AVAudioSourceNode</code> blokları sesi gerçek zamanlı üretiyor; binaural katmanlar bir Pomodoro sayacıyla birbirine geçiyor.||Custom <code>AVAudioSourceNode</code> blocks generate audio in real time, with binaural-beat layers cross-faded by a Pomodoro timer.]]</li>
+              <li>[[Singleton ses ve ekran yöneticileriyle MVVM mimarisi.||MVVM architecture with singleton audio and display managers.]]</li>
+              <li>[[Cam efektli SwiftUI materyalleri ve prosedürel animasyon; gece kullanımı için OLED dostu, düşük parlaklıklı bir mod.||Glassmorphic SwiftUI materials and procedural animation; an OLED-safe low-luminance mode for overnight use.]]</li>
+            </ol>
+            <dl class="facts"><div><dt>Stack</dt><dd>SwiftUI · AVAudioEngine · MVVM</dd></div><div><dt>[[Kaynak kodu||Source]]</dt><dd>[[Açık||Public]]</dd></div></dl>
+            <div class="p-links"><a class="btn" href="https://github.com/Emirucgun/wn0">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></div>
+          </div>
+        </details>
+        <details class="p" id="harmonica-tuner">
+          <summary><span class="num">02</span><span class="name">Harmonica Tuner<span class="line">[[Mızıka için gerçek zamanlı akort · 2026||Real-time harmonica tuner · 2026]]</span></span><span class="tag">React Native</span><span class="tog" aria-hidden="true"></span></summary>
+          <div class="p-body">
+            <p>[[10 delikli diatonik mızıkalar için gerçek zamanlı perde algılama: hangi delik, üfleme mi çekme mi, kaç sent sapma var — hepsini söylüyor.||Real-time pitch detection for 10-hole diatonic harmonicas — it tells you which hole, whether to blow or draw, and how many cents off you are.]]</p>
+            <ol class="hl">
+              <li>[[Android'in yerel <code>AudioRecord</code>'unu, düşük gecikmeli PCM akışı için JavaScript iş parçacığına köprüledim.||Bridged Android's native <code>AudioRecord</code> to the JavaScript thread for low-latency PCM streaming.]]</li>
+              <li>[[Temel frekans tahmini için YIN algoritması, mızıkanın düzenine eşlenmiş.||YIN algorithm for fundamental-frequency estimation, mapped to the harmonica layout.]]</li>
+            </ol>
+            <dl class="facts"><div><dt>Stack</dt><dd>React Native · Expo</dd></div><div><dt>[[Algoritma||Algorithm]]</dt><dd>YIN</dd></div></dl>
+            <div class="p-links"><a class="btn" href="https://github.com/Emirucgun/harmonica-tuner">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a><a class="btn" href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa">[[Yazısını oku||Read the write-up]] <span class="arrow">→</span></a></div>
+          </div>
+        </details>
+        <details class="p" id="ghosted">
+          <summary><span class="num">03</span><span class="name">Ghosted<span class="line">[[Bir konuşmadan kibarca çıkmanın yolu · 2026||A polite way out · 2026]]</span></span><span class="tag">UIKit</span><span class="tog" aria-hidden="true"></span></summary>
+          <div class="p-body">
+            <p>[[Konuşmadan çıkış asistanı: az önce aldığın mesajı yapıştır, bir LLM sana kibar bir çıkış yolu yazsın.||A conversation-exit assistant: paste the message you just received, get a polite way out drafted by an LLM.]]</p>
+            <ol class="hl">
+              <li>[[Groq LLM çıkarımı ile iki mod: bir bahane üret ya da yazdığın cevabı yumuşat.||Groq LLM inference behind two modes — generate an excuse, or soften a reply you already wrote.]]</li>
+              <li>[[Storyboard'lu ve programatik UIKit; kullanım serileri cihazda saklanıyor.||UIKit with Storyboards and programmatic UI; usage streaks persisted locally.]]</li>
+            </ol>
+            <dl class="facts"><div><dt>Stack</dt><dd>UIKit</dd></div><div><dt>[[Çıkarım||Inference]]</dt><dd>Groq</dd></div></dl>
+            <div class="p-links"><a class="btn" href="https://github.com/Emirucgun/Ghosted-App">[[GitHub'da kaynak kodu||Source on GitHub]] <span class="arrow">→</span></a></div>
+          </div>
+        </details>
+        <details class="p" id="subsafe">
+          <summary><span class="num">04</span><span class="name">SubSafe<span class="line">[[Çevrimdışı abonelik takipçisi · yayında||Offline subscription tracker · live]]</span></span><span class="tag">Google Play</span><span class="tog" aria-hidden="true"></span></summary>
+          <div class="p-body">
+            <p>[[Google Play'de yayında olan, çevrimdışı çalışan bir abonelik takipçisi.||An offline subscription tracker, published on Google Play.]]</p>
+            <ol class="hl">
+              <li>[[Baştan yerel öncelikli: hesap yok, bulut yok, cihazdan çıkan veri yok.||Local-first by design: no account, no cloud, no data leaving the device.]]</li>
+              <li>[[Uçtan uca bir yayınlama alıştırması olarak React Native ve Expo ile geliştirildi.||Built with React Native and Expo as an end-to-end publishing exercise.]]</li>
+            </ol>
+            <dl class="facts"><div><dt>Stack</dt><dd>React Native · Expo</dd></div><div><dt>[[Durum||Status]]</dt><dd>[[2025'ten beri yayında||Live since 2025]]</dd></div></dl>
+            <div class="p-links"><a class="btn" href="https://play.google.com/store/apps/details?id=com.emirucgun.subsafe">[[Google Play'de aç||Get it on Google Play]] <span class="arrow">→</span></a></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="maya">
+        <span class="su" aria-hidden="true"></span>
+        <p>[[GitHub'da daha fazlası var: öğrenci projeleri, Blender modelleri ve ürüne dönüşmemiş birkaç deneme. <a class="g" href="#g-maya" data-g="g-maya">Nasreddin Hoca</a> gibi göle maya çalıyorum — ya tutarsa! <a href="https://github.com/Emirucgun">github.com/Emirucgun</a>||More on GitHub: student projects, Blender models, and a few things that never became products. Like <a class="g" href="#g-maya" data-g="g-maya">Nasreddin Hoca</a>, I keep stirring yoghurt into the lake — what if it takes? <a href="https://github.com/Emirucgun">github.com/Emirucgun</a>]]</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 04 · Alet işler, el övünür (toolkit) ========================= -->
+<section class="band" id="toolkit" aria-labelledby="h-kit">
+  <div class="wrap">
+    <header class="head">
+      {{m:el}}
+      <p class="kicker"><span class="n">04</span>[[Araçlar||Toolkit]]</p>
+      <h2 id="h-kit"><a class="g" href="#g-alet" data-g="g-alet" style="text-decoration-thickness:1.4px">Alet işler, el övünür</a></h2>
+      <p class="lit">[[İşi alet yapar, övgüyü el toplar. Yine de iyi bir usta, aletini tanır.||<i>lit.</i> “the tool works, the hand boasts” — the hand takes the credit, but the tool did the work.]]</p>
+      <a class="motif-note" href="#g-el" data-g="g-el">[[Motif: El, parmak, tarak||Motif: El, parmak, tarak (hand, finger, comb)]]</a>
+    </header>
+    <div class="body">
+      <div class="kit">
+        <div><h3>iOS</h3><ul class="chips"><li>Swift</li><li>SwiftUI</li><li>UIKit</li><li>AVAudioEngine</li></ul></div>
+        <div><h3>[[Çok platformlu||Cross-platform]]</h3><ul class="chips"><li>React Native</li><li>Expo</li><li>TypeScript</li></ul></div>
+        <div><h3>[[Backend ve yapay zekâ||Backend & AI]]</h3><ul class="chips"><li>Supabase</li><li>Groq API</li><li>Python</li></ul></div>
+        <div><h3>[[Tasarım||Design]]</h3><ul class="chips"><li>Figma</li><li>Blender</li></ul></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 05 · Söz uçar, yazı kalır (writing) ========================= -->
+<section class="band" id="writing" aria-labelledby="h-writing">
+  <div class="wrap">
+    <header class="head">
+      {{m:agac}}
+      <p class="kicker"><span class="n">05</span>[[Yazılar||Writing]]</p>
+      <h2 id="h-writing"><a class="g" href="#g-soz" data-g="g-soz" style="text-decoration-thickness:1.4px">Söz uçar, yazı kalır</a></h2>
+      <p class="lit">[[Söylenen unutulur, yazılan kalır. Ben de zor yoldan öğrendiklerimi yazıyorum.||<i>lit.</i> “words fly, writing stays” — what is said is forgotten; what is written remains.]]</p>
+      <a class="motif-note" href="#g-agac" data-g="g-agac">[[Motif: Hayat ağacı||Motif: Hayat ağacı (tree of life)]]</a>
+    </header>
+    <div class="body">
+      <blockquote class="quote">[[Anlatamıyorsam, yayına çıkarmam.||If I can't explain it, I don't ship it.]]</blockquote>
+      <p class="prose" style="max-width:36em">[[Bir şeyi zor yoldan öğrendiğimde yazıyorum — çoğunlukla mobil geliştirmenin bir özete sığmayan taraflarını. Yazılarım Medium'da ve İngilizce.||I write when I learn something the hard way. Mostly about the parts of mobile development that don't survive a summary.]]</p>
+      <ul class="essays">
+        <li><a href="https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa" lang="en"><h3>Building a Real-Time Harmonica Tuner<x-tr><span class="en-tag" lang="tr">EN</span></x-tr></h3><time datetime="2026-02-24">[[24 Şub 2026||Feb 24, 2026]]</time><p {{LANGATTR}}>[[YIN ile perde algılama, sent sapması, bir frekansı delik ve üfleme/çekmeye geri eşlemek — ve yerel sesi, gecikmeye yenilmeden JavaScript iş parçacığına taşımak.||YIN pitch detection, cents deviation, mapping a frequency back to hole and blow/draw — and getting native audio into a JavaScript thread without latency killing it.]]</p></a></li>
+        <li><a href="https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f" lang="en"><h3>Is Your Product Truly “AI-Powered” or Just AI-Bloated?<x-tr><span class="en-tag" lang="tr">EN</span></x-tr></h3><time datetime="2026-01-08">[[8 Oca 2026||Jan 8, 2026]]</time><p {{LANGATTR}}>[[İhtiyacı olmayan bir ürüne model eklemenin bedeli ve bir özelliği bir gösterişten nasıl ayırt edeceğin.||What it costs to bolt a model onto a product that never needed one, and how to tell a feature from a gimmick.]]</p></a></li>
+      </ul>
+      <p><a class="btn" href="https://medium.com/@emirucgun">[[Medium'da takip et||Follow on Medium]] <span class="arrow">→</span></a></p>
+      <p class="note">[[Bülten yok — okunmaya değdiğinde yazmayı tercih ederim.||No newsletter — I'd rather write once it's worth reading.]]</p>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 06 · Bir fincan kahvenin kırk yıl hatırı vardır (contact) ========================= -->
+<section class="band" id="contact" aria-labelledby="h-contact">
+  <div class="wrap">
+    <header class="head">
+      {{m:bukagi}}
+      <p class="kicker"><span class="n">06</span>[[İletişim||Contact]]</p>
+      <h2 class="long" id="h-contact"><a class="g" href="#g-kahve" data-g="g-kahve" style="text-decoration-thickness:1.4px">Bir fincan kahvenin kırk yıl hatırı vardır</a></h2>
+      <p class="lit">[[Küçük bir iyilik uzun bir dostluğa yeter. Yaz bana; kahve benden.||<i>lit.</i> “a cup of coffee is remembered for forty years” — small kindnesses make lasting bonds. Write to me; the coffee's on me.]]</p>
+      <a class="motif-note" href="#g-bukagi" data-g="g-bukagi">[[Motif: Bukağı||Motif: Bukağı (fetter)]]</a>
+    </header>
+    <div class="body">
+      <div>
+        <p class="label">[[E-posta||Email]]</p>
+        <div class="mail-big"><a href="mailto:emirucgun@gmail.com">emirucgun@gmail.com</a><button class="btn" type="button" data-copy="emirucgun@gmail.com"><svg><use href="#i-copy"/></svg>[[Kopyala||Copy]]</button></div>
+        <p class="note" style="margin-top:14px">[[Genelde aynı gün, çoğu zaman birkaç saat içinde dönerim · CET, Torino||I usually reply the same day, often within hours · CET, Torino]]</p>
+      </div>
+      <div>
+        <p class="label">[[Başka yerlerde||Elsewhere]]</p>
+        <ul class="links">
+          <li><a href="https://www.linkedin.com/in/eucgun"><span class="what">LinkedIn</span><span class="who">in/eucgun</span><span class="arrow">→</span></a></li>
+          <li><a href="https://github.com/Emirucgun"><span class="what">GitHub</span><span class="who">@Emirucgun</span><span class="arrow">→</span></a></li>
+          <li><a href="https://medium.com/@emirucgun"><span class="what">Medium</span><span class="who">@emirucgun</span><span class="arrow">→</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">[[Bilgilerimi sakla||Keep my details]]</p>
+        <ul class="links">
+          <li><a href="/Emir-Ucgun-CV.pdf"><span class="what">CV</span><span class="who">[[PDF · tek sayfa||PDF · one page]]</span><span class="arrow">→</span></a></li>
+          <li><a href="/emir-ucgun.vcf" download><span class="what">[[Kişilere kaydet||Save contact]]</span><span class="who">[[Ad, e-posta ve bağlantılar||Name, email and links]]</span><span class="arrow">→</span></a></li>
+          <li><button type="button" data-qr><span class="what">[[QR kodu||QR code]]</span><span class="who">[[Bu siteyi başka bir telefonda aç||Open this site on another phone]]</span><span class="arrow">→</span></button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="su band-edge" aria-hidden="true"></div>
+
+<!-- ========================= 07 · Sözlük (glossary) =========================
+     The popovers on the page read their text from these entries (main.js): edit them here only. -->
+<section class="band" id="glossary" aria-labelledby="h-gloss">
+  <div class="wrap">
+    <header class="head">
+      {{m:sandik}}
+      <p class="kicker"><span class="n">07</span>[[Sözlük||Glossary]]</p>
+      <h2 id="h-gloss">[[Sandıktakiler||Sözlük]]</h2>
+      <p class="lit">[[Bu sitede geçen motifler, renkler, sözler ve hikâyeler. Anlamlar bölgeden bölgeye değişir; burada yaygın yorumlardan birini bulacaksın.||The motifs, colours, sayings and stories woven into this site. Meanings vary from region to region; what you'll find here is one common reading.]]</p>
+      <a class="motif-note" href="#g-sandik" data-g="g-sandik">[[Motif: Sandık||Motif: Sandık (chest)]]</a>
+    </header>
+    <div class="body">
+      <div class="why" id="why">
+        <h3>[[Neden kilim?||Why a kilim?]]</h3>
+        <p>[[Dokuma ile yazılım akrabadır. 1804'te Jacquard tezgâhı desenleri delikli kartlarla dokudu; Charles Babbage bu kartları Analitik Makine'sine aldı. Ada Lovelace de şöyle yazdı:||Weaving and software are relatives. In 1804 the Jacquard loom wove its patterns from punched cards; Charles Babbage borrowed those cards for his Analytical Engine. Ada Lovelace put it this way:]]</p>
+        <blockquote>[[“Analitik Makine cebirsel desenler dokur, tıpkı Jacquard tezgâhının çiçek ve yaprak dokuması gibi.”||“The Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.”]]<cite>Ada Lovelace, 1843</cite></blockquote>
+        <p>[[Anadolu kilimi de bir ızgara üzerinde, ilmek ilmek, sıra sıra dokunur. Bu sitedeki motifler de öyle: her biri kodla, ilmek ilmek çizildi ve ekrana tezgâhtaki gibi sıra sıra geliyor.||An Anatolian kilim is woven the same way: on a grid, knot by knot, row by row. So are the motifs on this site: each is drawn in code, knot by knot, and arrives on screen one row at a time, as on a loom.]]</p>
+      </div>
+
+      <div class="gl-group">
+        <h3>[[Motifler||Motifs]]</h3>
+        <div class="entries">
+          <div class="entry" id="g-goz"><div class="art">{{m:goz:static}}</div><h4>Göz<x-en><small>the eye</small></x-en></h4><p class="def">[[Nazara, kötü bakışa karşı koruma için dokunur.||Woven to protect a household from the evil eye.]]</p><p class="use">[[Bu sitede: girişte, gelen ziyaretçiyi karşılıyor.||On this site: at the entrance, greeting whoever comes in.]]</p></div>
+          <div class="entry" id="g-kus"><div class="art">{{m:kus:static}}</div><h4>Kuş<x-en><small>the bird</small></x-en></h4><p class="def">[[Yoruma göre mutluluk, umut ve özgürlük; kimi zaman da ruhun yolculuğu.||Depending on the reading: happiness, hope and freedom — and sometimes the journey of the soul.]]</p><p class="use">[[Bu sitede: Gurbette — yolculuk ve Zümrüdüanka'nın otuz kuşu.||On this site: Gurbette — the journey, and the Simurgh's thirty birds.]]</p></div>
+          <div class="entry" id="g-koc"><div class="art">{{m:koc:static}}</div><h4>Koçboynuzu<x-en><small>the ram's horn</small></x-en></h4><p class="def">[[Güç, kahramanlık ve bereket. Hayvancılıkla geçinen topluluklarda koç, gücü ve korumayı temsil eder.||Strength, heroism and fertility. For herding communities the ram stood for power and protection.]]</p><p class="use">[[Bu sitede: Ustadan çırağa — emek.||On this site: Ustadan çırağa — the work itself.]]</p></div>
+          <div class="entry" id="g-bereket"><div class="art">{{m:bereket:static}}</div><h4>Bereket<x-en><small>abundance</small></x-en></h4><p class="def">[[İki elibelinde (kadın) ile iki koçboynuzunun (erkek) birleşimi: bolluk, verimlilik. Buradaki çizim sadeleştirilmiştir.||Two <i>elibelinde</i> (the feminine) joined with two ram's horns (the masculine): plenty and fruitfulness. The drawing here is simplified.]]</p><p class="use">[[Bu sitede: Kolay gelsin — projeler.||On this site: Kolay gelsin — the projects.]]</p></div>
+          <div class="entry" id="g-el"><div class="art">{{m:el:static}}</div><h4>El, parmak, tarak<x-en><small>hand, finger, comb</small></x-en></h4><p class="def">[[Çoğu zaman birlikte okunur: el gücü ve yaratıcılığı, parmaklar nazara karşı korumayı, tarak evlilik ve doğumu anlatır.||Usually read together: the hand for strength and creativity, the fingers against the evil eye, the comb for marriage and birth.]]</p><p class="use">[[Bu sitede: Alet işler, el övünür — araçlar.||On this site: Alet işler, el övünür — the toolkit.]]</p></div>
+          <div class="entry" id="g-agac"><div class="art">{{m:agac:static}}</div><h4>Hayat ağacı<x-en><small>the tree of life</small></x-en></h4><p class="def">[[Ölümsüzlük arzusu. Kökleri toprakta, dalları gökte: yerle göğü bağlar.||The wish for immortality. Roots in the earth, branches in the sky: it ties the ground to the heavens.]]</p><p class="use">[[Bu sitede: Söz uçar, yazı kalır — kalıcı olan.||On this site: Söz uçar, yazı kalır — what lasts.]]</p></div>
+          <div class="entry" id="g-bukagi"><div class="art">{{m:bukagi:static}}</div><h4>Bukağı<x-en><small>the fetter</small></x-en></h4><p class="def">[[Hayvanın ayaklarını bağlayan köstek. Dokumada bağlılığı, birlikteliği ve sevenlerin bir arada kalması dileğini anlatır.||The hobble that ties an animal's legs. In weaving it stands for commitment, union, and the wish that loved ones stay together.]]</p><p class="use">[[Bu sitede: İletişim — bir bağ kurmak.||On this site: Contact — making a connection.]]</p></div>
+          <div class="entry" id="g-sandik"><div class="art">{{m:sandik:static}}</div><h4>Sandık<x-en><small>the chest</small></x-en></h4><p class="def">[[Çeyiz sandığı: değerli olanın saklandığı yer.||The dowry chest: where precious things are kept.]]</p><p class="use">[[Bu sitede: bu sözlük.||On this site: this glossary.]]</p></div>
+          <div class="entry" id="g-su"><div class="art"><span class="su" aria-hidden="true"></span></div><h4>Su yolu<x-en><small>running water</small></x-en></h4><p class="def">[[Akan su: hayatın kaynağı, yenilenme ve akış. Kilimlerde çoğu zaman kenar suyu, yani bordür olarak dokunur.||Flowing water: the source of life, renewal and flow. Often woven as a kilim's border.]]</p><p class="use">[[Bu sitede: bölümleri ayıran bordürler.||On this site: the borders between sections.]]</p></div>
+        </div>
+      </div>
+
+      <div class="gl-group">
+        <h3>[[Renkler: kök boya||Colours: natural dyes]]</h3>
+        <div class="entries">
+          <div class="entry" id="g-kokboya"><div class="art"><span class="swatch" style="--c:#a3302a"></span></div><h4>[[Kökboya kırmızısı||Kökboya red]]<x-en><small>madder</small></x-en></h4><p class="def">[[Kökboya bitkisinin (<i>Rubia tinctorum</i>) kökünden; gül kurusundan bordoya uzanan kırmızılar.||From the root of madder (<i>Rubia tinctorum</i>): reds from dusty rose to burgundy.]]</p><p class="use">[[Bu sitede: motifler ve vurgular.||On this site: motifs and accents.]]</p></div>
+          <div class="entry" id="g-civit"><div class="art"><span class="swatch" style="--c:#25386a"></span></div><h4>[[Çivit mavisi||Çivit blue]]<x-en><small>woad</small></x-en></h4><p class="def">[[Çivit otundan (<i>Isatis tinctoria</i>) elde edilen mavi.||Blue from woad (<i>Isatis tinctoria</i>).]]</p><p class="use">[[Bu sitede: gece görünümünün zemini.||On this site: the ground of the night look.]]</p></div>
+          <div class="entry" id="g-cehri"><div class="art"><span class="swatch" style="--c:#c7922b"></span></div><h4>[[Cehri sarısı||Cehri yellow]]<x-en><small>buckthorn</small></x-en></h4><p class="def">[[Cehri meyvesinden elde edilen sarı; çivitle üst üste boyanınca yeşil verir.||Yellow from buckthorn berries; dyed over indigo it gives green.]]</p><p class="use">[[Bu sitede: geceleri motiflerin ikinci rengi.||On this site: the second colour of the motifs at night.]]</p></div>
+          <div class="entry" id="g-ceviz"><div class="art"><span class="swatch" style="--c:#2a1d14"></span></div><h4>[[Ceviz kahvesi||Ceviz brown]]<x-en><small>walnut husk</small></x-en></h4><p class="def">[[Ceviz kabuğundan; açık sütlü kahveden siyaha yakın tonlara.||From walnut husks: from milky coffee to almost black.]]</p><p class="use">[[Bu sitede: yazılar.||On this site: the text.]]</p></div>
+          <div class="entry" id="g-yun"><div class="art"><span class="swatch" style="--c:#f4ecdd"></span></div><h4>[[Yün beyazı||Undyed wool]]</h4><p class="def">[[Boyanmamış yün: her kilimin başladığı renk.||The colour every kilim starts from.]]</p><p class="use">[[Bu sitede: zemin.||On this site: the page itself.]]</p></div>
+        </div>
+      </div>
+
+      <div class="gl-group">
+        <h3>[[Sözler||Sayings]]</h3>
+        <div class="entries">
+          <div class="entry no-art" id="g-masal"><h4>Bir varmış, bir yokmuş<x-en><small>once there was, once there wasn't</small></x-en></h4><p class="def">[[Türk masallarının açılış kalıbı: dinleyeni gündelik zamandan masalın zamanına geçirir. Kapanışı “Gökten üç elma düştü”dür.||The opening of Turkish fairy tales: it carries the listener out of everyday time and into the tale's. The closing is “three apples fell from the sky”.]]</p><p class="use">[[Bu sitede: sayfanın ilk cümlesi.||On this site: the first line of the page.]]</p></div>
+          <div class="entry no-art" id="g-gurbet"><h4>Gurbet<x-en><small>away from home</small></x-en></h4><p class="def">[[Doğup büyüdüğün yerden uzakta olmak ve bunun hüznü. Başka dillere tek kelimeyle çevrilemez.||Being far from where you were born and raised — and the ache of it. No single English word covers it.]]</p><p class="use">[[Bu sitede: Hakkımda.||On this site: About.]]</p></div>
+          <div class="entry no-art" id="g-ahilik"><h4>[[Ahilik ve ustadan çırağa||Ahilik — ustadan çırağa]]<x-en><small>from master to apprentice</small></x-en></h4><p class="def">[[13. yüzyılda Anadolu'da esnafı ve zanaatkârları bir araya getiren dayanışma örgütü. Meslek, usta–kalfa–çırak zinciri içinde, ahlakıyla birlikte öğretilirdi.||A brotherhood of craftsmen and tradespeople in 13th-century Anatolia. A craft was passed down from master to journeyman to apprentice, its ethics along with its skills.]]</p><p class="use">[[Bu sitede: Deneyim.||On this site: Experience.]]</p></div>
+          <div class="entry no-art" id="g-kolay"><h4>Kolay gelsin<x-en><small>may it come easy</small></x-en></h4><p class="def">[[Çalışan birini gördüğünde söylenir: bir selam, bir saygı, bir iyi dilek. Cevabı “Sağ ol”dur.||Said to anyone you find at work — a greeting, a nod of respect and a good wish at once. The reply is “sağ ol”: thank you.]]</p><p class="use">[[Bu sitede: Projeler.||On this site: Projects.]]</p></div>
+          <div class="entry no-art" id="g-alet"><h4>Alet işler, el övünür<x-en><small>the tool works, the hand boasts</small></x-en></h4><p class="def">[[İşi asıl yapan alettir ama övgüyü el toplar. İyi aletin hakkını vermek üzerine bir atasözü.||The tool does the work, the hand takes the praise. A proverb about giving good tools their due.]]</p><p class="use">[[Bu sitede: Araçlar.||On this site: Toolkit.]]</p></div>
+          <div class="entry no-art" id="g-soz"><h4>Söz uçar, yazı kalır<x-en><small>words fly, writing stays</small></x-en></h4><p class="def">[[Söylenen unutulur, yazılan kalır. Latincedeki <i>verba volant, scripta manent</i> ile aynı.||Spoken words are forgotten; written ones remain. The same as the Latin <i>verba volant, scripta manent</i>.]]</p><p class="use">[[Bu sitede: Yazılar.||On this site: Writing.]]</p></div>
+          <div class="entry no-art" id="g-kahve"><h4>Bir fincan kahvenin kırk yıl hatırı vardır<x-en><small>a cup of coffee is remembered for forty years</small></x-en></h4><p class="def">[[Küçük bir ikram bile uzun bir dostluğun başlangıcıdır. Türk kahvesi kültürü ve geleneği 2013'te UNESCO'nun Somut Olmayan Kültürel Miras listesine girdi.||Even a small kindness starts a long friendship. Turkish coffee culture and tradition was inscribed on UNESCO's intangible heritage list in 2013.]]</p><p class="use">[[Bu sitede: İletişim.||On this site: Contact.]]</p></div>
+          <div class="entry no-art" id="g-elma"><h4>Gökten üç elma düştü<x-en><small>three apples fell from the sky</small></x-en></h4><p class="def">[[Masalların kapanış kalıbı. Elmaların kime düştüğü anlatıcıya göre değişir; çoğu zaman biri anlatana, biri dinleyene düşer.||How Turkish tales end. Who the apples fall to depends on the teller; usually one to the teller and one to the listener.]]</p><p class="use">[[Bu sitede: sayfanın sonu.||On this site: the end of the page.]]</p></div>
+          <div class="entry no-art" id="g-sugibi"><h4>Su gibi git, su gibi gel<x-en><small>go like water, come back like water</small></x-en></h4><p class="def">[[Yola çıkanın arkasından su dökülür: yolu su gibi akıcı olsun, sağ salim dönsün diye.||Water is poured behind someone setting off on a journey, so their way flows like water and they come back safe.]]</p><p class="use">[[Bu sitede: vedalaşırken.||On this site: the goodbye.]]</p></div>
+        </div>
+      </div>
+
+      <div class="gl-group">
+        <h3>[[Hikâyeler||Stories]]</h3>
+        <div class="entries">
+          <div class="entry no-art" id="g-hidirellez"><h4>Hıdırellez<x-en><small>the spring festival</small></x-en></h4><p class="def">[[Baharın gelişi, 5'i 6'sına bağlayan mayıs gecesi kutlanır. Dilekler kâğıda yazılıp gül dalına bağlanır ya da gül dibine gömülür. Kuzey Makedonya ile ortak dosyayla 2017'de UNESCO listesine girdi.||The arrival of spring, celebrated on the night of 5 to 6 May. Wishes are written on paper and tied to a rose branch or buried at its root. Inscribed by UNESCO in 2017, in a joint file with North Macedonia.]]</p><p class="use">[[Bu sitede: girişteki dileğim.||On this site: my wish at the top.]]</p></div>
+          <div class="entry no-art" id="g-simurg"><h4>[[Zümrüdüanka||Zümrüdüanka — the Simurgh]]</h4><p class="def">[[Kaf Dağı'nda yaşadığına inanılan efsanevi kuş. Attar'ın Mantıku't-Tayr'ında onu arayan kuşlardan yolun sonuna yalnızca otuzu varır ve Simurg'un kendileri olduğunu anlar. Fars edebiyatından gelir; Türk ve İran dünyasının ortak mirasıdır.||A legendary bird said to live on Mount Qaf. In Attar's <i>Conference of the Birds</i> only thirty of the birds searching for it reach the end, and realise they themselves are the Simurgh. It comes from Persian literature and is shared heritage across the Turkish and Iranian worlds.]]</p><p class="use">[[Bu sitede: Gurbette.||On this site: Gurbette.]]</p></div>
+          <div class="entry no-art" id="g-maya"><h4>[[Nasreddin Hoca ve göle maya||Nasreddin Hoca and the lake]]</h4><p class="def">[[Hoca'yı göle yoğurt mayası çalarken görenler sorar: “Göl hiç maya tutar mı?” Hoca: “Ya tutarsa!” Olmayacak gibi görünen bir işe umutla girişmek.||Seeing Nasreddin Hoca stir yoghurt culture into a lake, people ask: “Will a lake ever turn to yoghurt?” — “But what if it does!” Starting something unlikely, out of hope.]]</p><p class="use">[[Bu sitede: Projeler'in sonunda, GitHub'daki denemeler.||On this site: after the projects, the experiments on GitHub.]]</p></div>
+          <div class="entry no-art" id="g-karagoz"><h4>Karagöz [[ve||and]] Hacivat</h4><p class="def">[[Deriden kesilip boyanan figürlerin perdenin arkasından ışıkla oynatıldığı gölge oyunu; 2009'da UNESCO listesine girdi. Oyunun sonunda Hacivat, “Yıktın perdeyi, eyledin viran!” diye bağırır.||Shadow theatre: painted figures cut from hide, moved against a lit screen. Inscribed by UNESCO in 2009. At the end of every play Hacivat cries: “Yıktın perdeyi, eyledin viran!” — “You've torn down the curtain and wrecked it all!”]]</p><p class="use">[[Bu sitede: bulunamayan sayfalarda.||On this site: on pages that can't be found.]]</p></div>
+        </div>
+      </div>
+
+      <div class="sources">
+        <p class="label">[[Kaynaklar||Sources]]</p>
+        <ul>
+          <li><a href="https://en.wikipedia.org/wiki/Kilim_motifs">Kilim motifs</a> — Wikipedia · <a href="https://www.kilim.com/kilim-wiki/language-of-kilims">Language of Kilims</a> — kilim.com</li>
+          <li><a href="https://dergipark.org.tr/tr/download/article-file/296518">[[Kök boya üzerine bir çalışma||A study on natural dyes]]</a> — DergiPark</li>
+          <li><a href="https://cacm.acm.org/blogcacm/charles-babbage-and-the-loom">Charles Babbage and the Loom</a> — Communications of the ACM</li>
+          <li><a href="https://islamansiklopedisi.org.tr/anka">Anka</a> — [[TDV İslâm Ansiklopedisi||TDV Encyclopaedia of Islam]]</li>
+          <li><a href="https://ich.unesco.org/en/RL/karagz-turkish-shadow-theatre-00180">Karagöz</a> · <a href="https://ich.unesco.org/en/RL/turkish-coffee-culture-and-tradition-00645">[[Türk kahvesi||Turkish coffee]]</a> — UNESCO · <a href="https://hurriyetdailynews.com/turkeys-spring-festival-hidirellez-added-to-unesco-list-123798">Hıdırellez</a> — Hürriyet Daily News</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="su" aria-hidden="true"></div>
+<footer class="foot">
+  <div class="wrap">
+    <div class="apples" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p class="end">[[<a class="g" href="#g-elma" data-g="g-elma">Gökten üç elma düştü</a>: biri okuyana, biri yazana, biri de bu siteyi bir başkasına gösterene.||<a class="g" href="#g-elma" data-g="g-elma">Gökten üç elma düştü</a> — three apples fell from the sky: one for you who read this, one for me who wrote it, and one for whoever you show it to.]]</p>
+    <p class="water"><a class="g" href="#g-sugibi" data-g="g-sugibi">[[Su gibi git, su gibi gel.||Su gibi git, su gibi gel]]</a><x-en> — go like water, come back like water.</x-en></p>
+    <p class="small">© 2026 Emir Uçgun · [[Torino'da elle dokundu: HTML, CSS ve biraz JS.||Hand-woven in Torino: HTML, CSS and a little JS.]] · <a href="[[/en||/?lang=tr]]" data-lang="[[en||tr]]">[[Read in English||Türkçe oku]]</a></p>
+  </div>
+</footer>
+
+<dialog class="qr" id="qr" aria-labelledby="qrName">
+  <div class="qr-card">
+    <div class="su" aria-hidden="true"></div>
+    <svg class="code" viewBox="-2 -2 29 29" shape-rendering="crispEdges" role="img" aria-label="[[www.emirucgun.com için QR kod||QR code for www.emirucgun.com]]"><path fill="#000" d="{{QR}}"/></svg>
+    <h3 id="qrName">Emir Uçgun</h3>
+    <p>[[Telefonunun kamerasını buraya tut; site açılsın.||Point a phone camera here to open this site.]]</p>
+    <form method="dialog"><button class="btn">[[Kapat||Close]]</button></form>
+  </div>
+</dialog>
+
+<div class="pop" id="pop" role="dialog" aria-modal="false" hidden>
+  <button class="x" type="button" aria-label="[[Kapat||Close]]"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+  <div class="pop-body"></div>
+  <a class="more" href="#glossary">[[Sözlükte gör||See it in the glossary]] →</a>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

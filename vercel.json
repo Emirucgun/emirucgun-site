@@ -76,12 +76,12 @@
     },
     {
       "source": "/about",
-      "destination": "/#profile",
+      "destination": "/#about",
       "permanent": false
     },
     {
       "source": "/work",
-      "destination": "/#white-noise",
+      "destination": "/#projects",
       "permanent": false
     },
     {

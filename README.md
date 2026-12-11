@@ -1,53 +1,73 @@
 # emirucgun.com
 
-Personal site, designed in the visual language of Apple Wallet. Static HTML, CSS and a little JavaScript — no build step, no framework.
+Personal site, in the visual language of an Anatolian kilim ("Dokuma ve Masal": weaving and tale).
+Turkish by default, English at `/en`. Static HTML, CSS and a little JavaScript; no framework, and no build step on Vercel.
+
+## The idea
+The page is one long kilim. Every section is a woven band with its own motif, the borders between them are
+*su yolu* (running water), and every colour is a natural kilim dye (madder, woad, buckthorn, walnut, undyed wool).
+Each section is titled with a Turkish saying (*Kolay gelsin*, *Söz uçar, yazı kalır*…), and the Turkish words with a
+story are dotted links that open a short explanation. The glossary at the bottom (`#glossary`) holds all of it, with sources.
+Why a kilim: weaving and code are relatives (the Jacquard loom's punched cards → Babbage → Lovelace), and a kilim, like the
+motifs here, is made on a grid, knot by knot, row by row. On screen the motifs weave themselves in one row at a time.
+
+| # | Section (`id`) | Saying | Motif |
+| --- | --- | --- | --- |
+| 00 | hero (`top`) | Bir varmış, bir yokmuş | Göz |
+| 01 | About (`about`) | Gurbette | Kuş |
+| 02 | Experience (`experience`, `flo`) | Ustadan çırağa | Koçboynuzu |
+| 03 | Projects (`projects`, one `<details>` per project: `white-noise`, `harmonica-tuner`, `ghosted`, `subsafe`) | Kolay gelsin | Bereket |
+| 04 | Toolkit (`toolkit`) | Alet işler, el övünür | El, parmak, tarak |
+| 05 | Writing (`writing`) | Söz uçar, yazı kalır | Hayat ağacı |
+| 06 | Contact (`contact`) | Bir fincan kahvenin kırk yıl hatırı vardır | Bukağı |
+| 07 | Glossary (`glossary`) | Sözlük | Sandık |
+| — | footer | Gökten üç elma düştü · Su gibi git, su gibi gel | Su yolu |
+| — | 404 | Yıktın perdeyi, eyledin viran! (Karagöz) | — |
+
+Kept on purpose out of the design: political symbols (bozkurt, Göktürk script, crescent and star, tuğra), religious ones
+(calligraphy, mosques, muska) and souvenir clichés (nazar boncuğu, fez, whirling dervishes).
 
 ## Structure
-- `index.html` — the whole site, styles included: a stack of Wallet-style cards (Profile, Flo internship, four projects, Writing, Contact).
-  Each card's detail content lives in a hidden `.detail` block inside its `<article class="pass">`.
-  The stylesheet is inlined in `<head>` on purpose, so the first paint needs one request. It holds the iOS system colours
-  (light/dark), the card stack, the card art (CSS and inline SVG, no images) and the detail-sheet components.
-- `main.js` — card open/close (FLIP animation), previous/next between cards, history/deep links, menu, theme, QR pass, copy, share.
-- `Emir-Ucgun-CV.pdf` — the CV behind every "CV" button. Replace the file to update it; the name stays the same.
-- `emir-ucgun.vcf` — the contact card behind the "Save contact" button.
-- `og.png`, `apple-touch-icon.png` — link-preview image and home-screen icon.
-- `/about`, `/work`, `/writing` redirect to `/#profile`, `/#white-noise`, `/#writing` (see `vercel.json`).
-
-## How the Wallet interaction works
-Tapping a card copies its face into a fixed sheet, moves the real `.detail` node in beneath it, and animates the
-copy from the card's old position (FLIP) while the other cards drop to the bottom. Only `transform` and `opacity`
-are animated, so it stays on the compositor. Every card has a deep link (`/#ghosted`); back/forward and the ✕
-button close it. Inside a sheet, the Previous/Next tiles at the bottom (or ← →) move through the stack without
-going back. A tap that lands while an animation is running is queued and runs when it ends.
-Without JavaScript the cards render as a plain list with all details visible.
-Motion is skipped under `prefers-reduced-motion`.
+- `tools/site/` is the source. **Edit there, then run `python3 tools/site/build.py`**; it writes `index.html` (Turkish),
+  `en/index.html` (English), `404.html` and `favicon.svg`. The output is committed and served as-is.
+  - `page.html`: the bilingual page. `<x-tr>…</x-tr>` / `<x-en>…</x-en>` are blocks in one language only,
+    `[[türkçe||english]]` an inline pair (also inside attributes), `{{m:name}}` a motif that weaves in on scroll,
+    `{{m:name:static}}` one that is already woven.
+  - `site.css`: the whole stylesheet (inlined into each page, so the first paint needs one request). Colours are tokens at the top.
+  - `motifs.py`: the motifs, drawn as text grids (`#` main knot, `+` accent knot). Run it to print them.
+  - `404.html`: the Karagöz page.
+  - `images.py`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` with the site's own fonts and motifs (needs Node + Playwright).
+  - `check-contrast.py`: checks every text colour pair against 4.5:1, in both looks.
+- `main.js`: theme, language choice, weaving on scroll, the glossary popovers, the section highlight in the header,
+  copy email, QR dialog, `/#project` deep links (old `/#profile` lands on `#about`), and the degree "loom" (semesters woven so far).
+- `middleware.js`: on `/`, picks the language. `?lang=tr|en` (the TR/EN switch) wins, then the `lang` cookie
+  (set when someone picks a language), then the browser's top `Accept-Language`: Turkish stays on `/`, anything else
+  is sent to `/en`. No header at all (most crawlers) stays Turkish. It also serves the studio home page (below).
+- `Emir-Ucgun-CV.pdf`, `emir-ucgun.vcf`: the CV and the contact card behind the buttons.
+- `/about`, `/work`, `/writing` redirect to `/#about`, `/#projects`, `/#writing` (see `vercel.json`).
 
 ## Editing
-- **New project:** copy one of the project `<article class="pass">` blocks in `index.html`, give it a new `id`,
-  `data-title`, `data-tag` (the short label shown in the menu) and `style="--i:N;--k:…"` (`--i` is its position in the
-  stack, `--k` its colour for the menu and the Previous/Next tiles), and add a `.c-xxx` card-art class in the
-  `<style>` block. Keep `data-kind="project"`: the ••• menu builds its Projects section from those cards.
-- **New essay:** add a `.row` to the Writing card's "Latest Essays" list.
-- Only the top ~60px of each card shows in the stack, so put the card's name in `.c-top`.
-- **Card text must stay readable:** every card colour was picked for at least 4.5:1 contrast against its text.
-  Check a new colour pair before using it.
-- **Image art instead of CSS art:** put `<img class="c-art" src="/cards/name.webp" alt="">` as the first child of a
-  card's `<button class="card …">`. It fills the card and the text stays on top. Export at 1040 × 656 px
-  (the card is 1.586 : 1) and keep the top strip calm, since the title sits on it.
-- **QR code:** the pass under "Show QR Code" encodes `https://www.emirucgun.com` as a single SVG path in `index.html`
-  (the `<dialog id="qr">`). If the address changes, generate a new one and replace the path and its `viewBox`.
-- **Contact details** appear in four places: the Contact card in `index.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`, and `og.png`.
+- **Text:** in `tools/site/page.html`, always both languages. Then `python3 tools/site/build.py`.
+- **New project:** copy one `<details class="p">` block in the Projects section, give it an `id` (its deep link) and the next number.
+- **New essay:** add an `<li>` to `.essays`.
+- **Glossary:** each entry is a `.entry` with an `id="g-…"`. A link `<a class="g" href="#g-…" data-g="g-…">` anywhere on the page
+  opens that entry as a popover, so the explanation is written once.
+- **Motif:** add a grid to `tools/site/motifs.py` and to `MOTIFS`; use it as `{{m:name}}`.
+- **Colours:** change the tokens at the top of `site.css`, then run `python3 tools/site/check-contrast.py`.
+- **Turkish capitals:** `text-transform: uppercase` gives `İ` only under `lang="tr"`; the pages set `lang` for that reason.
+- **QR code:** the path in `tools/site/qr-path.txt` encodes `https://www.emirucgun.com`.
+- **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.
 
 ## Fonts
-SF Pro on Apple devices (system font — nothing is downloaded). Everywhere else, a self-hosted Inter variable font
-(`fonts/Inter-var-*.woff2`, weights 400–700).
+Fraunces (headings, variable, SIL OFL: `fonts/Fraunces-OFL.txt`) and Inter (text; SF Pro on Apple devices), self-hosted in `fonts/`.
 
 ## Theme
-Follows the OS on first visit; the sun/moon button overrides it and the choice is stored in `localStorage`.
-An inline script in `<head>` applies it before first paint.
+Day is undyed wool, night is wool dyed in çivit (indigo). Follows the OS on first visit; the moon/sun button overrides it
+and the choice is stored in `localStorage`. An inline script in `<head>` applies it before first paint.
 
 ## Local preview
-`python3 -m http.server` and visit `localhost:8000` (redirects only work on Vercel).
+`python3 -m http.server` and visit `localhost:8000` (Turkish) or `localhost:8000/en/` (English). Language detection and
+redirects only run on Vercel.
 
 ## Deploy
 Hosted on Vercel, connected to this repository (`main` branch, auto-deploy on push).
