@@ -1,0 +1,14 @@
+{
+  "name": "emirucgun-world",
+  "private": true,
+  "description": "The 3D Torino of emirucgun.com. Source in src/, bundled into /world.js by `npm run build`.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2020 --legal-comments=linked --outfile=../../world.js",
+    "watch": "esbuild src/main.js --bundle --format=esm --sourcemap --target=es2020 --outfile=../../world.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}
