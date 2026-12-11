@@ -4,24 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Sayfa bulunamadı — Emir Uçgun</title>
+<meta name="theme-color" content="#0000aa">
+<title>404 — Emir Uçgun</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>{{CSS}}
-body{min-height:100vh;display:grid;place-items:center;padding:24px}
-.lost{max-width:520px;text-align:center}
-.sign{font:600 14px var(--mono);color:var(--ink2);margin-bottom:16px}
-.lost h1{font-size:clamp(30px,6vw,40px);margin-bottom:12px}
-.lost p{color:var(--ink2)}
-.lost .ctas{justify-content:center}
+<style>
+/* 404: the blue screen. Any key, or a tap, goes back home. */
+html,body{margin:0;min-height:100%;background:#0000aa;color:#fff}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;font:16px/1.6 'Courier New',ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+main{max-width:640px}
+h1{display:inline-block;margin:0 0 24px;padding:0 8px;background:#aaa;color:#0000aa;font:700 16px 'Courier New',monospace}
+p{margin:0 0 18px}
+a{color:#fff}
+.cursor{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cursor{animation:none}}
 </style>
 </head>
 <body>
-<main class="lost">
-  <p class="sign" aria-hidden="true">404</p>
-  <h1>Bu sayfa bulunamadı.</h1>
-  <p>Aradığın sayfa taşınmış ya da hiç var olmamış.</p>
-  <p lang="en">This page doesn't exist. It may have moved, or never existed.</p>
-  <div class="ctas"><a class="btn primary" href="/?lang=tr">Başa dön</a><a class="btn" href="/en" lang="en">Back to the start</a></div>
+<main>
+  <h1>Windows</h1>
+  <p>A fatal exception 404 has occurred at emirucgun.com. The page you were looking for has been terminated.</p>
+  <p lang="tr">Aradığın sayfa bulunamadı.</p>
+  <p>* Press any key to return to the homepage.<br>* <a href="/">Click here</a> if you don't have a keyboard.</p>
+  <p>Press any key to continue <span class="cursor">_</span></p>
 </main>
+<script>
+addEventListener('keydown', function () { location.href = '/'; });
+document.body.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = '/'; });
+</script>
 </body>
 </html>

@@ -54,7 +54,8 @@
   }
 
   /* ---------- troll mode: /troll.js is loaded only when someone asks for it ----------
-     The header button, the Konami code (↑↑↓↓←→←→BA) or a link ending in #troll; it stays on for the tab. */
+     "Cheat code" in the Start menu, the Konami code (↑↑↓↓←→←→BA) or a link ending in #troll; it stays on for the tab.
+     The retro look already has the stickers and the marquee: troll mode adds the disruptive part (see troll.js). */
   const trollBtn = $('#trollBtn');
   let trollScript = null;
   const loadTroll = () => trollScript || (trollScript = new Promise((ok, fail) => {
@@ -64,6 +65,7 @@
   }));
   const startTroll = (opts) => loadTroll().then(() => window.trollMode.start(opts)).catch(() => {});
   trollBtn?.addEventListener('click', () => (window.trollMode?.on ? window.trollMode.stop() : startTroll()));
+  $$('[data-troll]').forEach((b) => b.addEventListener('click', () => { if (!window.trollMode?.on) startTroll(); }));
   document.addEventListener('trollmode', (e) => trollBtn?.setAttribute('aria-pressed', String(e.detail)));
   const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let konami = 0;
