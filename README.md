@@ -10,7 +10,16 @@ you press something, and `prefers-reduced-motion` turns off what little transiti
   `site.css` is inlined into each page.
   - `images.cjs`: renders `og.png`, `og-en.png` and `apple-touch-icon.png` (`node tools/site/images.cjs`, needs Playwright).
 - `demos.js` — the project demos (White Noise mixer, Harmonica Tuner, Ghosted, SubSafe). Served as is, no build step.
-- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog.
+- `main.js` — copy email, language cookie, the clock, degree progress, QR dialog, and the switch for troll mode.
+- `troll.js` — **troll mode**, loaded only when asked for: the "Troll mode" button in the header, the Konami code
+  (↑↑↓↓←→←→BA) or a link ending in `#troll` (e.g. `emirucgun.com/#troll`). It lasts for the tab (sessionStorage), never
+  for the next visit, and "Back to normal" is always on screen. Every joke is an existing internet meme used as text —
+  no meme images (most are someone's photos or drawings): an install stuck at 99% that ends in "Task failed successfully",
+  a Geocities marquee and visitor counter, RGB on the name, one sticker per section ("Hello there.", "Stonks", "This is fine",
+  "Left on read.", "Works on my machine", "TL;DR", "Sir, this is a Wendy's"…), a CV button that runs away three times,
+  "Download more RAM" (a rickroll) and "Do a barrel roll", Windows 95 error dialogs now and then, "Press F to pay respects",
+  and "To Be Continued" at the end. Font: Comic Sans where installed, else Comic Neue (`fonts/ComicNeue-*`, SIL OFL).
+  Edit the memes in `STICKERS` and `ERRORS` at the top of the file.
 - `middleware.js` — on `/`, picks the language: `?lang=tr|en` (the switch), then the `lang` cookie, then the browser's
   top `Accept-Language` (Turkish stays on `/`, anything else goes to `/en`). It also serves the studio home page (below).
 - **Contact details** appear in: `tools/site/page.html`, `emir-ucgun.vcf`, `Emir-Ucgun-CV.pdf`.

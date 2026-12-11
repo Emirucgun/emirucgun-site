@@ -69,6 +69,8 @@ code{font:500 .88em var(--mono);background:var(--raise);padding:1px 5px;border-r
 .lang a{font-size:13px;font-weight:600}
 .lang a[aria-current="page"]{color:var(--ink)}
 .tools .cv{font-weight:600;color:var(--ink)}
+.troll-btn{font:inherit;font-size:14.5px;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}
+.troll-btn:hover,.troll-btn[aria-pressed="true"]{color:var(--ink)}
 main{max-width:var(--w);margin:0 auto;padding:0 20px 64px}
 .hero{padding:72px 0 48px}
 .stop{padding:48px 0;border-top:1px solid var(--line)}
@@ -218,6 +220,7 @@ html{scroll-padding-top:96px}
     <a href="#contact">Contact</a>
   </nav>
   <div class="tools">
+    <button class="troll-btn" id="trollBtn" type="button" aria-pressed="false" title="↑↑↓↓←→←→BA">Troll mode</button>
     <div class="lang" role="group" aria-label="Language">
       <a href="/?lang=tr" hreflang="tr" lang="tr" data-lang="tr" >TR</a>
       <a href="/en" hreflang="en" lang="en" data-lang="en" aria-current="page">EN</a>
