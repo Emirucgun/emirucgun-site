@@ -23,6 +23,9 @@ Her oyun tek bir .html dosyası; oyunun kodu o dosyanın en altında, açıklama
   sudoku.html          Sudoku
   uzay.html            Uzay Nöbeti
   marti.html           Martı Uçuşu
+  okey.html            Okey (üç bilgisayara karşı)
+  kelime.html          Kelime Avı (kelime bulmaca)
+  bovling.html         Bovling
 
   oyun.css             bütün oyun sayfalarının görünüşü
   oyun.js              ortak yardımcılar: dil, en iyi puan, ok tuşları / kaydırma / ekran tuşları
