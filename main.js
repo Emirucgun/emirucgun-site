@@ -11,6 +11,7 @@
      7. The "RGB ON" button
      8. The visitor counter and the "last updated" date
      9. The cheat code (troll mode)
+    10. "Gel buraya 😎": the tab title when you switch to another tab
 
    main.js runs on every page. The project demos are in demos.js (only on the projects page);
    the AI images gallery and the playlist are in media.js.
@@ -218,4 +219,19 @@
   } else if (wasOnBeforeReload) {
     startTrollMode({ skipIntro: true });
   }
+
+  /* ---------- 10. "Gel buraya 😎": the tab title when you switch to another tab ---------- */
+
+  // When the visitor looks at another tab, our tab's title calls them back.
+  // When they come back, the real title returns.
+  const realTitle = document.title;
+  const comeBackTitle = 'Gel buraya 😎';
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      document.title = comeBackTitle;
+    } else {
+      document.title = realTitle;
+    }
+  });
 })();
