@@ -56,11 +56,11 @@ body {
   font: 13px/1.6 var(--verdana);
 }
 
-/* The home page's background: a picture from img/arkaplan/, repeated like tiles, at its own size
-   (not stretched). Name the file arkaplan.jpg or arkaplan.png; see img/arkaplan/BENIOKU.txt.
+/* The background of every page: a picture from img/arkaplan/, repeated like tiles, at its own size
+   (not stretched). Name the file arkaplan.jpg, arkaplan.jpeg or arkaplan.png; see img/arkaplan/BENIOKU.txt.
    If the picture is missing, the plain colour above shows instead. */
-body.home {
-  background-image: url(/img/arkaplan/arkaplan.png), url(/img/arkaplan/arkaplan.jpeg);
+body {
+  background-image: url(/img/arkaplan/arkaplan.png), url(/img/arkaplan/arkaplan.jpeg), url(/img/arkaplan/arkaplan.jpg);
   background-repeat: repeat;
   background-size: auto;
 }
@@ -901,12 +901,12 @@ dialog.qr {
 
 /* ---------- 7. Phones: the menu goes above the content ---------- */
 @media (max-width: 640px) {
+  /* A small gap around the page so the background still shows on phones,
+     and smaller tiles so the pattern fits a narrow screen. */
   body {
-    padding: 0;
+    padding: 12px 8px 20px;
     font-size: 14px;
-  }
-  .page {
-    border: 0;
+    background-size: 480px;
   }
   .cols {
     grid-template-columns: 1fr;
