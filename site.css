@@ -1,7 +1,7 @@
 /* ==========================================================================
    emirucgun.com — the stylesheet for every page of the main site
-   (index.html, projeler.html, yazilar.html, ai-resimlerim.html, playlist.html, oyunlar.html and the same under en/;
-   the games themselves in oyunlar/ also add oyunlar/oyun.css)
+   (index.html, projeler.html, yazilar.html, ai-resimlerim.html, ders-materyallerim.html, playlist.html, oyunlar.html
+    and the same under en/; the games themselves in oyunlar/ also add oyunlar/oyun.css)
 
    The look: a simple personal home page, the way they looked around 2000.
    A centred white page, a menu box on the left, boxes with blue title bars,
@@ -12,7 +12,7 @@
      2. Basic rules for the whole page
      3. The page layout: header, menu, columns
      4. The boxes (each section of the page)
-     5. Buttons and the project demos (5b: AI images and playlist, 5c: games page)
+     5. Buttons and the project demos (5b: AI images and playlist, 5c: study materials, 5d: games page)
      6. The footer, the QR window and the small "copied" message
      7. Phones (small screens)
      8. "Reduce motion" setting: switch animations off
@@ -827,7 +827,210 @@ input[type=range] {
   font-size: 12px;
 }
 
-/* ---------- 5c. Games page (oyunlar.html and en/games.html) ---------- */
+/* ---------- 5c. Study materials: the files app (filled in by dosyalar.js) ---------- */
+
+/* The window: a grey toolbar on top, white space for the icons, a status bar at the bottom. */
+.files {
+  border: 2px outset #ddd;
+  background: #e8e8e8;
+  margin-bottom: 10px;
+}
+
+.files-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.files-tools .btn:disabled {
+  color: #999;
+  cursor: default;
+}
+
+/* The address bar: materyaller › Fizik › ders 1.pdf */
+.files-address {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 6px;
+  background: #fff;
+  border: 2px inset #ddd;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.files-body {
+  min-height: 220px;
+  margin: 0 4px;
+  padding: 8px;
+  background: #fff;
+  border: 2px inset #ddd;
+}
+
+.files-empty {
+  margin: 20px 0;
+  text-align: center;
+}
+
+/* The icons: a big emoji with the name under it. */
+.files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 2px;
+  color: #000;
+  text-decoration: none;
+  text-align: center;
+  border: 1px dotted transparent;
+}
+
+.files-icon {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.files-name {
+  font-size: 11px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The icon under the mouse (or chosen with the keyboard) is "selected", the Windows way: blue with white text. */
+.files-grid a:hover .files-name,
+.files-grid a:focus-visible .files-name {
+  background: #000080;
+  color: #fff;
+}
+
+.files-grid a:focus-visible {
+  outline: 0;
+  border-color: #000;
+}
+
+.files-status {
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--ink2);
+}
+
+/* An open file: its name and links on top, the file below. */
+.files-viewer-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dotted var(--line);
+  font-size: 12px;
+}
+
+.files-viewer-head b {
+  overflow-wrap: anywhere;
+}
+
+.files-viewer video,
+.files-viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto;
+  background: #000;
+}
+
+.files-viewer audio {
+  width: 100%;
+}
+
+/* PDFs, slides and web pages: a frame almost as tall as the screen. */
+.files-frame {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  border: 1px solid #888;
+}
+
+/* PDF pages drawn by pdf.js (on phones), one under the other. */
+.files-pdf canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid #888;
+}
+
+.files-text {
+  max-height: 75vh;
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  background: #f7f7f7;
+  border: 1px solid #ddd;
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Markdown files, turned into a page. */
+.files-markdown {
+  overflow-wrap: anywhere;
+}
+
+.files-markdown h1, .files-markdown h2, .files-markdown h3 {
+  margin: 12px 0 6px;
+  color: #003366;
+}
+
+.files-markdown h1 {
+  font-size: 18px;
+}
+
+.files-markdown h2 {
+  font-size: 15px;
+}
+
+.files-markdown h3 {
+  font-size: 13px;
+}
+
+.files-markdown pre {
+  overflow: auto;
+  padding: 6px;
+  background: #f2f2f2;
+  border: 1px solid #ddd;
+}
+
+.files-markdown pre code {
+  padding: 0;
+  border: 0;
+}
+
+.files-markdown table {
+  border-collapse: collapse;
+}
+
+.files-markdown th, .files-markdown td {
+  padding: 3px 6px;
+  border: 1px solid #c5d2df;
+}
+
+.files-markdown blockquote {
+  margin: 0 0 10px;
+  padding-left: 8px;
+  border-left: 3px solid #c5d2df;
+  color: var(--ink2);
+}
+
+/* ---------- 5d. Games page (oyunlar.html and en/games.html) ---------- */
 
 /* One row per game: a small picture on the left, the name, a sentence and a "Play" button. */
 .games {
