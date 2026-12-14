@@ -11,6 +11,9 @@ Her oyun tek bir .html dosyası; oyunun kodu o dosyanın en altında, açıklama
   satranc.html         Satranç (bilgisayara karşı ya da iki kişilik)
   tavla.html           Tavla (bilgisayara karşı)
   motor.html           Motor Tepeleri (motor yarışı)
+  lale-nazar.html      Lale ve Nazar (iki kişilik bulmaca-platform; bölümler dosyanın başında)
+  kedi.html            Kedi Koşusu (platform; bölüm dosyanın başında)
+  mahzen.html          Karanlık Mahzen (3D labirent; harita dosyanın başında)
 
   oyun.css             bütün oyun sayfalarının görünüşü
   oyun.js              ortak yardımcılar: dil, en iyi puan, ok tuşları / kaydırma / ekran tuşları

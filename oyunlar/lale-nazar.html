@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Lale ve Nazar — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; }
+  .hold {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    max-width: 380px;
+    margin: 10px auto 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hold button {
+    height: 50px;
+    font: bold 16px var(--verdana);
+    border: 2px outset #ddd;
+    background: #e8e8e8;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .hold button.down { border-style: inset; background: #cfcfcf; }
+  .hold #who { font-size: 12px; }
+</style>
+</head>
+<body data-title-en="Lale and Nazar — Games — Emir Uçgun">
+<div class="game-page" style="max-width: 680px">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Lale and Nazar (two players)">Lale ve Nazar (iki kişilik)</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Level">Bölüm</span> <b id="level">1</b></span> <span><span data-en="Tulips">Lale</span> <b id="red">0</b></span> <span><span data-en="Beads">Nazar</span> <b id="blue">0</b></span></p>
+    <canvas class="screen" id="screen" width="640" height="400"></canvas>
+    <div class="game-btns">
+      <button class="btn" id="restart" type="button" data-en="Restart level">Bölümü baştan al</button>
+    </div>
+    <div class="hold">
+      <button type="button" data-hold="left" aria-label="Sol">◀</button>
+      <button type="button" data-hold="jump" aria-label="Zıpla">▲</button>
+      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
+      <button type="button" id="who">Lale ⇄</button>
+    </div>
+    <p class="help" data-en="Two players on one keyboard. Lale (red): A and D to walk, W to jump. Nazar (blue): arrow keys. Lale can walk through red pools, Nazar through blue ones; green pools stop you both. Collect your own colour, stand on a yellow plate to open the grey gate for your friend, and both reach your own doors. On a phone, the ⇄ button switches between them.">İki kişi aynı klavyede. Lale (kırmızı): A ve D ile yürü, W ile zıpla. Nazar (mavi): ok tuşları. Lale kırmızı havuzlardan, Nazar mavi havuzlardan geçebilir; yeşil havuz ikisini de yakar. Kendi rengindeki şeyleri topla, sarı düğmeye basıp arkadaşına gri kapıyı aç, ikiniz de kendi kapınıza ulaşın. Telefonda ⇄ tuşu ikisi arasında geçiş yapar.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Lale and Nazar (Lale ve Nazar) — a puzzle platformer for two players
+
+   Each level is 20 rows of 32 letters (one letter = one 20×20 square):
+     #  stone          R  red pool (only Lale may touch it)
+     .  air            B  blue pool (only Nazar may touch it)
+     L  Lale starts    G  green pool (nobody may touch it)
+     N  Nazar starts   r  a tulip for Lale to collect
+     D  Lale's door    b  a blue bead for Nazar to collect
+     E  Nazar's door   P  a yellow plate: while someone stands on it, all X gates open
+     X  a grey gate
+   You can draw new levels: copy one, keep every row 32 letters long.
+   ========================================================================== */
+
+const LEVELS = [
+  [
+    '################################',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#..............................#',
+    '#....................rb...D..E.#',
+    '#........................#######',
+    '#..............................#',
+    '#.L.N....r.....b...............#',
+    '########RRR###BBB###GGG#########',
+    '################################'
+  ],
+  [
+    '################################',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..........D.E.#',
+    '#...r.b.........X.........######',
+    '#...............X..............#',
+    '#.L.N...P.......X.r..P.b.......#',
+    '##################RR###BB#######',
+    '################################'
+  ],
+  [
+    '################################',
+    '#............X.................#',
+    '#............X.................#',
+    '#............X.................#',
+    '#............X.................#',
+    '#.........DPEX.P...............#',
+    '#.........#######..............#',
+    '#..............................#',
+    '#...................r.b........#',
+    '#.................#######......#',
+    '#..............................#',
+    '#...........b..................#',
+    '#.........##BB###..............#',
+    '#..............................#',
+    '#...................r..........#',
+    '#.................##RR###......#',
+    '#..............................#',
+    '#.L.N..........................#',
+    '#############GGG################',
+    '################################'
+  ]
+];
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const T = 20;                 // size of one square in pixels
+const GRAVITY = 1500;
+const JUMP = 500;
+const WALK = 150;
+
+const keys = {};              // which keys are held down right now
+const touch = { left: false, right: false, jump: false };
+let touchPlayer = 0;          // the character the phone buttons control (0 = Lale, 1 = Nazar)
+
+let levelNumber = 0;
+let map, players, gatesOpen, state, lastTime, doneAt;
+
+function tileAt(col, row) {
+  if (row < 0 || row >= map.length || col < 0 || col >= 32) return '#';
+  return map[row][col];
+}
+
+function isSolid(col, row) {
+  const t = tileAt(col, row);
+  return '#RBG'.includes(t) || (t === 'X' && !gatesOpen);
+}
+
+function startLevel() {
+  map = LEVELS[levelNumber].map((row) => row.split(''));
+  players = [];
+  map.forEach((row, r) => row.forEach((t, c) => {
+    if (t === 'L' || t === 'N') {
+      const lale = t === 'L';
+      players[lale ? 0 : 1] = {
+        name: lale ? 'lale' : 'nazar',
+        x: c * T + 3, y: r * T, w: 14, h: 20, vx: 0, vy: 0, onGround: false,
+        safePool: lale ? 'R' : 'B', gem: lale ? 'r' : 'b', door: lale ? 'D' : 'E',
+        keyLeft: lale ? 'a' : 'ArrowLeft', keyRight: lale ? 'd' : 'ArrowRight', keyJump: lale ? 'w' : 'ArrowUp',
+        collected: 0, atDoor: false
+      };
+      map[r][c] = '.';
+    }
+  }));
+  gatesOpen = false;
+  state = 'playing';
+  document.getElementById('level').textContent = levelNumber + 1;
+  updateGems();
+}
+
+function updateGems() {
+  document.getElementById('red').textContent = players[0].collected;
+  document.getElementById('blue').textContent = players[1].collected;
+}
+
+/* ---------- Moving and bumping into walls ---------- */
+
+// The squares a box (x, y, w, h) covers
+function squaresUnder(x, y, w, h) {
+  const list = [];
+  for (let r = Math.floor(y / T); r <= Math.floor((y + h - 1) / T); r++) {
+    for (let c = Math.floor(x / T); c <= Math.floor((x + w - 1) / T); c++) list.push([c, r]);
+  }
+  return list;
+}
+
+function hitsWall(x, y, w, h) {
+  return squaresUnder(x, y, w, h).some(([c, r]) => isSolid(c, r));
+}
+
+function updatePlayer(p, i, seconds) {
+  const left = keys[p.keyLeft] || keys[p.keyLeft.toUpperCase()] || (touchPlayer === i && touch.left);
+  const right = keys[p.keyRight] || keys[p.keyRight.toUpperCase()] || (touchPlayer === i && touch.right);
+  const jump = keys[p.keyJump] || keys[p.keyJump.toUpperCase()] || (touchPlayer === i && touch.jump);
+
+  p.vx = ((right ? 1 : 0) - (left ? 1 : 0)) * WALK;
+  if (jump && p.onGround) p.vy = -JUMP;
+  p.vy = Math.min(p.vy + GRAVITY * seconds, 900);
+
+  // Move sideways, and step back if that went into a wall.
+  const newX = p.x + p.vx * seconds;
+  if (!hitsWall(newX, p.y, p.w, p.h)) p.x = newX;
+  else if (p.vx > 0) p.x = Math.floor((newX + p.w) / T) * T - p.w - 0.01;
+  else if (p.vx < 0) p.x = Math.floor(newX / T + 1) * T + 0.01;
+
+  // Move up or down the same way. Landing on something means you're on the ground.
+  const newY = p.y + p.vy * seconds;
+  p.onGround = false;
+  if (!hitsWall(p.x, newY, p.w, p.h)) {
+    p.y = newY;
+  } else if (p.vy > 0) {
+    p.y = Math.floor((newY + p.h) / T) * T - p.h;
+    p.vy = 0;
+    p.onGround = true;
+  } else {
+    p.y = Math.floor(newY / T + 1) * T;
+    p.vy = 0;
+  }
+
+  // Standing on a pool? Only your own colour is safe.
+  if (p.onGround) {
+    const row = Math.floor((p.y + p.h) / T);
+    for (const c of [Math.floor(p.x / T), Math.floor((p.x + p.w - 1) / T)]) {
+      const t = tileAt(c, row);
+      if ('RBG'.includes(t) && t !== p.safePool) return lose(p);
+    }
+  }
+
+  // Collect your own gems
+  p.atDoor = false;
+  squaresUnder(p.x, p.y, p.w, p.h).forEach(([c, r]) => {
+    const t = tileAt(c, r);
+    if (t === p.gem) {
+      map[r][c] = '.';
+      p.collected++;
+      updateGems();
+    }
+  });
+  // At your door? (the middle of your body is in the door square)
+  p.atDoor = tileAt(Math.floor((p.x + p.w / 2) / T), Math.floor((p.y + p.h / 2) / T)) === p.door;
+}
+
+function updateGates() {
+  // Open while someone stands on a plate, and also while someone is inside a gate (so nobody gets stuck).
+  gatesOpen = players.some((p) =>
+    squaresUnder(p.x, p.y, p.w, p.h).some(([c, r]) => tileAt(c, r) === 'P' || (gatesOpen && tileAt(c, r) === 'X')));
+}
+
+function lose(p) {
+  state = 'lost';
+  doneAt = performance.now();
+  draw();
+  message(p.name === 'lale' ? Oyun.t('Lale yandı!', 'Lale got burned!') : Oyun.t('Nazar yandı!', 'Nazar got burned!'),
+          Oyun.t('Bölüm baştan başlıyor...', 'Restarting the level...'));
+}
+
+function frame(now) {
+  const seconds = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+  if (state === 'playing') {
+    updateGates();
+    for (let i = 0; i < 2 && state === 'playing'; i++) updatePlayer(players[i], i, seconds);
+    if (state === 'playing') {
+      draw();
+      if (players[0].atDoor && players[1].atDoor) {
+        state = 'won';
+        doneAt = now;
+        const last = levelNumber === LEVELS.length - 1;
+        message(last ? Oyun.t('HEPSİ BİTTİ!', 'ALL DONE!') : Oyun.t('BÖLÜM TAMAM!', 'LEVEL DONE!'),
+                last ? Oyun.t('Tebrikler ikinize de', 'Well done, both of you') : Oyun.t('Sıradaki bölüm geliyor...', 'Next level coming...'));
+      }
+    }
+  } else if (now - doneAt > 1600) {
+    if (state === 'won' && levelNumber < LEVELS.length - 1) levelNumber++;
+    else if (state === 'won') levelNumber = 0;
+    startLevel();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing ---------- */
+
+function draw() {
+  pen.fillStyle = '#1b2240';                         // the night sky
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+
+  map.forEach((row, r) => row.forEach((t, c) => {
+    const x = c * T;
+    const y = r * T;
+    if (t === '#') {
+      pen.fillStyle = '#6d5a45';
+      pen.fillRect(x, y, T, T);
+      pen.fillStyle = '#8a7358';
+      pen.fillRect(x, y, T, 3);
+    } else if ('RBG'.includes(t)) {
+      pen.fillStyle = '#6d5a45';
+      pen.fillRect(x, y, T, T);
+      pen.fillStyle = { R: '#e8402a', B: '#2a7de8', G: '#3fbf3f' }[t];
+      pen.fillRect(x, y, T, 8);
+      pen.fillStyle = 'rgba(255,255,255,.35)';
+      pen.fillRect(x + (c % 2) * 8 + 2, y + 2, 6, 2);
+    } else if (t === 'X') {
+      pen.strokeStyle = gatesOpen ? 'rgba(200,200,200,.25)' : '#bbb';
+      pen.lineWidth = 3;
+      pen.beginPath();
+      pen.moveTo(x + 5, y); pen.lineTo(x + 5, y + T);
+      pen.moveTo(x + 15, y); pen.lineTo(x + 15, y + T);
+      pen.stroke();
+    } else if (t === 'P') {
+      pen.fillStyle = gatesOpen ? '#a08000' : '#ffd21f';
+      pen.fillRect(x + 2, y + (gatesOpen ? 17 : 14), T - 4, gatesOpen ? 3 : 6);
+    } else if (t === 'D' || t === 'E') {
+      pen.fillStyle = t === 'D' ? '#8f1d14' : '#14408f';
+      pen.fillRect(x, y - 10, T, 30);
+      pen.strokeStyle = '#e8c547';
+      pen.lineWidth = 2;
+      pen.strokeRect(x + 1, y - 9, T - 2, 28);
+      if (t === 'D') drawTulip(x + 10, y + 4, 0.8);
+      else drawBead(x + 10, y + 4, 6);
+    } else if (t === 'r') {
+      drawTulip(x + 10, y + 12, 0.7);
+    } else if (t === 'b') {
+      drawBead(x + 10, y + 10, 6);
+    }
+  }));
+
+  const [lale, nazar] = players;
+  drawCharacter(lale, '#e8402a', () => drawTulip(lale.x + 7, lale.y + 1, 0.8));
+  drawCharacter(nazar, '#2a7de8', () => drawBead(nazar.x + 7, nazar.y + 3, 6));
+
+  // A little arrow over the character the phone buttons control
+  const p = players[touchPlayer];
+  pen.fillStyle = '#fff';
+  pen.beginPath();
+  pen.moveTo(p.x + 7, p.y - 10);
+  pen.lineTo(p.x + 3, p.y - 16);
+  pen.lineTo(p.x + 11, p.y - 16);
+  pen.fill();
+}
+
+function drawCharacter(p, colour, drawHead) {
+  pen.fillStyle = colour;
+  pen.fillRect(p.x + 2, p.y + 8, p.w - 4, p.h - 8);
+  pen.fillStyle = '#222';                             // feet
+  pen.fillRect(p.x + 2, p.y + p.h - 3, 4, 3);
+  pen.fillRect(p.x + p.w - 6, p.y + p.h - 3, 4, 3);
+  drawHead();
+}
+
+// A red tulip (lale)
+function drawTulip(x, y, size) {
+  pen.fillStyle = '#2f8f2f';
+  pen.fillRect(x - 1, y + 4 * size, 2, 8 * size);
+  pen.fillStyle = '#e8402a';
+  pen.beginPath();
+  pen.moveTo(x - 6 * size, y - 4 * size);
+  pen.lineTo(x - 3 * size, y);
+  pen.lineTo(x, y - 5 * size);
+  pen.lineTo(x + 3 * size, y);
+  pen.lineTo(x + 6 * size, y - 4 * size);
+  pen.quadraticCurveTo(x + 6 * size, y + 6 * size, x, y + 6 * size);
+  pen.quadraticCurveTo(x - 6 * size, y + 6 * size, x - 6 * size, y - 4 * size);
+  pen.fill();
+}
+
+// A blue evil-eye bead (nazar boncuğu): dark blue, white, light blue, black
+function drawBead(x, y, r) {
+  [['#1d3fbf', r], ['#fff', r * 0.7], ['#5ec8f2', r * 0.45], ['#000', r * 0.22]].forEach(([colour, radius]) => {
+    pen.fillStyle = colour;
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, Math.PI * 2);
+    pen.fill();
+  });
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 88);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 26px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
+}
+
+/* ---------- Keys and phone buttons ---------- */
+
+document.addEventListener('keydown', (event) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+  keys[event.key] = true;
+});
+document.addEventListener('keyup', (event) => {
+  keys[event.key] = false;
+});
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach((k) => { keys[k] = false; });
+});
+
+document.querySelectorAll('[data-hold]').forEach((button) => {
+  const press = (down) => (event) => {
+    event.preventDefault();
+    touch[button.dataset.hold] = down;
+    button.classList.toggle('down', down);
+  };
+  button.addEventListener('pointerdown', press(true));
+  button.addEventListener('pointerup', press(false));
+  button.addEventListener('pointercancel', press(false));
+  button.addEventListener('pointerleave', press(false));
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+});
+
+const whoButton = document.getElementById('who');
+whoButton.addEventListener('click', () => {
+  touchPlayer = 1 - touchPlayer;
+  whoButton.textContent = touchPlayer === 0 ? 'Lale ⇄' : 'Nazar ⇄';
+});
+
+document.getElementById('restart').addEventListener('click', () => startLevel());
+
+startLevel();
+lastTime = performance.now();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

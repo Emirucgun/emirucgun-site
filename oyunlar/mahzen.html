@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Karanlık Mahzen — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { width: 100%; max-width: 480px; }
+  .hold {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    max-width: 400px;
+    margin: 10px auto 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hold button {
+    height: 50px;
+    font: bold 16px var(--verdana);
+    border: 2px outset #ddd;
+    background: #e8e8e8;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .hold button.down { border-style: inset; background: #cfcfcf; }
+  .hold [data-hold="fire"] { background: #f3c0b8; font-size: 12px; }
+</style>
+</head>
+<body data-title-en="Dark Cellar — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Dark Cellar (3D maze)">Karanlık Mahzen (3D labirent)</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Health">Sağlık</span> <b id="health">100</b></span> <span><span data-en="Ghosts">Cin</span> <b id="ghosts">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
+    <canvas class="screen" id="screen" width="320" height="200"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="hold">
+      <button type="button" data-hold="left" aria-label="Sola dön">↶</button>
+      <button type="button" data-hold="forward" aria-label="İleri">▲</button>
+      <button type="button" data-hold="back" aria-label="Geri">▼</button>
+      <button type="button" data-hold="right" aria-label="Sağa dön">↷</button>
+      <button type="button" data-hold="fire" data-en="Shoot">Sapan</button>
+    </div>
+    <p class="help" data-en="Find the green door out of the old cellar. Up/Down (or W/S) to walk, Left/Right (or A/D) to turn, Space to fire your slingshot. The ghosts (cin) come at you when they see you: two pebbles send one away. Pieces of lokum heal you.">Eski mahzenden çıkan yeşil kapıyı bul. Yukarı/aşağı (ya da W/S) yürür, sol/sağ (ya da A/D) döner, Boşluk sapanla atar. Cinler seni görünce üstüne gelir: iki taş bir cini kaçırır. Lokumlar sağlığını yerine getirir.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Dark Cellar (Karanlık Mahzen) — a small 3D maze, drawn the old way: ray casting
+
+   The cellar is a flat map of squares (# wall, . floor, P you start, g a ghost,
+   h a piece of lokum, E the way out). To draw the 3D view, we send one "ray" from
+   your eyes for every column of the screen; where it hits a wall we draw a vertical
+   line: tall when the wall is near, short when it is far. Ghosts and lokum are flat
+   pictures drawn in between, column by column, only where no wall is in front of them.
+   ========================================================================== */
+
+const MAP = [
+  '################',
+  '#P..#......#...#',
+  '#...#.##.#.#.g.#',
+  '#.g....#.#.....#',
+  '###.####.#####.#',
+  '#......#.....#.#',
+  '#.####.###.#.#.#',
+  '#.#h.....#.#...#',
+  '#.#.####.#.###.#',
+  '#...#..g.#...#.#',
+  '###.#.####.#.#.#',
+  '#...#....#.#g#.#',
+  '#.#####..#.#...#',
+  '#.....#h.g.###.#',
+  '#.g.#.........E#',
+  '################'
+];
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const W = canvas.width;
+const H = canvas.height;
+const FOV = 0.66;              // how wide you see (0.66 is about 66 degrees)
+const held = { forward: false, back: false, left: false, right: false, fire: false };
+
+let player, things, state, lastTime, clock, reload, flash, ghostsGone;
+const wallDistance = new Array(W);   // for every screen column: how far the wall is
+
+const isWall = (x, y) => MAP[Math.floor(y)] === undefined || MAP[Math.floor(y)][Math.floor(x)] === '#';
+
+/* ---------- Pictures for the ghosts and the lokum, drawn once at the start ---------- */
+
+function makePicture(drawIt) {
+  const picture = document.createElement('canvas');
+  picture.width = 32;
+  picture.height = 32;
+  drawIt(picture.getContext('2d'));
+  return picture;
+}
+
+const ghostPicture = makePicture((p) => {
+  // A cin: a round head and a body that thins into a curly wisp of smoke, with glowing yellow eyes.
+  p.fillStyle = '#7d4fc4';
+  p.beginPath();
+  p.arc(16, 11, 9, 0, Math.PI * 2);
+  p.fill();
+  p.beginPath();
+  p.moveTo(7, 13);
+  p.quadraticCurveTo(8, 24, 16, 26);
+  p.quadraticCurveTo(22, 28, 18, 31);
+  p.quadraticCurveTo(28, 28, 25, 13);
+  p.closePath();
+  p.fill();
+  p.fillStyle = '#ffd21f';
+  p.fillRect(11, 9, 4, 3);
+  p.fillRect(18, 9, 4, 3);
+  p.fillStyle = '#3a1a66';
+  p.fillRect(12, 16, 8, 2);
+});
+
+const hurtGhostPicture = makePicture((p) => {
+  p.drawImage(ghostPicture, 0, 0);
+  p.globalCompositeOperation = 'source-atop';
+  p.fillStyle = 'rgba(255,255,255,.6)';
+  p.fillRect(0, 0, 32, 32);
+});
+
+const lokumPicture = makePicture((p) => {
+  p.fillStyle = '#f07aa0';                  // a pink cube of lokum with powdered sugar
+  p.fillRect(9, 18, 14, 12);
+  p.fillStyle = '#ffd0df';
+  p.fillRect(9, 18, 14, 3);
+  p.fillStyle = '#fff';
+  [[11, 23], [17, 26], [20, 21], [13, 28]].forEach(([x, y]) => p.fillRect(x, y, 1, 1));
+});
+
+const doorPicture = makePicture((p) => {
+  p.fillStyle = '#2f9e44';
+  p.fillRect(4, 2, 24, 30);
+  p.fillStyle = '#e8c547';
+  p.fillRect(22, 17, 3, 3);
+  p.fillStyle = '#fff';
+  p.font = 'bold 8px Verdana';
+  p.fillText('ÇIKIŞ', 5, 10);
+});
+
+/* ---------- Starting ---------- */
+
+function newGame() {
+  things = [];
+  MAP.forEach((row, y) => row.split('').forEach((t, x) => {
+    if (t === 'P') player = { x: x + 0.5, y: y + 0.5, angle: 0, health: 100 };
+    if (t === 'g') things.push({ kind: 'ghost', x: x + 0.5, y: y + 0.5, hp: 2, hurtUntil: 0 });
+    if (t === 'h') things.push({ kind: 'lokum', x: x + 0.5, y: y + 0.5 });
+    if (t === 'E') things.push({ kind: 'door', x: x + 0.5, y: y + 0.5 });
+  }));
+  clock = 0;
+  reload = 0;
+  flash = 0;
+  ghostsGone = 0;
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Every frame ---------- */
+
+// Is there a clear line (no wall) between two points? We check small steps along the line.
+function canSee(ax, ay, bx, by) {
+  const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 8);
+  for (let i = 1; i < steps; i++) {
+    if (isWall(ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps)) return false;
+  }
+  return true;
+}
+
+// Move something by (dx, dy) but not into a wall (it slides along walls).
+function slide(who, dx, dy, radius) {
+  if (!isWall(who.x + dx + Math.sign(dx) * radius, who.y)) who.x += dx;
+  if (!isWall(who.x, who.y + dy + Math.sign(dy) * radius)) who.y += dy;
+}
+
+function update(seconds) {
+  clock += seconds;
+  if (held.left) player.angle -= 2.4 * seconds;
+  if (held.right) player.angle += 2.4 * seconds;
+  const walk = ((held.forward ? 1 : 0) - (held.back ? 1 : 0)) * 2.6 * seconds;
+  slide(player, Math.cos(player.angle) * walk, Math.sin(player.angle) * walk, 0.2);
+
+  reload -= seconds;
+  if (held.fire && reload <= 0) shoot();
+  flash = Math.max(0, flash - seconds);
+
+  things.forEach((thing) => {
+    const dx = player.x - thing.x;
+    const dy = player.y - thing.y;
+    const distance = Math.hypot(dx, dy);
+    if (thing.kind === 'ghost' && thing.hp > 0) {
+      // A ghost that can see you floats towards you; close up, it hurts.
+      if (distance < 8 && canSee(thing.x, thing.y, player.x, player.y)) {
+        if (distance > 0.5) slide(thing, dx / distance * 1.3 * seconds, dy / distance * 1.3 * seconds, 0.25);
+        else player.health -= 30 * seconds;
+      }
+    }
+    if (thing.kind === 'lokum' && !thing.eaten && distance < 0.5 && player.health < 100) {
+      thing.eaten = true;
+      player.health = Math.min(100, player.health + 35);
+    }
+    if (thing.kind === 'door' && distance < 0.6) win();
+  });
+
+  if (player.health <= 0) lose();
+  document.getElementById('health').textContent = Math.max(0, Math.round(player.health));
+  document.getElementById('ghosts').textContent = ghostsGone;
+  document.getElementById('time').textContent = Math.floor(clock);
+}
+
+// The slingshot hits the nearest ghost that is in the middle of the screen and not behind a wall.
+function shoot() {
+  reload = 0.45;
+  flash = 0.12;
+  let target = null;
+  things.forEach((thing) => {
+    if (thing.kind !== 'ghost' || thing.hp <= 0) return;
+    const dx = thing.x - player.x;
+    const dy = thing.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - player.angle), Math.cos(Math.atan2(dy, dx) - player.angle)));
+    if (off < Math.atan(0.35 / distance) && canSee(player.x, player.y, thing.x, thing.y) && (!target || distance < target.distance)) {
+      target = { thing, distance };
+    }
+  });
+  if (target) {
+    target.thing.hp--;
+    target.thing.hurtUntil = clock + 0.2;
+    if (target.thing.hp <= 0) ghostsGone++;
+  }
+}
+
+function win() {
+  if (state !== 'playing') return;
+  state = 'over';
+  const time = Math.floor(clock);
+  const old = Number(localStorage.getItem('oyun-mahzen'));
+  if (!old || time < old) localStorage.setItem('oyun-mahzen', String(time));
+  showBest();
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('DIŞARI ÇIKTIN!', 'YOU GOT OUT!'), time + Oyun.t(' saniye, ', ' seconds, ') + ghostsGone + Oyun.t(' cin', ' ghosts'));
+}
+
+function lose() {
+  state = 'over';
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('CİNLER KAZANDI', 'THE GHOSTS WON'), Oyun.t('Tekrar dene', 'Try again'));
+}
+
+function showBest() {
+  const best = localStorage.getItem('oyun-mahzen');
+  document.getElementById('best').textContent = best ? best + ' s' : '—';
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(seconds);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing the 3D view ---------- */
+
+function draw() {
+  // Ceiling and floor
+  pen.fillStyle = '#1c1612';
+  pen.fillRect(0, 0, W, H / 2);
+  pen.fillStyle = '#3b2f25';
+  pen.fillRect(0, H / 2, W, H / 2);
+
+  const dirX = Math.cos(player.angle);
+  const dirY = Math.sin(player.angle);
+  const planeX = -dirY * FOV;            // the "screen" line, at right angles to where you look
+  const planeY = dirX * FOV;
+
+  for (let column = 0; column < W; column++) {
+    // The direction of this column's ray
+    const camera = 2 * column / W - 1;   // -1 on the left edge, +1 on the right
+    const rayX = dirX + planeX * camera;
+    const rayY = dirY + planeY * camera;
+
+    // Walk the ray square by square until it is in a wall ("DDA").
+    let mapX = Math.floor(player.x);
+    let mapY = Math.floor(player.y);
+    const stepX = rayX < 0 ? -1 : 1;
+    const stepY = rayY < 0 ? -1 : 1;
+    const deltaX = Math.abs(1 / rayX);
+    const deltaY = Math.abs(1 / rayY);
+    let sideX = (rayX < 0 ? player.x - mapX : mapX + 1 - player.x) * deltaX;
+    let sideY = (rayY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaY;
+    let side = 0;
+    while (!isWall(mapX, mapY)) {
+      if (sideX < sideY) { sideX += deltaX; mapX += stepX; side = 0; }
+      else { sideY += deltaY; mapY += stepY; side = 1; }
+    }
+    const distance = side === 0 ? sideX - deltaX : sideY - deltaY;
+    wallDistance[column] = distance;
+
+    // Where along the wall did it hit? (0..1) Used for the lines between the stones.
+    let along = side === 0 ? player.y + distance * rayY : player.x + distance * rayX;
+    along -= Math.floor(along);
+
+    const height = Math.min(H * 4, H / distance);
+    const top = (H - height) / 2;
+    // Far walls are darker; one side of each wall is a bit darker too, which shows the corners.
+    const light = Math.max(0.15, 1 - distance / 9) * (side ? 0.75 : 1);
+    const joint = along < 0.04 || Math.abs(along - 0.5) < 0.02;
+    const base = joint ? [70, 60, 50] : [150, 120, 92];
+    pen.fillStyle = `rgb(${base[0] * light | 0},${base[1] * light | 0},${base[2] * light | 0})`;
+    pen.fillRect(column, top, 1, height);
+    // a horizontal line between rows of stones
+    pen.fillStyle = `rgba(0,0,0,${0.35 * light})`;
+    pen.fillRect(column, top + height * 0.5, 1, Math.max(1, height * 0.02));
+  }
+
+  // The ghosts, lokum and the door: far ones first, so near ones are drawn over them.
+  const visible = things.filter((t) => !(t.kind === 'ghost' && t.hp <= 0) && !t.eaten)
+    .map((t) => ({ t, distance: Math.hypot(t.x - player.x, t.y - player.y) }))
+    .sort((a, b) => b.distance - a.distance);
+  visible.forEach(({ t }) => {
+    // Turn the thing's position into "how far in front of me" (depth) and "how far to the side".
+    const rx = t.x - player.x;
+    const ry = t.y - player.y;
+    const inverse = 1 / (planeX * dirY - dirX * planeY);
+    const sideways = inverse * (dirY * rx - dirX * ry);
+    const depth = inverse * (-planeY * rx + planeX * ry);
+    if (depth < 0.1) return;                             // behind you
+    const screenX = Math.floor(W / 2 * (1 + sideways / depth));
+    const size = Math.floor(H / depth);
+    const picture = t.kind === 'door' ? doorPicture : t.kind === 'lokum' ? lokumPicture : (clock < t.hurtUntil ? hurtGhostPicture : ghostPicture);
+    const top = (H - size) / 2;
+    for (let column = screenX - size / 2; column < screenX + size / 2; column++) {
+      const c = Math.floor(column);
+      if (c < 0 || c >= W || depth >= wallDistance[c]) continue;   // off screen, or a wall is in front
+      const sourceX = Math.floor((c - (screenX - size / 2)) / size * 32);
+      pen.drawImage(picture, sourceX, 0, 1, 32, c, top, 1, size);
+    }
+  });
+
+  // The slingshot at the bottom of the screen
+  pen.strokeStyle = '#6b3e1f';
+  pen.lineWidth = 6;
+  pen.beginPath();
+  pen.moveTo(W / 2, H);
+  pen.lineTo(W / 2, H - 26);
+  pen.lineTo(W / 2 - 14, H - 46);
+  pen.moveTo(W / 2, H - 26);
+  pen.lineTo(W / 2 + 14, H - 46);
+  pen.stroke();
+  pen.strokeStyle = '#c9a26b';
+  pen.lineWidth = 2;
+  pen.beginPath();
+  pen.moveTo(W / 2 - 14, H - 46);
+  pen.lineTo(W / 2, flash > 0 ? H - 60 : H - 34);
+  pen.lineTo(W / 2 + 14, H - 46);
+  pen.stroke();
+  if (flash > 0) {                                       // the pebble flying away
+    pen.fillStyle = '#ccc';
+    pen.beginPath();
+    pen.arc(W / 2, H / 2 + 10, 3, 0, Math.PI * 2);
+    pen.fill();
+  }
+  // A small cross in the middle, to aim
+  pen.fillStyle = 'rgba(255,255,255,.6)';
+  pen.fillRect(W / 2 - 4, H / 2, 9, 1);
+  pen.fillRect(W / 2, H / 2 - 4, 1, 9);
+  // Red at the edges when a ghost is hurting you
+  if (player.health < 100 && things.some((t) => t.kind === 'ghost' && t.hp > 0 && Math.hypot(t.x - player.x, t.y - player.y) <= 0.5)) {
+    pen.fillStyle = 'rgba(200,0,0,.25)';
+    pen.fillRect(0, 0, W, H);
+  }
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, H / 2 - 30, W, 60);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 18px "Courier New", monospace';
+  pen.fillText(big, W / 2, H / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '11px "Courier New", monospace';
+  pen.fillText(small, W / 2, H / 2 + 16);
+}
+
+/* ---------- Keys and phone buttons ---------- */
+
+const keyNames = {
+  ArrowUp: 'forward', w: 'forward', W: 'forward',
+  ArrowDown: 'back', s: 'back', S: 'back',
+  ArrowLeft: 'left', a: 'left', A: 'left',
+  ArrowRight: 'right', d: 'right', D: 'right',
+  ' ': 'fire'
+};
+document.addEventListener('keydown', (event) => {
+  const name = keyNames[event.key];
+  if (!name) return;
+  if (event.key === ' ' && event.target.tagName === 'BUTTON') return;
+  event.preventDefault();
+  held[name] = true;
+  if (state === 'ready' || state === 'over') newGame();
+});
+document.addEventListener('keyup', (event) => {
+  if (keyNames[event.key]) held[keyNames[event.key]] = false;
+});
+window.addEventListener('blur', () => Object.keys(held).forEach((k) => { held[k] = false; }));
+
+document.querySelectorAll('[data-hold]').forEach((button) => {
+  const press = (down) => (event) => {
+    event.preventDefault();
+    held[button.dataset.hold] = down;
+    button.classList.toggle('down', down);
+    if (down && (state === 'ready' || state === 'over')) newGame();
+  };
+  button.addEventListener('pointerdown', press(true));
+  button.addEventListener('pointerup', press(false));
+  button.addEventListener('pointercancel', press(false));
+  button.addEventListener('pointerleave', press(false));
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+});
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+startButton.addEventListener('click', () => {
+  startOrPause();
+  startButton.blur();   // so the Space key goes to the game, not to this button
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+newGame();
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+showBest();
+draw();
+message(Oyun.t('KARANLIK MAHZEN', 'DARK CELLAR'), Oyun.t('Başla tuşu ya da bir yön', 'Press Start or an arrow'));
+</script>
+</body>
+</html>
