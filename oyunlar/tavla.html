@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Tavla — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { background: #6b3e1f; cursor: pointer; image-rendering: auto; }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Backgammon (Tavla) — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Backgammon (Tavla)">Tavla</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="You">Sen</span> <b id="you">0</b></span> <span><span data-en="Computer">Bilgisayar</span> <b id="cpu">0</b></span></p>
+    <canvas class="screen" id="screen" width="520" height="400"></canvas>
+    <p class="turn" id="status" role="status"></p>
+    <div class="game-btns">
+      <button class="btn" id="roll" type="button" data-en="Roll the dice">Zar at</button>
+      <button class="btn" id="undo" type="button" data-en="Undo my moves">Hamlemi geri al</button>
+      <button class="btn" id="newGame" type="button" data-en="New game">Yeni oyun</button>
+    </div>
+    <p class="help" data-en="You are white and move your checkers to the bottom right, then take them off. Roll, click a checker, then click where it should go (the green dots). A double is played four times. You must use both dice if you can. Taking all 15 off while the computer has none off is a mars and counts double.">Sen beyazsın: pullarını sağ alta götürüp topla. Zar at, bir pula tıkla, sonra gideceği yere (yeşil noktalar) tıkla. Çift gelirse dört kez oynanır. İki zarı da oynayabiliyorsan oynamak zorundasın. Bilgisayar hiç pul toplamadan 15'ini toplarsan mars olur, iki sayı sayılır.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Tavla (backgammon) — you (white) against the computer (black)
+
+   The 24 points are numbered 0 to 23. points[i] tells how many checkers are on point i:
+   a positive number = white checkers, a negative number = black checkers.
+   White moves from 23 down to 0 and takes its checkers off after 0 (its home is 0–5,
+   the bottom right of the board). Black moves the other way, home 18–23 (top right).
+   A checker that is hit goes to the bar and must come back in first.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const statusText = document.getElementById('status');
+const rollButton = document.getElementById('roll');
+const undoButton = document.getElementById('undo');
+
+let game;              // { points, bar: {w, b}, off: {w, b} }
+let dice = [];         // the dice still to be played, e.g. [3, 5] or [4, 4, 4, 4]
+let rolled = [];       // the two dice as they were rolled (for drawing)
+let state;             // 'roll' | 'move' | 'computer' | 'over'
+let picked = null;     // the point (or 'bar') you clicked
+let turnStart = null;  // the game and dice at the start of your turn (for undo)
+let wins = { w: 0, b: 0 };
+
+function newGame() {
+  const points = new Array(24).fill(0);
+  points[23] = 2; points[12] = 5; points[7] = 3; points[5] = 5;          // white
+  points[0] = -2; points[11] = -5; points[16] = -3; points[18] = -5;     // black
+  game = { points, bar: { w: 0, b: 0 }, off: { w: 0, b: 0 } };
+  dice = [];
+  rolled = [];
+  picked = null;
+  state = 'roll';
+  say(Oyun.t('Zar at ve başla.', 'Roll the dice to start.'));
+  draw();
+}
+
+/* ---------- The rules ---------- */
+
+const mine = (g, i, side) => (side === 'w' ? Math.max(g.points[i], 0) : Math.max(-g.points[i], 0));
+const theirs = (g, i, side) => mine(g, i, side === 'w' ? 'b' : 'w');
+const copy = (g) => ({ points: g.points.slice(), bar: { ...g.bar }, off: { ...g.off } });
+
+// All checkers at home (and none on the bar)? Then you may take checkers off.
+function allHome(g, side) {
+  if (g.bar[side]) return false;
+  for (let i = 0; i < 24; i++) {
+    const outside = side === 'w' ? i > 5 : i < 18;
+    if (outside && mine(g, i, side)) return false;
+  }
+  return true;
+}
+
+// Every single move one die allows: { from, to, die }. from can be 'bar', to can be 'off'.
+function stepsFor(g, side, die) {
+  const steps = [];
+  const open = (i) => theirs(g, i, side) <= 1;           // two or more enemy checkers block a point
+  if (g.bar[side]) {                                      // checkers on the bar must come in first
+    const entry = side === 'w' ? 24 - die : die - 1;
+    if (open(entry)) steps.push({ from: 'bar', to: entry, die });
+    return steps;
+  }
+  const home = allHome(g, side);
+  for (let i = 0; i < 24; i++) {
+    if (!mine(g, i, side)) continue;
+    const to = side === 'w' ? i - die : i + die;
+    if (to >= 0 && to <= 23) {
+      if (open(to)) steps.push({ from: i, to, die });
+    } else if (home) {
+      // Taking off: with the exact number, or with a bigger number when no checker is farther back.
+      const exact = side === 'w' ? to === -1 : to === 24;
+      let fartherBack = false;
+      for (let j = 0; j < 24; j++) {
+        if (mine(g, j, side) && (side === 'w' ? j > i : j < i)) fartherBack = true;
+      }
+      if (exact || !fartherBack) steps.push({ from: i, to: 'off', die });
+    }
+  }
+  return steps;
+}
+
+function apply(g, step, side) {
+  const n = copy(g);
+  const sign = side === 'w' ? 1 : -1;
+  const enemy = side === 'w' ? 'b' : 'w';
+  if (step.from === 'bar') n.bar[side]--;
+  else n.points[step.from] -= sign;
+  if (step.to === 'off') {
+    n.off[side]++;
+  } else {
+    if (theirs(n, step.to, side) === 1) {                // hit! the enemy checker goes to the bar
+      n.points[step.to] = 0;
+      n.bar[enemy]++;
+    }
+    n.points[step.to] += sign;
+  }
+  return n;
+}
+
+function without(list, die) {
+  const rest = list.slice();
+  rest.splice(rest.indexOf(die), 1);
+  return rest;
+}
+
+// The most dice that can be played from here.
+function maxMoves(g, side, diceLeft) {
+  let best = 0;
+  for (const die of new Set(diceLeft)) {
+    for (const step of stepsFor(g, side, die)) {
+      best = Math.max(best, 1 + maxMoves(apply(g, step, side), side, without(diceLeft, die)));
+      if (best === diceLeft.length) return best;          // can't do better than all of them
+    }
+  }
+  return best;
+}
+
+// The moves allowed right now: you must play as many dice as possible,
+// and if only one of two different dice can be played, it must be the bigger one.
+function allowedSteps(g, side, diceLeft) {
+  const best = maxMoves(g, side, diceLeft);
+  if (!best) return [];
+  let steps = [];
+  for (const die of new Set(diceLeft)) {
+    for (const step of stepsFor(g, side, die)) {
+      if (1 + maxMoves(apply(g, step, side), side, without(diceLeft, die)) === best) steps.push(step);
+    }
+  }
+  if (best === 1 && diceLeft.length === 2 && diceLeft[0] !== diceLeft[1]) {
+    const big = Math.max(...diceLeft);
+    if (steps.some((s) => s.die === big)) steps = steps.filter((s) => s.die === big);
+  }
+  return steps;
+}
+
+function rollDice() {
+  const a = 1 + Math.floor(Math.random() * 6);
+  const b = 1 + Math.floor(Math.random() * 6);
+  rolled = [a, b];
+  return a === b ? [a, a, a, a] : [a, b];
+}
+
+/* ---------- Your turn ---------- */
+
+function startMyTurn() {
+  dice = rollDice();
+  turnStart = { game: copy(game), dice: dice.slice() };
+  picked = null;
+  if (!allowedSteps(game, 'w', dice).length) {
+    state = 'computer';
+    say(Oyun.t('Oynayacak hamlen yok. Sıra bilgisayarda.', 'You have no move. The computer plays.'));
+    draw();
+    setTimeout(computerTurn, 1400);
+    return;
+  }
+  state = 'move';
+  say(Oyun.t('Bir pula tıkla.', 'Click a checker.'));
+  draw();
+}
+
+function afterMyStep() {
+  if (game.off.w === 15) return finish('w');
+  if (!dice.length || !allowedSteps(game, 'w', dice).length) {
+    state = 'computer';
+    dice = [];
+    say(Oyun.t('Bilgisayar oynuyor...', 'The computer is playing...'));
+    draw();
+    setTimeout(computerTurn, 700);
+  } else {
+    say(Oyun.t('Sıradaki pula tıkla.', 'Click the next checker.'));
+    draw();
+  }
+}
+
+function clickAt(target) {
+  if (state !== 'move') return;
+  const steps = allowedSteps(game, 'w', dice);
+  if (picked !== null) {
+    // The smallest die that takes the picked checker to this place
+    const step = steps.filter((s) => s.from === picked && s.to === target).sort((a, b) => a.die - b.die)[0];
+    if (step) {
+      game = apply(game, step, 'w');
+      dice = without(dice, step.die);
+      picked = null;
+      afterMyStep();
+      return;
+    }
+  }
+  picked = steps.some((s) => s.from === target) ? target : null;
+  say(picked === null ? Oyun.t('Bu pul oynayamaz. Başka bir pula tıkla.', 'That checker can\'t move. Click another one.')
+                      : Oyun.t('Şimdi yeşil noktalardan birine tıkla.', 'Now click one of the green dots.'));
+  draw();
+}
+
+/* ---------- The computer's turn ---------- */
+
+// How good a position is for black (bigger = better).
+function evaluate(g) {
+  let whitePips = g.bar.w * 25;
+  let blackPips = g.bar.b * 25;
+  let score = 0;
+  for (let i = 0; i < 24; i++) {
+    whitePips += mine(g, i, 'w') * (i + 1);
+    blackPips += mine(g, i, 'b') * (24 - i);
+    const blacks = mine(g, i, 'b');
+    if (blacks >= 2) score += i >= 18 ? 10 : 4;            // a "door" (made point) is safe and blocks white
+    if (blacks === 1) {
+      // A lonely checker (blot) can be hit if white checkers are behind it.
+      let danger = g.bar.w > 0;
+      for (let j = i + 1; j <= Math.min(23, i + 12); j++) if (mine(g, j, 'w')) danger = true;
+      score -= danger ? 14 : 4;
+    }
+  }
+  return score + (whitePips - blackPips) * 2 + g.off.b * 6;
+}
+
+// Try every way to play the dice and keep the best end position.
+// (The same rules as allowedSteps, but done once at the end, because that is much faster.)
+function bestPlay(g, diceLeft) {
+  const seen = new Set();
+  let ends = [];
+  function explore(pos, left, path) {
+    const key = pos.points.join(',') + '|' + pos.bar.w + pos.bar.b + pos.off.b + '|' + left.join('');
+    if (seen.has(key)) return;
+    seen.add(key);
+    let moved = false;
+    for (const die of new Set(left)) {
+      for (const step of stepsFor(pos, 'b', die)) {
+        moved = true;
+        explore(apply(pos, step, 'b'), without(left, die), path.concat([step]));
+      }
+    }
+    if (!moved) ends.push({ pos, path });
+  }
+  explore(g, diceLeft, []);
+
+  // Keep only the plays that use as many dice as possible (and the bigger die if only one fits).
+  const most = Math.max(...ends.map((e) => e.path.length));
+  ends = ends.filter((e) => e.path.length === most);
+  if (most === 1 && diceLeft.length === 2 && diceLeft[0] !== diceLeft[1]) {
+    const big = Math.max(...diceLeft);
+    if (ends.some((e) => e.path[0].die === big)) ends = ends.filter((e) => e.path[0].die === big);
+  }
+  let best = ends[0];
+  ends.forEach((e) => { if (evaluate(e.pos) > evaluate(best.pos)) best = e; });
+  return best.path;
+}
+
+function computerTurn() {
+  if (state !== 'computer') return;
+  dice = rollDice();
+  const path = bestPlay(game, dice);
+  if (!path.length) {
+    say(Oyun.t('Bilgisayarın hamlesi yok. Sıra sende: zar at.', 'The computer can\'t move. Your turn: roll.'));
+    dice = [];
+    state = 'roll';
+    draw();
+    return;
+  }
+  draw();
+  // Play the moves one by one, so you can follow them.
+  let i = 0;
+  const next = () => {
+    game = apply(game, path[i], 'b');
+    dice = without(dice, path[i].die);
+    i++;
+    draw();
+    if (game.off.b === 15) return finish('b');
+    if (i < path.length) setTimeout(next, 450);
+    else {
+      state = 'roll';
+      say(Oyun.t('Sıra sende: zar at.', 'Your turn: roll the dice.'));
+      draw();
+    }
+  };
+  setTimeout(next, 600);
+}
+
+function finish(winner) {
+  const loser = winner === 'w' ? 'b' : 'w';
+  const mars = game.off[loser] === 0;
+  wins[winner] += mars ? 2 : 1;
+  document.getElementById('you').textContent = wins.w;
+  document.getElementById('cpu').textContent = wins.b;
+  state = 'over';
+  dice = [];
+  say((winner === 'w' ? Oyun.t('Kazandın!', 'You win!') : Oyun.t('Bilgisayar kazandı.', 'The computer wins.')) +
+      (mars ? Oyun.t(' Mars! (2 sayı)', ' Mars! (2 points)') : '') + Oyun.t(' Yeni oyun için Zar at.', ' Roll for a new game.'));
+  draw();
+}
+
+function say(text) {
+  statusText.textContent = text;
+}
+
+/* ---------- Drawing ---------- */
+
+const W = canvas.width;
+const H = canvas.height;
+const COL = 34;            // width of one point
+const LEFT = 10;           // left edge of the left half
+const BAR_X = LEFT + 6 * COL;
+const RIGHT = BAR_X + 30;  // left edge of the right half
+const TRAY_X = RIGHT + 6 * COL + 8;
+const R = 15;              // checker radius
+const POINT_H = 150;
+
+// Column 0..11 from the left. Bottom row: point 0 is on the far right. Top row: point 12 is on the far left.
+function columnX(column) {
+  return (column < 6 ? LEFT + column * COL : RIGHT + (column - 6) * COL) + COL / 2;
+}
+function pointX(i) {
+  return columnX(i < 12 ? 11 - i : i - 12);
+}
+const isTop = (i) => i >= 12;
+
+// Where the n-th checker of a stack is drawn (stacks of more than 5 squeeze together).
+function stackY(i, n, total) {
+  const gap = total > 5 ? (POINT_H - 2 * R) / (total - 1) : 2 * R;
+  return isTop(i) ? 10 + R + n * gap : H - 10 - R - n * gap;
+}
+
+function drawChecker(x, y, side, ring) {
+  pen.beginPath();
+  pen.arc(x, y, R - 1, 0, Math.PI * 2);
+  pen.fillStyle = side === 'w' ? '#f4eee0' : '#2b1a12';
+  pen.fill();
+  pen.lineWidth = 2;
+  pen.strokeStyle = ring || (side === 'w' ? '#998' : '#000');
+  pen.stroke();
+  pen.beginPath();
+  pen.arc(x, y, R - 6, 0, Math.PI * 2);
+  pen.strokeStyle = side === 'w' ? '#ccb' : '#4a3020';
+  pen.lineWidth = 1;
+  pen.stroke();
+}
+
+function drawDie(x, y, value, used) {
+  pen.fillStyle = used ? '#bbb' : '#fff';
+  pen.fillRect(x, y, 30, 30);
+  pen.strokeStyle = '#000';
+  pen.lineWidth = 1;
+  pen.strokeRect(x + 0.5, y + 0.5, 29, 29);
+  const spots = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
+                  5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
+  pen.fillStyle = '#000';
+  spots[value].forEach(([sx, sy]) => {
+    pen.beginPath();
+    pen.arc(x + 7 + sx * 8, y + 7 + sy * 8, 2.6, 0, Math.PI * 2);
+    pen.fill();
+  });
+}
+
+function draw() {
+  pen.fillStyle = '#6b3e1f';                         // the wooden box
+  pen.fillRect(0, 0, W, H);
+  pen.fillStyle = '#d9b77e';                         // the felt inside
+  pen.fillRect(LEFT, 10, 6 * COL, H - 20);
+  pen.fillRect(RIGHT, 10, 6 * COL, H - 20);
+  pen.fillStyle = '#4e2c14';                         // the bar and the tray
+  pen.fillRect(BAR_X, 0, 30, H);
+  pen.fillRect(TRAY_X, 10, W - TRAY_X - 6, H - 20);
+
+  const steps = state === 'move' ? allowedSteps(game, 'w', dice) : [];
+  const targets = steps.filter((s) => s.from === picked).map((s) => s.to);
+
+  for (let i = 0; i < 24; i++) {
+    const x = pointX(i);
+    pen.beginPath();                                 // the triangle
+    const base = isTop(i) ? 10 : H - 10;
+    const tip = isTop(i) ? 10 + POINT_H : H - 10 - POINT_H;
+    pen.moveTo(x - COL / 2 + 1, base);
+    pen.lineTo(x + COL / 2 - 1, base);
+    pen.lineTo(x, tip);
+    pen.closePath();
+    pen.fillStyle = i % 2 ? '#a3261b' : '#f2e6c9';
+    pen.fill();
+
+    const side = game.points[i] > 0 ? 'w' : 'b';
+    const total = Math.abs(game.points[i]);
+    for (let n = 0; n < total; n++) {
+      drawChecker(x, stackY(i, n, total), side, picked === i && n === total - 1 ? '#ff0' : null);
+    }
+    if (targets.includes(i)) {                       // a green dot where the picked checker can go
+      pen.beginPath();
+      pen.arc(x, stackY(i, Math.min(total, 4), 5), 7, 0, Math.PI * 2);
+      pen.fillStyle = '#1db31d';
+      pen.fill();
+    }
+  }
+
+  // Checkers on the bar: white in the bottom half, black in the top half.
+  for (let n = 0; n < game.bar.w; n++) drawChecker(BAR_X + 15, H / 2 + 30 + n * 12, 'w', picked === 'bar' ? '#ff0' : null);
+  for (let n = 0; n < game.bar.b; n++) drawChecker(BAR_X + 15, H / 2 - 30 - n * 12, 'b');
+
+  // Checkers taken off: thin slices in the tray.
+  for (let n = 0; n < game.off.w; n++) {
+    pen.fillStyle = '#f4eee0';
+    pen.fillRect(TRAY_X + 4, H - 16 - n * 9, W - TRAY_X - 14, 7);
+  }
+  for (let n = 0; n < game.off.b; n++) {
+    pen.fillStyle = '#2b1a12';
+    pen.fillRect(TRAY_X + 4, 14 + n * 9, W - TRAY_X - 14, 7);
+  }
+  if (targets.includes('off')) {
+    pen.strokeStyle = '#1db31d';
+    pen.lineWidth = 3;
+    pen.strokeRect(TRAY_X + 1, H / 2, W - TRAY_X - 8, H / 2 - 12);
+  }
+
+  // The dice, in the middle of the right half. A double shows four dice; used ones turn grey.
+  if (rolled.length && (state === 'move' || state === 'computer')) {
+    const shown = rolled[0] === rolled[1] ? [rolled[0], rolled[0], rolled[0], rolled[0]] : rolled;
+    const left = dice.slice();
+    const x = RIGHT + 3 * COL - shown.length * 18;
+    shown.forEach((value, k) => {
+      const spot = left.indexOf(value);
+      if (spot >= 0) left.splice(spot, 1);
+      drawDie(x + k * 36, H / 2 - 15, value, spot < 0);
+    });
+  }
+}
+
+/* ---------- Clicks ---------- */
+
+canvas.addEventListener('click', (event) => {
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left) * (W / box.width);
+  const y = (event.clientY - box.top) * (H / box.height);
+  if (x >= TRAY_X) return clickAt('off');
+  if (x >= BAR_X && x < RIGHT) return clickAt('bar');
+  const column = x < BAR_X ? Math.floor((x - LEFT) / COL) : 6 + Math.floor((x - RIGHT) / COL);
+  if (column < 0 || column > 11) return;
+  clickAt(y < H / 2 ? 12 + column : 11 - column);
+});
+
+rollButton.addEventListener('click', () => {
+  if (state === 'over') newGame();
+  if (state === 'roll') startMyTurn();
+});
+
+undoButton.addEventListener('click', () => {
+  if (state !== 'move' || !turnStart) return;
+  game = copy(turnStart.game);
+  dice = turnStart.dice.slice();
+  picked = null;
+  say(Oyun.t('Geri alındı. Bir pula tıkla.', 'Undone. Click a checker.'));
+  draw();
+});
+
+document.getElementById('newGame').addEventListener('click', () => {
+  if (state === 'computer') return;      // wait until the computer has finished its move
+  newGame();
+});
+
+newGame();
+</script>
+</body>
+</html>

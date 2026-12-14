@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Kelime Avı — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  .letters {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    width: min(400px, 100%);
+    margin: 0 auto;
+    border: 2px inset #ccc;
+    background: #fffdf5;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .letters button {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: bold 18px var(--mono);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .letters .start { background: #ffe680; }
+  .letters .found { background: #b8e0b0; }
+  .words {
+    list-style: none;
+    padding: 0;
+    margin: 10px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 14px;
+    font: bold 13px var(--mono);
+  }
+  .words .done { text-decoration: line-through; color: #888; }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Word Hunt — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Word Hunt">Kelime Avı</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Found">Bulunan</span> <b id="found">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0</b></span></p>
+    <div class="letters" id="letters"></div>
+    <ul class="words" id="words"></ul>
+    <p class="turn" id="note" role="status"></p>
+    <div class="game-btns"><button class="btn" id="again" type="button" data-en="New puzzle">Yeni bulmaca</button></div>
+    <p class="help" data-en="The words below are hidden in the letters: across, down or diagonally, and some backwards. Click the first letter of a word, then its last letter.">Aşağıdaki kelimeler harflerin arasına saklandı: yatay, dikey ya da çapraz, bazıları tersten. Bir kelimenin ilk harfine, sonra son harfine tıkla.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Word Hunt (Kelime Avı)
+   Every puzzle picks 8 words from the list below and hides them in a 10 × 10 grid.
+   The empty squares get random letters. Add your own words to the lists if you like
+   (at most 10 letters each).
+   ========================================================================== */
+
+const WORDS = Oyun.english
+  ? ['BOSPHORUS', 'FERRY', 'SEAGULL', 'TULIP', 'CARPET', 'COFFEE', 'BAZAAR', 'TEA', 'CAT', 'FISH', 'TOWER', 'ISLAND', 'DOME', 'BRIDGE', 'BREAD', 'HARBOUR', 'LANTERN', 'MOSAIC', 'SPICE', 'CHESS']
+  : ['GALATA', 'BOĞAZ', 'SİMİT', 'MARTI', 'VAPUR', 'KÖPRÜ', 'ÇAY', 'LALE', 'NAZAR', 'KİLİM', 'TAVLA', 'LOKUM', 'KAHVE', 'ÇARŞI', 'MİNARE', 'KUBBE', 'ADA', 'KEDİ', 'BALIK', 'SOKAK', 'İSKELE', 'FENER', 'ÇİNİ', 'SAPAN'];
+const ALPHABET = Oyun.english ? 'ABCDEFGHIJKLMNOPRSTUVWY' : 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+const SIZE = 10;
+// Directions a word may go: right, down, down-right, up-right, and (backwards) left, up
+const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0]];
+
+const lettersBox = document.getElementById('letters');
+const wordsBox = document.getElementById('words');
+let grid, hidden, first, foundCount, seconds, timer;
+
+function newPuzzle() {
+  grid = Array.from({ length: SIZE }, () => new Array(SIZE).fill(''));
+  hidden = [];
+  const pool = WORDS.slice().sort(() => Math.random() - 0.5);
+  for (const word of pool) {
+    if (hidden.length === 8) break;
+    // Try up to 200 random places; a word may cross another one where the letters match.
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const [dr, dc] = DIRECTIONS[Math.floor(Math.random() * DIRECTIONS.length)];
+      const r = Math.floor(Math.random() * SIZE);
+      const c = Math.floor(Math.random() * SIZE);
+      const letters = [...word];
+      const squares = letters.map((_, i) => [r + dr * i, c + dc * i]);
+      const fits = squares.every(([rr, cc], i) => rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE && (grid[rr][cc] === '' || grid[rr][cc] === letters[i]));
+      if (!fits) continue;
+      squares.forEach(([rr, cc], i) => { grid[rr][cc] = letters[i]; });
+      hidden.push({ word, squares, found: false });
+      break;
+    }
+  }
+  grid.forEach((row) => row.forEach((letter, c) => {
+    if (!letter) row[c] = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+  }));
+  first = null;
+  foundCount = 0;
+  seconds = 0;
+  clearInterval(timer);
+  timer = setInterval(() => { seconds++; document.getElementById('time').textContent = seconds; }, 1000);
+  document.getElementById('note').textContent = '';
+  draw();
+}
+
+function clickLetter(r, c) {
+  if (!first) {
+    first = [r, c];
+    draw();
+    return;
+  }
+  // Is there a hidden word from `first` to here (either way round)?
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  const match = hidden.find((h) => !h.found &&
+    ((same(h.squares[0], first) && same(h.squares[h.squares.length - 1], [r, c])) ||
+     (same(h.squares[0], [r, c]) && same(h.squares[h.squares.length - 1], first))));
+  if (match) {
+    match.found = true;
+    foundCount++;
+    if (foundCount === hidden.length) {
+      clearInterval(timer);
+      document.getElementById('note').textContent = Oyun.t(`Hepsini ${seconds} saniyede buldun!`, `You found them all in ${seconds} seconds!`);
+    }
+  }
+  first = null;
+  draw();
+}
+
+function draw() {
+  const foundSquares = new Set();
+  hidden.filter((h) => h.found).forEach((h) => h.squares.forEach(([r, c]) => foundSquares.add(r * SIZE + c)));
+  lettersBox.querySelectorAll('button').forEach((b, i) => {
+    const r = Math.floor(i / SIZE);
+    const c = i % SIZE;
+    b.textContent = grid[r][c];
+    b.className = (foundSquares.has(i) ? 'found' : '') + (first && first[0] === r && first[1] === c ? ' start' : '');
+  });
+  wordsBox.innerHTML = '';
+  hidden.forEach((h) => {
+    const li = document.createElement('li');
+    li.textContent = h.word;
+    if (h.found) li.className = 'done';
+    wordsBox.appendChild(li);
+  });
+  document.getElementById('found').textContent = foundCount + ' / ' + hidden.length;
+}
+
+for (let i = 0; i < SIZE * SIZE; i++) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.addEventListener('click', () => clickLetter(Math.floor(i / SIZE), i % SIZE));
+  lettersBox.appendChild(b);
+}
+document.getElementById('again').addEventListener('click', newPuzzle);
+newPuzzle();
+</script>
+</body>
+</html>

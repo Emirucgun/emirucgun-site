@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Uzay Nöbeti — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; touch-action: none; }
+</style>
+</head>
+<body data-title-en="Space Watch — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Space Watch">Uzay Nöbeti</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Shields">Kalkan</span> <b id="lives">3</b></span> <span><span data-en="Wave">Dalga</span> <b id="wave">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="360" height="480"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <p class="help" data-en="Guard the station from meteors and the little saucers. Arrow keys or WASD move your ship, Space fires. On a phone, keep your finger on the screen: the ship follows it and fires on its own. Big meteors break into smaller ones.">İstasyonu meteorlardan ve küçük uçan dairelerden koru. Ok tuşları ya da WASD gemiyi hareket ettirir, Boşluk ateş eder. Telefonda parmağını ekranda tut: gemi parmağını izler ve kendisi ateş eder. Büyük meteorlar küçük parçalara bölünür.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Space Watch (Uzay Nöbeti) — a space shooter
+   Lists of things that fly: shots (yours), meteors, saucers and their bolts.
+   Every frame each thing moves, and we check which ones touch each other.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const W = canvas.width;
+const H = canvas.height;
+const keys = {};
+
+let ship, shots, meteors, saucers, bolts, sparks, stars, score, lives, wave, waveLeft, spawnTimer, reload, state, lastTime, finger;
+
+stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, speed: 20 + Math.random() * 60 }));
+
+function newGame() {
+  ship = { x: W / 2, y: H - 50, safeUntil: 0 };
+  shots = [];
+  meteors = [];
+  saucers = [];
+  bolts = [];
+  sparks = [];
+  score = 0;
+  lives = 3;
+  wave = 1;
+  waveLeft = 10;
+  spawnTimer = 0;
+  reload = 0;
+  finger = null;
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  updateScore();
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function updateScore() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('wave').textContent = wave;
+}
+
+const touching = (a, b, distance) => Math.hypot(a.x - b.x, a.y - b.y) < distance;
+
+function addSparks(x, y, colour) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    sparks.push({ x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.4, colour });
+  }
+}
+
+function update(seconds) {
+  // Your ship: keys, or follow the finger
+  const speed = 260;
+  if (finger) {
+    ship.x += Math.max(-speed * seconds, Math.min(speed * seconds, finger.x - ship.x)) * 1.6;
+    ship.y += Math.max(-speed * seconds, Math.min(speed * seconds, finger.y - 60 - ship.y)) * 1.6;
+  } else {
+    const dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+    const dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    ship.x += dx * speed * seconds;
+    ship.y += dy * speed * seconds;
+  }
+  ship.x = Math.max(14, Math.min(W - 14, ship.x));
+  ship.y = Math.max(H / 2, Math.min(H - 20, ship.y));
+
+  reload -= seconds;
+  if ((keys[' '] || finger) && reload <= 0) {
+    shots.push({ x: ship.x, y: ship.y - 16 });
+    reload = 0.22;
+  }
+  shots.forEach((s) => { s.y -= 480 * seconds; });
+  shots = shots.filter((s) => s.y > -10);
+
+  // New enemies: meteors, and from wave 2 on, saucers too
+  spawnTimer -= seconds;
+  if (spawnTimer <= 0 && waveLeft > 0) {
+    waveLeft--;
+    spawnTimer = Math.max(0.35, 1.2 - wave * 0.08);
+    if (wave >= 2 && Math.random() < 0.3) {
+      saucers.push({ x: Math.random() * (W - 60) + 30, y: -20, phase: Math.random() * 6, fireTimer: 1 + Math.random(), hp: 3 });
+    } else {
+      meteors.push({ x: Math.random() * W, y: -30, vx: (Math.random() - 0.5) * 60, vy: 50 + wave * 8 + Math.random() * 50, size: 3, spin: Math.random() * 6 });
+    }
+  }
+  if (waveLeft === 0 && !meteors.length && !saucers.length) {     // wave cleared
+    wave++;
+    waveLeft = 10 + wave * 3;
+    score += 50;
+    updateScore();
+  }
+
+  meteors.forEach((m) => { m.x += m.vx * seconds; m.y += m.vy * seconds; m.spin += seconds; });
+  saucers.forEach((s) => {
+    s.phase += seconds * 2;
+    s.y += 40 * seconds;
+    s.x += Math.cos(s.phase) * 90 * seconds;          // a zig-zag path
+    s.fireTimer -= seconds;
+    if (s.fireTimer <= 0) {
+      s.fireTimer = 1.6;
+      bolts.push({ x: s.x, y: s.y + 10 });
+    }
+  });
+  bolts.forEach((b) => { b.y += 220 * seconds; });
+  sparks.forEach((p) => { p.x += p.vx * seconds; p.y += p.vy * seconds; p.life -= seconds; });
+  sparks = sparks.filter((p) => p.life > 0);
+
+  // Your shots hit meteors (which split) and saucers
+  shots.forEach((s) => {
+    meteors.forEach((m) => {
+      if (s.hit || m.gone || !touching(s, m, m.size * 7)) return;
+      s.hit = m.gone = true;
+      score += 10 * (4 - m.size);
+      addSparks(m.x, m.y, '#c9a26b');
+      if (m.size > 1) {
+        for (const side of [-1, 1]) meteors.push({ x: m.x, y: m.y, vx: side * 70 + m.vx, vy: m.vy * 0.8, size: m.size - 1, spin: 0 });
+      }
+    });
+    saucers.forEach((u) => {
+      if (s.hit || u.gone || !touching(s, u, 16)) return;
+      s.hit = true;
+      if (--u.hp <= 0) {
+        u.gone = true;
+        score += 50;
+        addSparks(u.x, u.y, '#7fe0ff');
+      }
+    });
+  });
+  shots = shots.filter((s) => !s.hit);
+
+  // Things that touch your ship cost a shield (then you blink and are safe for a moment)
+  const now = performance.now();
+  if (now > ship.safeUntil) {
+    const hit = meteors.find((m) => !m.gone && touching(m, ship, m.size * 7 + 8)) ||
+                saucers.find((u) => !u.gone && touching(u, ship, 22)) ||
+                bolts.find((b) => !b.gone && touching(b, ship, 10));
+    if (hit) {
+      hit.gone = true;
+      lives--;
+      ship.safeUntil = now + 1500;
+      addSparks(ship.x, ship.y, '#ff6b4a');
+      if (lives <= 0) return gameOver();
+    }
+  }
+
+  meteors = meteors.filter((m) => !m.gone && m.y < H + 40);
+  saucers = saucers.filter((u) => !u.gone && u.y < H + 30);
+  bolts = bolts.filter((b) => !b.gone && b.y < H + 10);
+  stars.forEach((s) => { s.y = (s.y + s.speed * seconds) % H; });
+  updateScore();
+}
+
+function gameOver() {
+  state = 'over';
+  updateScore();
+  document.getElementById('best').textContent = Oyun.best('uzay', score);
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('İSTASYON DÜŞTÜ', 'THE STATION FELL'), Oyun.t('Puan: ', 'Score: ') + score);
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+  update(seconds);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing ---------- */
+
+function draw() {
+  pen.fillStyle = '#05060f';
+  pen.fillRect(0, 0, W, H);
+  pen.fillStyle = '#fff';
+  stars.forEach((s) => pen.fillRect(s.x, s.y, s.speed > 60 ? 2 : 1, s.speed > 60 ? 2 : 1));
+
+  meteors.forEach((m) => {
+    const r = m.size * 7;
+    pen.fillStyle = '#8a6d4f';
+    pen.beginPath();
+    for (let k = 0; k < 8; k++) {                      // a bumpy, rocky outline
+      const a = m.spin + k * Math.PI / 4;
+      const rr = r * (k % 2 ? 0.8 : 1);
+      pen.lineTo(m.x + Math.cos(a) * rr, m.y + Math.sin(a) * rr);
+    }
+    pen.fill();
+    pen.fillStyle = '#5e4a35';
+    pen.beginPath();
+    pen.arc(m.x - r * 0.3, m.y - r * 0.2, r * 0.25, 0, Math.PI * 2);
+    pen.fill();
+  });
+
+  saucers.forEach((u) => {
+    pen.fillStyle = '#7fe0ff';
+    pen.beginPath();
+    pen.ellipse(u.x, u.y - 4, 7, 6, 0, Math.PI, 0);
+    pen.fill();
+    pen.fillStyle = '#b0b8c8';
+    pen.beginPath();
+    pen.ellipse(u.x, u.y, 16, 5, 0, 0, Math.PI * 2);
+    pen.fill();
+  });
+
+  pen.fillStyle = '#ff4fa3';
+  bolts.forEach((b) => pen.fillRect(b.x - 2, b.y - 5, 4, 10));
+  pen.fillStyle = '#ffe14f';
+  shots.forEach((s) => pen.fillRect(s.x - 1.5, s.y - 6, 3, 12));
+  sparks.forEach((p) => {
+    pen.fillStyle = p.colour;
+    pen.fillRect(p.x, p.y, 2, 2);
+  });
+
+  if (performance.now() > ship.safeUntil || Math.floor(performance.now() / 100) % 2) {
+    // Your ship: a white arrow with red wings and a blue window
+    pen.fillStyle = '#e8e8e8';
+    pen.beginPath();
+    pen.moveTo(ship.x, ship.y - 16);
+    pen.lineTo(ship.x + 6, ship.y + 6);
+    pen.lineTo(ship.x - 6, ship.y + 6);
+    pen.fill();
+    pen.fillStyle = '#d01818';
+    pen.beginPath();
+    pen.moveTo(ship.x - 5, ship.y);
+    pen.lineTo(ship.x - 14, ship.y + 10);
+    pen.lineTo(ship.x - 4, ship.y + 8);
+    pen.moveTo(ship.x + 5, ship.y);
+    pen.lineTo(ship.x + 14, ship.y + 10);
+    pen.lineTo(ship.x + 4, ship.y + 8);
+    pen.fill();
+    pen.fillStyle = '#40c4ff';
+    pen.fillRect(ship.x - 2, ship.y - 6, 4, 5);
+    pen.fillStyle = '#ff9f1a';                          // engine flame
+    pen.fillRect(ship.x - 2, ship.y + 7, 4, 4 + Math.random() * 4);
+  }
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, H / 2 - 44, W, 88);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillText(big, W / 2, H / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, W / 2, H / 2 + 22);
+}
+
+/* ---------- Keys and finger ---------- */
+
+document.addEventListener('keydown', (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) {
+    if (key === ' ' && event.target.tagName === 'BUTTON') return;
+    event.preventDefault();
+  }
+  keys[key] = true;
+  if ((key === ' ' || key.startsWith('Arrow')) && (state === 'ready' || state === 'over')) newGame();
+});
+document.addEventListener('keyup', (event) => {
+  keys[event.key.length === 1 ? event.key.toLowerCase() : event.key] = false;
+});
+window.addEventListener('blur', () => Object.keys(keys).forEach((k) => { keys[k] = false; }));
+
+function fingerAt(event) {
+  const box = canvas.getBoundingClientRect();
+  return { x: (event.clientX - box.left) * (W / box.width), y: (event.clientY - box.top) * (H / box.height) };
+}
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse') return;          // with a mouse, use the keys
+  canvas.setPointerCapture(event.pointerId);
+  if (state === 'ready' || state === 'over') newGame();
+  finger = fingerAt(event);
+});
+canvas.addEventListener('pointermove', (event) => { if (finger) finger = fingerAt(event); });
+['pointerup', 'pointercancel'].forEach((name) => canvas.addEventListener(name, () => { finger = null; }));
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+startButton.addEventListener('click', () => {
+  startOrPause();
+  startButton.blur();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+ship = { x: W / 2, y: H - 50, safeUntil: 0 };
+meteors = []; saucers = []; bolts = []; shots = []; sparks = [];
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.getElementById('best').textContent = Oyun.best('uzay', 0);
+draw();
+message(Oyun.t('UZAY NÖBETİ', 'SPACE WATCH'), Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
+</script>
+</body>
+</html>

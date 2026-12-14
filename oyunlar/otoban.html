@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Otoban — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+</head>
+<body data-title-en="Highway — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Highway (car race)">Otoban (araba yarışı)</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Km">Km</span> <b id="score">0</b></span> <span><span data-en="Speed">Hız</span> <b id="speed">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="300" height="480"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="pad two" aria-label="Yön tuşları">
+      <button type="button" data-dir="left" aria-label="Sol">◀</button>
+      <button type="button" data-dir="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="Left and right arrows (or A and D, or swipe, or the buttons) to change lanes. Don't hit the other cars. It gets faster and faster.">Şerit değiştirmek için sol ve sağ ok (ya da A ve D, kaydırma ya da tuşlar). Diğer arabalara çarpma. Gittikçe hızlanır.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Highway (Otoban) — a top-down car race
+   The road has 3 lanes. Your car stays at the bottom and slides between lanes;
+   the road and the other cars move down the screen, so it looks like you drive up.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+
+const LANES = 3;
+const ROAD_LEFT = 30;                          // grass on both sides of the road
+const LANE_WIDTH = (canvas.width - ROAD_LEFT * 2) / LANES;
+const CAR_W = 40;
+const CAR_H = 70;
+const carColours = ['#1e5bd8', '#e0a000', '#2a9d4b', '#8a2be2', '#e8e8e8', '#d35400'];
+
+let player, traffic, speed, distance, stripeOffset, spawnGap, state, lastTime;
+
+// The x position (left edge) of a car in a lane (0, 1 or 2)
+function laneX(lane) {
+  return ROAD_LEFT + lane * LANE_WIDTH + (LANE_WIDTH - CAR_W) / 2;
+}
+
+function newGame() {
+  player = { lane: 1, x: laneX(1), y: canvas.height - CAR_H - 20 };
+  traffic = [];
+  speed = 220;          // pixels per second the road moves
+  distance = 0;
+  stripeOffset = 0;
+  spawnGap = 0;
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.05, (now - lastTime) / 1000);   // time since the last frame
+  lastTime = now;
+  update(seconds);
+  if (state !== 'playing') return;      // crashed: gameOver() already drew the last picture
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function update(seconds) {
+  speed += 6 * seconds;                              // a little faster every second
+  distance += speed * seconds;
+  stripeOffset = (stripeOffset + speed * seconds) % 40;
+
+  // Slide your car smoothly towards its lane.
+  const target = laneX(player.lane);
+  player.x += (target - player.x) * Math.min(1, seconds * 14);
+
+  // Other cars drive slower than you, so they come down the screen.
+  traffic.forEach((car) => { car.y += (speed - car.ownSpeed) * seconds; });
+  traffic = traffic.filter((car) => car.y < canvas.height + CAR_H);
+
+  // A new car every now and then, in a random lane. Never block all 3 lanes at once.
+  spawnGap -= speed * seconds;
+  if (spawnGap <= 0) {
+    const lane = Math.floor(Math.random() * LANES);
+    const nearTop = traffic.filter((car) => car.y < CAR_H * 1.5);
+    if (nearTop.length < LANES - 1 && !nearTop.some((car) => car.lane === lane)) {
+      traffic.push({
+        lane, x: laneX(lane), y: -CAR_H,
+        ownSpeed: 60 + Math.random() * 60,
+        colour: carColours[Math.floor(Math.random() * carColours.length)]
+      });
+    }
+    spawnGap = 110 + Math.random() * 120;
+  }
+
+  // Crash? (two rectangles overlap; a few pixels of mercy on each side)
+  const crash = traffic.some((car) =>
+    car.x + 4 < player.x + CAR_W - 4 && car.x + CAR_W - 4 > player.x + 4 &&
+    car.y + 6 < player.y + CAR_H - 6 && car.y + CAR_H - 6 > player.y + 6);
+  if (crash) gameOver();
+
+  document.getElementById('score').textContent = (distance / 1000).toFixed(1);
+  document.getElementById('speed').textContent = Math.round(speed / 2);
+}
+
+function drawCar(x, y, colour, isPlayer) {
+  pen.fillStyle = '#111';                                  // wheels
+  pen.fillRect(x - 3, y + 10, 6, 16);
+  pen.fillRect(x + CAR_W - 3, y + 10, 6, 16);
+  pen.fillRect(x - 3, y + CAR_H - 26, 6, 16);
+  pen.fillRect(x + CAR_W - 3, y + CAR_H - 26, 6, 16);
+  pen.fillStyle = colour;                                  // body
+  pen.fillRect(x, y, CAR_W, CAR_H);
+  pen.fillStyle = '#9cd';                                  // windows
+  pen.fillRect(x + 6, y + (isPlayer ? 14 : 44), CAR_W - 12, 12);
+  pen.fillStyle = 'rgba(0,0,0,.25)';                       // roof
+  pen.fillRect(x + 6, y + 27, CAR_W - 12, 16);
+  pen.fillStyle = isPlayer ? '#ffd' : '#f33';              // headlights / tail lights
+  const lightsY = isPlayer ? y : y + CAR_H - 4;
+  pen.fillRect(x + 3, lightsY, 8, 4);
+  pen.fillRect(x + CAR_W - 11, lightsY, 8, 4);
+}
+
+function draw() {
+  pen.fillStyle = '#3a7d2c';                               // grass
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = '#555';                                  // road
+  pen.fillRect(ROAD_LEFT, 0, canvas.width - ROAD_LEFT * 2, canvas.height);
+  pen.fillStyle = '#fff';                                  // edge lines
+  pen.fillRect(ROAD_LEFT, 0, 3, canvas.height);
+  pen.fillRect(canvas.width - ROAD_LEFT - 3, 0, 3, canvas.height);
+  pen.fillStyle = '#ddd';                                  // dashed lane lines, moving down
+  for (let lane = 1; lane < LANES; lane++) {
+    for (let y = -40 + stripeOffset; y < canvas.height; y += 40) {
+      pen.fillRect(ROAD_LEFT + lane * LANE_WIDTH - 2, y, 4, 22);
+    }
+  }
+  traffic.forEach((car) => drawCar(car.x, car.y, car.colour, false));
+  drawCar(player.x, player.y, '#d01818', true);
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.65)';
+  pen.fillRect(0, canvas.height / 2 - 50, canvas.width, 100);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 26px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, canvas.width / 2, canvas.height / 2 + 24);
+}
+
+function gameOver() {
+  state = 'over';
+  const km = Math.round(distance / 100);                   // best is saved in tenths of a km
+  document.getElementById('best').textContent = (Oyun.best('otoban', km) / 10).toFixed(1);
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('KAZA!', 'CRASH!'), (distance / 1000).toFixed(1) + ' km');
+}
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşu ya da Boşluk', 'Resume or Space'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+
+Oyun.controls((direction) => {
+  if (state !== 'playing') {
+    if (state !== 'paused') newGame();
+    return;
+  }
+  if (direction === 'left') player.lane = Math.max(0, player.lane - 1);
+  if (direction === 'right') player.lane = Math.min(LANES - 1, player.lane + 1);
+}, canvas);
+
+startButton.addEventListener('click', startOrPause);
+document.addEventListener('keydown', (event) => {
+  if (event.target.tagName === 'BUTTON') return;
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    startOrPause();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+player = { lane: 1, x: laneX(1), y: canvas.height - CAR_H - 20 };
+traffic = [];
+stripeOffset = 0;
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.getElementById('best').textContent = (Oyun.best('otoban', 0) / 10).toFixed(1);
+draw();
+message('OTOBAN', Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
+</script>
+</body>
+</html>

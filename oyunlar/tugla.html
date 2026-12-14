@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Tuğla Kırma — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; cursor: none; }
+</style>
+</head>
+<body data-title-en="Brick Breaker — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Brick Breaker">Tuğla Kırma</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Lives">Can</span> <b id="lives">3</b></span> <span><span data-en="Wall">Duvar</span> <b id="level">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="400" height="480"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="pad two" aria-label="Yön tuşları">
+      <button type="button" data-hold="left" aria-label="Sol">◀</button>
+      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="Move the paddle with the mouse, your finger on the game, or the left and right arrows. Keep the ball in the air and break every tile of the wall. Where the ball hits the paddle decides where it goes.">Raketi fareyle, parmağını oyunun üstünde kaydırarak ya da sol ve sağ okla oynat. Topu düşürme, duvardaki bütün çinileri kır. Topun rakete değdiği yer, nereye gideceğini belirler.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Brick Breaker (Tuğla Kırma)
+   The wall is made of tiles in the colours of İznik tiles (çini). Some tiles
+   (the darker ones) need two hits. Each new wall is a little faster.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const W = canvas.width;
+const H = canvas.height;
+const COLS = 8;
+const BRICK_W = W / COLS;
+const BRICK_H = 18;
+const ROW_COLOURS = ['#1d4e89', '#1f8f8a', '#40c4c0', '#b3261e', '#e0a11b', '#2f8f2f'];
+const held = { left: false, right: false };
+
+let paddle, ball, bricks, score, lives, level, state, lastTime;
+
+function buildWall() {
+  bricks = [];
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < COLS; col++) {
+      // A diamond pattern of strong (two-hit) tiles that changes with each wall
+      const strong = (Math.abs(col - 3.5) + row + level) % 4 < 1;
+      bricks.push({ x: col * BRICK_W, y: 50 + row * BRICK_H, hits: strong ? 2 : 1, colour: ROW_COLOURS[row] });
+    }
+  }
+}
+
+function newBall() {
+  ball = { x: paddle.x, y: paddle.y - 10, vx: 0, vy: 0, r: 6, stuck: true };   // waits on the paddle
+}
+
+function newGame() {
+  score = 0;
+  lives = 3;
+  level = 1;
+  paddle = { x: W / 2, y: H - 30, w: 70 };
+  buildWall();
+  newBall();
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  updateScore();
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function updateScore() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('level').textContent = level;
+}
+
+function launch() {
+  if (!ball.stuck) return;
+  const speed = 300 + level * 30;
+  ball.stuck = false;
+  ball.vx = speed * 0.4;
+  ball.vy = -speed * 0.9;
+}
+
+function update(seconds) {
+  if (held.left) paddle.x -= 420 * seconds;
+  if (held.right) paddle.x += 420 * seconds;
+  paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+
+  if (ball.stuck) {
+    ball.x = paddle.x;
+    return;
+  }
+  ball.x += ball.vx * seconds;
+  ball.y += ball.vy * seconds;
+
+  // Side walls and the top
+  if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+  if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+  if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+
+  // The paddle: the further from its middle, the more sideways the ball goes.
+  if (ball.vy > 0 && ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + 12 &&
+      Math.abs(ball.x - paddle.x) < paddle.w / 2 + ball.r) {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const where = (ball.x - paddle.x) / (paddle.w / 2);       // -1 left end ... +1 right end
+    const angle = where * 1.05;                               // up to about 60 degrees
+    ball.vx = speed * Math.sin(angle);
+    ball.vy = -speed * Math.cos(angle);
+    ball.y = paddle.y - ball.r;
+  }
+
+  // Bricks: find the one the ball touches and bounce off the side it hit.
+  for (const brick of bricks) {
+    if (!brick.hits) continue;
+    const nearX = Math.max(brick.x, Math.min(ball.x, brick.x + BRICK_W));
+    const nearY = Math.max(brick.y, Math.min(ball.y, brick.y + BRICK_H));
+    if (Math.hypot(ball.x - nearX, ball.y - nearY) > ball.r) continue;
+    const overlapX = Math.min(ball.x + ball.r - brick.x, brick.x + BRICK_W - (ball.x - ball.r));
+    const overlapY = Math.min(ball.y + ball.r - brick.y, brick.y + BRICK_H - (ball.y - ball.r));
+    if (overlapX < overlapY) ball.vx = -ball.vx;
+    else ball.vy = -ball.vy;
+    brick.hits--;
+    score += brick.hits ? 5 : 10;
+    updateScore();
+    break;                                                    // one brick per frame
+  }
+
+  if (bricks.every((b) => !b.hits)) {                         // the wall is gone: a new, faster one
+    level++;
+    score += 100;
+    buildWall();
+    newBall();
+    updateScore();
+  }
+
+  if (ball.y > H + 20) {                                      // the ball fell
+    lives--;
+    updateScore();
+    if (lives <= 0) return gameOver();
+    newBall();
+  }
+}
+
+function gameOver() {
+  state = 'over';
+  document.getElementById('best').textContent = Oyun.best('tugla', score);
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('OYUN BİTTİ', 'GAME OVER'), Oyun.t('Puan: ', 'Score: ') + score);
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.03, (now - lastTime) / 1000);
+  lastTime = now;
+  // Small steps, so a fast ball can't jump through a brick.
+  for (let i = 0; i < 3 && state === 'playing'; i++) update(seconds / 3);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing ---------- */
+
+function draw() {
+  pen.fillStyle = '#0f1d33';
+  pen.fillRect(0, 0, W, H);
+
+  bricks.forEach((b) => {
+    if (!b.hits) return;
+    pen.fillStyle = b.colour;
+    pen.fillRect(b.x + 1, b.y + 1, BRICK_W - 2, BRICK_H - 2);
+    // a small tulip-like flower in the middle of each tile; strong tiles have a white frame
+    pen.fillStyle = 'rgba(255,255,255,.75)';
+    pen.beginPath();
+    pen.arc(b.x + BRICK_W / 2, b.y + BRICK_H / 2, 3, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillRect(b.x + BRICK_W / 2 - 9, b.y + BRICK_H / 2 - 1, 18, 2);
+    if (b.hits > 1) {
+      pen.strokeStyle = '#fff';
+      pen.lineWidth = 2;
+      pen.strokeRect(b.x + 3, b.y + 3, BRICK_W - 6, BRICK_H - 6);
+    }
+  });
+
+  pen.fillStyle = '#e8c547';                                  // paddle
+  pen.fillRect(paddle.x - paddle.w / 2, paddle.y, paddle.w, 10);
+  pen.fillStyle = '#fff';                                     // ball
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  pen.fill();
+
+  if (state === 'playing' && ball.stuck) {
+    pen.fillStyle = '#fff';
+    pen.font = '13px Verdana, sans-serif';
+    pen.textAlign = 'center';
+    pen.fillText(Oyun.t('Atmak için tıkla ya da Boşluk', 'Click or press Space to launch'), W / 2, H / 2 + 40);
+  }
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, H / 2 - 44, W, 88);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, W / 2, H / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, W / 2, H / 2 + 22);
+}
+
+/* ---------- Mouse, finger, keys ---------- */
+
+// The paddle follows the mouse or the finger (x is turned into canvas pixels).
+function followPointer(event) {
+  if (state !== 'playing') return;
+  const box = canvas.getBoundingClientRect();
+  paddle.x = (event.clientX - box.left) * (W / box.width);
+}
+canvas.addEventListener('pointermove', followPointer);
+canvas.addEventListener('pointerdown', (event) => {
+  if (state === 'ready' || state === 'over') return newGame();
+  followPointer(event);
+  launch();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'a') { event.preventDefault(); held.left = true; }
+  if (event.key === 'ArrowRight' || event.key === 'd') { event.preventDefault(); held.right = true; }
+  if (event.key === ' ' && event.target.tagName !== 'BUTTON') {
+    event.preventDefault();
+    if (state === 'playing') launch();
+    else if (state !== 'paused') newGame();
+  }
+});
+document.addEventListener('keyup', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'a') held.left = false;
+  if (event.key === 'ArrowRight' || event.key === 'd') held.right = false;
+});
+
+document.querySelectorAll('[data-hold]').forEach((button) => {
+  const press = (down) => (event) => {
+    event.preventDefault();
+    held[button.dataset.hold] = down;
+    if (down && state === 'playing') launch();
+  };
+  button.addEventListener('pointerdown', press(true));
+  button.addEventListener('pointerup', press(false));
+  button.addEventListener('pointercancel', press(false));
+  button.addEventListener('pointerleave', press(false));
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+});
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+startButton.addEventListener('click', () => {
+  startOrPause();
+  startButton.blur();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+level = 1;
+paddle = { x: W / 2, y: H - 30, w: 70 };
+buildWall();
+newBall();
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.getElementById('best').textContent = Oyun.best('tugla', 0);
+draw();
+message(Oyun.t('TUĞLA KIRMA', 'BRICK BREAKER'), Oyun.t('Başla tuşu ya da tıkla', 'Press Start or click'));
+</script>
+</body>
+</html>

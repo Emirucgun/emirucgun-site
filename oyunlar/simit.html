@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Simit ve Martılar — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+</head>
+<body data-title-en="Simit and the Seagulls — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Simit and the Seagulls">Simit ve Martılar</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Lives">Can</span> <b id="lives">3</b></span> <span><span data-en="Level">Seviye</span> <b id="level">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="380" height="420"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="pad" aria-label="Yön tuşları">
+      <button type="button" data-dir="up" aria-label="Yukarı">▲</button>
+      <button type="button" data-dir="left" aria-label="Sol">◀</button>
+      <button type="button" data-dir="down" aria-label="Aşağı">▼</button>
+      <button type="button" data-dir="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="You are a simit on the Bosphorus. Pick up every sesame seed in the maze, but the seagulls want to eat you. Drink a glass of tea (çay) and for a few seconds the seagulls are scared: catch them for extra points. Arrow keys, WASD, swipe or the buttons.">Sen Boğaz'da bir simitsin. Labirentteki bütün susamları topla, ama martılar seni yemek istiyor. Bir bardak çay içersen martılar birkaç saniye korkar: o zaman onları yakala, ekstra puan. Ok tuşları, WASD, kaydırma ya da tuşlar.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Simit and the Seagulls (Simit ve Martılar) — a maze chase game
+   The maze below is the whole level: # is a wall, . a sesame seed, o a glass of tea,
+   G the seagulls' nest and - its door. You can draw your own maze: keep every row
+   the same length (19 characters) and leave no dead ends.
+
+   Everybody moves from square to square. "t" goes from 0 to 1 while a character
+   walks from its square to the next one; at each square it picks its next direction.
+   ========================================================================== */
+
+const MAZE = [
+  '###################',
+  '#o...............o#',
+  '#.##.##.#.#.##.##.#',
+  '#.................#',
+  '#.##.#.#####.#.##.#',
+  '#....#...#...#....#',
+  '####.###.#.###.####',
+  '#.................#',
+  '#.##.#.##-##.#.##.#',
+  '#....#.#GGG#.#....#',
+  '#.##.#.#####.#.##.#',
+  '#.................#',
+  '####.#.#####.#.####',
+  '#....#...#...#....#',
+  '#.##.###.#.###.##.#',
+  '#o.#...........#.o#',
+  '##.#.#.#####.#.#.##',
+  '#....#...#...#....#',
+  '#.######.#.######.#',
+  '#.................#',
+  '###################'
+];
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const CELL = 20;
+const PLAYER_START = { col: 9, row: 15 };
+const NEST_DOOR = { col: 9, row: 7 };          // where a seagull appears when it leaves the nest
+const moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+let food;                 // food[row][col] is '.', 'o' or '' (eaten)
+let foodLeft, score, lives, level, state, wanted, player, gulls, scaredUntil, gullsEaten;
+let clock = 0;            // seconds since the level started
+let waitUntil = 0;        // a short "Ready!" break after starting or losing a life
+let lastTime;
+
+function isOpen(col, row) {
+  return MAZE[row] !== undefined && '.o'.includes(MAZE[row][col]);
+}
+
+function makeCharacter(col, row, speed) {
+  return { col, row, toCol: col, toRow: row, dir: null, t: 0, moving: false, speed };
+}
+
+function resetFood() {
+  food = MAZE.map((line) => line.split('').map((c) => (c === '.' || c === 'o' ? c : '')));
+  foodLeft = food.flat().filter(Boolean).length;
+}
+
+// Put everybody back at the start (after a lost life, or a new level).
+function resetPositions() {
+  player = makeCharacter(PLAYER_START.col, PLAYER_START.row, 7.5);
+  wanted = 'left';
+  const gullSpeed = 6 + level * 0.4;
+  gulls = [0, 1, 2].map((i) => ({
+    ...makeCharacter(8 + i, 9, gullSpeed),
+    inNest: true,
+    leaveAt: clock + 1.5 + i * 3,       // they leave the nest one after the other
+    colour: ['#fff', '#eee', '#ddd'][i],
+    style: i                            // 0 chases you, 1 aims ahead of you, 2 wanders more
+  }));
+  scaredUntil = 0;
+  waitUntil = clock + 1.5;
+}
+
+function newGame() {
+  score = 0;
+  lives = 3;
+  level = 1;
+  clock = 0;
+  resetFood();
+  resetPositions();
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  updateScore();
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function updateScore() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('lives').textContent = lives;
+  document.getElementById('level').textContent = level;
+}
+
+/* ---------- Moving from square to square ---------- */
+
+function startStep(who, dir) {
+  who.dir = dir;
+  who.toCol = who.col + moves[dir][0];
+  who.toRow = who.row + moves[dir][1];
+  who.moving = true;
+}
+
+// Move a character forward; chooseDirection(who) is asked at every square.
+function walk(who, seconds, speed, chooseDirection) {
+  if (!who.moving) {
+    const dir = chooseDirection(who);
+    if (!dir) return;
+    startStep(who, dir);
+  }
+  who.t += speed * seconds;
+  if (who.t >= 1) {
+    const extra = who.t - 1;
+    who.col = who.toCol;
+    who.row = who.toRow;
+    who.t = 0;
+    who.moving = false;
+    if (who === player) eat();
+    const dir = chooseDirection(who);
+    if (dir) {
+      startStep(who, dir);
+      who.t = extra;
+    }
+  }
+}
+
+// Where the character is drawn: between its square and the next one.
+function position(who) {
+  return {
+    x: (who.col + (who.toCol - who.col) * who.t) * CELL + CELL / 2,
+    y: (who.row + (who.toRow - who.row) * who.t) * CELL + CELL / 2
+  };
+}
+
+function playerDirection(who) {
+  const [wx, wy] = moves[wanted];
+  if (isOpen(who.col + wx, who.row + wy)) return wanted;
+  if (who.dir && isOpen(who.col + moves[who.dir][0], who.row + moves[who.dir][1])) return who.dir;
+  return null;
+}
+
+function gullDirection(gull) {
+  // The ways it can go, without turning back (unless it has to).
+  let choices = Object.keys(moves).filter((d) => d !== opposite[gull.dir] && isOpen(gull.col + moves[d][0], gull.row + moves[d][1]));
+  if (!choices.length) choices = [opposite[gull.dir]];
+
+  const scared = clock < scaredUntil;
+  if (scared || (gull.style === 2 && Math.random() < 0.4)) {
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+  // Aim at the player (style 0) or at 4 squares in front of the player (style 1).
+  let target = { col: player.col, row: player.row };
+  if (gull.style === 1 && player.dir) {
+    target = { col: player.col + moves[player.dir][0] * 4, row: player.row + moves[player.dir][1] * 4 };
+  }
+  // Pick the way that ends closest to the target.
+  let best = choices[0];
+  let bestDistance = Infinity;
+  choices.forEach((d) => {
+    const dx = gull.col + moves[d][0] - target.col;
+    const dy = gull.row + moves[d][1] - target.row;
+    if (dx * dx + dy * dy < bestDistance) {
+      bestDistance = dx * dx + dy * dy;
+      best = d;
+    }
+  });
+  return best;
+}
+
+/* ---------- Eating, being eaten ---------- */
+
+function eat() {
+  const here = food[player.row][player.col];
+  if (!here) return;
+  food[player.row][player.col] = '';
+  foodLeft--;
+  if (here === '.') score += 10;
+  if (here === 'o') {
+    score += 50;
+    scaredUntil = clock + Math.max(3, 7 - level);
+    gullsEaten = 0;
+    gulls.forEach((gull) => {                    // scared seagulls turn around
+      if (!gull.inNest && gull.moving) {
+        [gull.col, gull.toCol] = [gull.toCol, gull.col];
+        [gull.row, gull.toRow] = [gull.toRow, gull.row];
+        gull.dir = opposite[gull.dir];
+        gull.t = 1 - gull.t;
+      }
+    });
+  }
+  updateScore();
+  if (foodLeft === 0) {                          // level cleared!
+    level++;
+    resetFood();
+    resetPositions();
+    updateScore();
+  }
+}
+
+function checkCatch() {
+  const p = position(player);
+  for (const gull of gulls) {
+    if (gull.inNest) continue;
+    const g = position(gull);
+    if (Math.hypot(p.x - g.x, p.y - g.y) > CELL * 0.6) continue;
+    if (clock < scaredUntil) {
+      // You caught a scared seagull: it flies back to its nest.
+      gullsEaten++;
+      score += 100 * Math.pow(2, gullsEaten);    // 200, 400, 800
+      Object.assign(gull, makeCharacter(8 + gull.style, 9, gull.speed), { inNest: true, leaveAt: clock + 3 });
+      updateScore();
+    } else {
+      loseLife();
+      return;                                    // everybody was put back at the start
+    }
+  }
+}
+
+function loseLife() {
+  lives--;
+  updateScore();
+  if (lives <= 0) {
+    state = 'over';
+    document.getElementById('best').textContent = Oyun.best('simit', score);
+    startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+    draw();
+    message(Oyun.t('MARTILAR KAPTI!', 'THE GULLS GOT YOU!'), Oyun.t('Puan: ', 'Score: ') + score);
+    return;
+  }
+  resetPositions();
+}
+
+/* ---------- The game loop ---------- */
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  clock += seconds;
+
+  if (clock >= waitUntil) {
+    walk(player, seconds, player.speed, playerDirection);
+    const scared = clock < scaredUntil;
+    gulls.forEach((gull) => {
+      if (gull.inNest) {
+        if (clock >= gull.leaveAt) {
+          Object.assign(gull, makeCharacter(NEST_DOOR.col, NEST_DOOR.row, gull.speed), { inNest: false, dir: 'up' });
+        }
+        return;
+      }
+      walk(gull, seconds, scared ? gull.speed * 0.55 : gull.speed, gullDirection);
+    });
+    checkCatch();
+  }
+
+  if (state !== 'playing') return;
+  draw();
+  if (clock < waitUntil) message(Oyun.t('HAZIR!', 'READY!'), Oyun.t('Seviye ', 'Level ') + level);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing ---------- */
+
+function draw() {
+  pen.fillStyle = '#04122b';                       // night over the Bosphorus
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+
+  MAZE.forEach((line, row) => {
+    line.split('').forEach((c, col) => {
+      const x = col * CELL;
+      const y = row * CELL;
+      if (c === '#') {                             // walls: blue tiles with a turquoise edge (like çini)
+        pen.fillStyle = '#1d4e89';
+        pen.fillRect(x, y, CELL, CELL);
+        pen.strokeStyle = '#40c4c0';
+        pen.strokeRect(x + 2.5, y + 2.5, CELL - 5, CELL - 5);
+      } else if (c === '-') {
+        pen.fillStyle = '#c9a227';
+        pen.fillRect(x, y + CELL / 2 - 2, CELL, 4);
+      }
+      const f = food[row] && food[row][col];
+      if (f === '.') {                             // a sesame seed
+        pen.fillStyle = '#f3e3b5';
+        pen.beginPath();
+        pen.ellipse(x + CELL / 2, y + CELL / 2, 2.2, 3.2, 0.5, 0, Math.PI * 2);
+        pen.fill();
+      } else if (f === 'o') {                      // a tulip-shaped tea glass
+        drawTea(x + CELL / 2, y + CELL / 2);
+      }
+    });
+  });
+
+  const scared = clock < scaredUntil;
+  const blink = scared && scaredUntil - clock < 1.5 && Math.floor(clock * 6) % 2;
+  gulls.forEach((gull) => {
+    const g = position(gull);
+    drawGull(g.x, g.y, scared ? (blink ? '#fff' : '#7aa7ff') : gull.colour, gull.dir === 'left');
+  });
+
+  const p = position(player);
+  drawSimit(p.x, p.y);
+}
+
+function drawTea(x, y) {
+  pen.fillStyle = '#b5271b';                       // the tea
+  pen.beginPath();
+  pen.moveTo(x - 5, y - 4);
+  pen.quadraticCurveTo(x - 2, y + 1, x - 4, y + 7);
+  pen.lineTo(x + 4, y + 7);
+  pen.quadraticCurveTo(x + 2, y + 1, x + 5, y - 4);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#e8c547';                       // gold rim and saucer
+  pen.fillRect(x - 6, y - 6, 12, 2);
+  pen.fillRect(x - 7, y + 7, 14, 2);
+}
+
+function drawSimit(x, y) {
+  pen.strokeStyle = '#b86b25';                     // the ring of the simit
+  pen.lineWidth = 6;
+  pen.beginPath();
+  pen.arc(x, y, 6.5, 0, Math.PI * 2);
+  pen.stroke();
+  pen.lineWidth = 1;
+  pen.fillStyle = '#fff4d0';                       // sesame on top
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + 0.3;
+    pen.fillRect(x + Math.cos(a) * 6.5 - 0.5, y + Math.sin(a) * 6.5 - 0.5, 1.5, 1.5);
+  }
+}
+
+function drawGull(x, y, colour, facingLeft) {
+  const s = facingLeft ? -1 : 1;                   // mirror the bird when it flies left
+  pen.fillStyle = colour;                          // body
+  pen.beginPath();
+  pen.ellipse(x, y + 1, 8, 6, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#8a96a3';                       // wing
+  pen.beginPath();
+  pen.ellipse(x - 2 * s, y - 1, 5, 3, -0.4 * s, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#f2b705';                       // beak
+  pen.beginPath();
+  pen.moveTo(x + 7 * s, y - 2);
+  pen.lineTo(x + 11 * s, y);
+  pen.lineTo(x + 7 * s, y + 1);
+  pen.fill();
+  pen.fillStyle = '#000';                          // eye
+  pen.fillRect(x + 4 * s - 1, y - 3, 2, 2);
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, canvas.height / 2 - 46, canvas.width, 92);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
+}
+
+/* ---------- Buttons and keys ---------- */
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşu ya da Boşluk', 'Resume or Space'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+
+Oyun.controls((direction) => {
+  if (state === 'ready' || state === 'over') {
+    newGame();
+    return;
+  }
+  wanted = direction;
+  // Turning back is allowed in the middle of a step.
+  if (player.moving && direction === opposite[player.dir]) {
+    [player.col, player.toCol] = [player.toCol, player.col];
+    [player.row, player.toRow] = [player.toRow, player.row];
+    player.dir = direction;
+    player.t = 1 - player.t;
+  }
+}, canvas);
+
+startButton.addEventListener('click', startOrPause);
+document.addEventListener('keydown', (event) => {
+  if (event.target.tagName === 'BUTTON') return;
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    startOrPause();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+level = 1;
+resetFood();
+resetPositions();
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.getElementById('best').textContent = Oyun.best('simit', 0);
+draw();
+message(Oyun.t('SİMİT VE MARTILAR', 'SIMIT & SEAGULLS'), Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
+</script>
+</body>
+</html>

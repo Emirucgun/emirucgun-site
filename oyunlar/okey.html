@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Okey — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  .table {
+    background: #1f6f4a;
+    border: 3px ridge #8b5a2b;
+    padding: 8px;
+    color: #fff;
+  }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .seat { font-size: 12px; text-align: center; min-width: 90px; }
+  .seat b { display: block; }
+  .middle { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 10px 0; flex-wrap: wrap; font-size: 12px; }
+  /* A tile: cream with a coloured number */
+  .tile {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 44px;
+    margin: 2px;
+    padding: 0;
+    background: #fbf6ea;
+    border: 2px outset #fff;
+    font: bold 18px var(--verdana);
+    position: relative;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  .tile.c0 { color: #d01818; }
+  .tile.c1 { color: #1d4e89; }
+  .tile.c2 { color: #222; }
+  .tile.c3 { color: #c98a00; }
+  .tile.wild::after { content: "OK"; position: absolute; bottom: 1px; font-size: 7px; color: #2f8f2f; }
+  .tile.picked { transform: translateY(-6px); border-color: #ff0; }
+  .tile.empty { background: transparent; border: 2px dashed rgba(255,255,255,.4); cursor: default; }
+  .deck { background: #e8dcc0; color: #6b3e1f; font-size: 11px; width: 44px; }
+  .rack {
+    background: #8b5a2b;
+    border: 3px outset #a8743d;
+    padding: 6px 4px;
+    margin-top: 8px;
+    min-height: 60px;
+  }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  .can-draw { outline: 3px solid #ff0; }
+</style>
+</head>
+<body data-title-en="Okey — Games — Emir Uçgun">
+<div class="game-page" style="max-width: 640px">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1>Okey</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Wins">Kazandın</span> <b id="wins">0</b></span> <span><span data-en="Games">Oyun</span> <b id="games">0</b></span></p>
+    <div class="table">
+      <div class="row">
+        <div class="seat" id="seat3"></div>
+        <div class="seat" id="seat2"></div>
+        <div class="seat" id="seat1"></div>
+      </div>
+      <div class="middle">
+        <span><span data-en="Indicator">Gösterge</span><br><span id="indicator"></span></span>
+        <span><span data-en="Okey (joker)">Okey</span><br><span id="okeyTile"></span></span>
+        <span><span data-en="Draw">Desteden çek</span><br><button type="button" class="tile deck" id="deck">0</button></span>
+        <span><span data-en="Left player's tile">Soldakinin taşı</span><br><span id="leftDiscard"></span></span>
+      </div>
+      <div class="rack" id="rack"></div>
+    </div>
+    <div class="game-btns">
+      <button class="btn" id="discard" type="button" data-en="Discard the picked tile">Seçili taşı at</button>
+      <button class="btn" id="sortRuns" type="button" data-en="Sort by colour">Seri diz</button>
+      <button class="btn" id="sortSets" type="button" data-en="Sort by number">Çift diz</button>
+      <button class="btn" id="newGame" type="button" data-en="New game">Yeni oyun</button>
+    </div>
+    <p class="turn" id="status" role="status"></p>
+    <p class="help" data-en="You play against three computers. On your turn, take a tile from the deck or the tile the left player just threw, then throw one tile away. Win by making all 14 of your other tiles into groups: the same number in different colours (3 or 4 tiles), or the same colour in a row (3 or more, 12-13-1 also counts). The okey tile (one more than the indicator, same colour) can stand in for any tile; the star tiles count as the okey's number. The game checks your hand when you throw: if the rest is complete, you win.">Üç bilgisayara karşı oynarsın. Sıran gelince desteden ya da soldakinin attığı taşı al, sonra bir taş at. Kalan 14 taşının hepsini per yaparsan kazanırsın: aynı sayının farklı renkleri (3 ya da 4 taş) ya da aynı rengin sıralı sayıları (3 ya da daha fazla, 12-13-1 de olur). Okey taşı (göstergenin bir fazlası, aynı renk) her taşın yerine geçer. Yıldızlı sahte okeyler okeyin sayısı yerine geçer. Taş attığında oyun elini kontrol eder: kalanlar tamamsa kazanırsın.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Okey — you (seat 0) against three computer players (seats 1, 2, 3)
+   A tile is { colour: 0..3, number: 1..13, fake: true/false }. There are two of each
+   tile, plus two "fake okeys" (stars): 106 tiles.
+   The indicator tile is turned over; the tile one higher in the same colour is the
+   okey (the joker). Play goes round: you -> right (1) -> top (2) -> left (3) -> you.
+   ========================================================================== */
+
+const COLOUR_NAMES = ['kırmızı', 'mavi', 'siyah', 'sarı'];
+let hands, discards, deck, indicator, okey, turn, phase, picked, wins = 0, games = 0, busy;
+const seatName = (i) => [Oyun.t('Sen', 'You'), Oyun.t('Sağdaki', 'Right'), Oyun.t('Karşıdaki', 'Top'), Oyun.t('Soldaki', 'Left')][i];
+
+/* ---------- Tiles ---------- */
+
+const isWild = (t) => !t.fake && t.colour === okey.colour && t.number === okey.number;
+// A fake okey counts as the real okey's colour and number.
+const valueOf = (t) => (t.fake ? { colour: okey.colour, number: okey.number } : t);
+
+function newDeck() {
+  const tiles = [];
+  for (let copy = 0; copy < 2; copy++) {
+    for (let colour = 0; colour < 4; colour++) {
+      for (let number = 1; number <= 13; number++) tiles.push({ colour, number, fake: false });
+    }
+    tiles.push({ colour: -1, number: 0, fake: true });
+  }
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+  return tiles;
+}
+
+/* ---------- Is a hand complete? ---------- */
+
+// Can these 14 tiles all be put into groups (sets and runs)? Wild tiles may fill any gap.
+function canFinish(tiles) {
+  let wilds = 0;
+  const count = [0, 1, 2, 3].map(() => new Array(15).fill(0));
+  tiles.forEach((t) => {
+    if (isWild(t)) wilds++;
+    else { const v = valueOf(t); count[v.colour][v.number]++; }
+  });
+  return solve(count, wilds);
+}
+
+function solve(count, wilds) {
+  // The lowest tile still left must go into some group. Try every group it can be part of.
+  let colour = -1, number = -1;
+  for (let n = 1; n <= 13 && colour < 0; n++) for (let c = 0; c < 4; c++) if (count[c][n]) { colour = c; number = n; break; }
+  if (colour < 0) return true;                      // nothing left (leftover wilds can join any group)
+
+  count[colour][number]--;
+  // Sets: the same number in other colours (3 or 4 tiles in all)
+  const others = [0, 1, 2, 3].filter((c) => c !== colour);
+  for (let mask = 0; mask < 8; mask++) {
+    const chosen = others.filter((_, k) => mask & (1 << k));
+    if (!chosen.every((c) => count[c][number])) continue;
+    for (const size of [3, 4]) {
+      const needWild = size - 1 - chosen.length;
+      if (needWild < 0 || needWild > wilds) continue;
+      chosen.forEach((c) => count[c][number]--);
+      const ok = solve(count, wilds - needWild);
+      chosen.forEach((c) => count[c][number]++);
+      if (ok) { count[colour][number]++; return true; }
+    }
+  }
+  // Runs in this colour that include this tile: positions start..end, where position 14 means
+  // "a 1 after the 13" (12-13-1). Squares before our tile can only be wilds, because our tile
+  // is the lowest one left.
+  const runs = [];
+  if (number === 1) {
+    for (let end = 3; end <= 13; end++) runs.push([1, end, 1]);
+    for (let start = 2; start <= 12; start++) runs.push([start, 14, 14]);
+  } else {
+    for (let start = Math.max(1, number - wilds); start <= number; start++) {
+      for (let end = Math.max(number, start + 2); end <= 14; end++) runs.push([start, end, number]);
+    }
+  }
+  for (const [start, end, ours] of runs) {
+    const used = [];
+    let needWild = 0;
+    for (let p = start; p <= end; p++) {
+      if (p === ours) continue;
+      const real = p === 14 ? 1 : p;
+      if (count[colour][real] > 0) { count[colour][real]--; used.push(real); }
+      else needWild++;
+    }
+    const ok = needWild <= wilds && solve(count, wilds - needWild);
+    used.forEach((real) => count[colour][real]++);
+    if (ok) { count[colour][number]++; return true; }
+  }
+  count[colour][number]++;
+  return false;
+}
+
+/* ---------- The computer players ---------- */
+
+// How useful is a tile in this hand? Neighbours in the same colour and the same number in other colours help.
+function usefulness(tile, hand) {
+  if (isWild(tile)) return 100;
+  const v = valueOf(tile);
+  let score = 0;
+  const setColours = new Set();
+  hand.forEach((o) => {
+    if (o === tile || isWild(o)) return;
+    const w = valueOf(o);
+    if (w.number === v.number && w.colour !== v.colour) setColours.add(w.colour);
+    if (w.colour === v.colour) {
+      const gap = Math.min(Math.abs(w.number - v.number), 13 - Math.abs(w.number - v.number));
+      if (gap === 1) score += 2;
+      if (gap === 2) score += 1;
+    }
+  });
+  return score + setColours.size * 2;
+}
+
+function winningDiscard(hand) {
+  for (let i = 0; i < hand.length; i++) {
+    const rest = hand.filter((_, k) => k !== i);
+    if (canFinish(rest)) return i;
+  }
+  return -1;
+}
+
+function computerTurn(seat) {
+  const hand = hands[seat];
+  const offered = discards[(seat + 3) % 4].slice(-1)[0];
+  // Take the offered tile if it wins, or if it fits well in the hand; otherwise take from the deck.
+  let take = false;
+  if (offered) {
+    const tryHand = hand.concat([offered]);
+    take = winningDiscard(tryHand) >= 0 || isWild(offered) || usefulness(offered, tryHand) >= 3;
+  }
+  if (take) hand.push(discards[(seat + 3) % 4].pop());
+  else if (deck.length) hand.push(deck.pop());
+  else return endInDraw();
+
+  const winner = winningDiscard(hand);
+  if (winner >= 0) {
+    discards[seat].push(hand.splice(winner, 1)[0]);
+    return finish(seat);
+  }
+  // Throw the least useful tile (never a wild one).
+  let worst = 0;
+  hand.forEach((t, i) => { if (usefulness(t, hand) < usefulness(hand[worst], hand)) worst = i; });
+  discards[seat].push(hand.splice(worst, 1)[0]);
+  nextTurn();
+}
+
+/* ---------- Your turn ---------- */
+
+function nextTurn() {
+  turn = (turn + 1) % 4;
+  phase = turn === 0 ? 'draw' : 'wait';
+  draw();
+  if (turn !== 0) {
+    busy = setTimeout(() => computerTurn(turn), 700);
+  } else {
+    say(Oyun.t('Sıra sende: desteden ya da soldakinin attığı taşı al.', 'Your turn: take a tile from the deck or the one the left player threw.'));
+  }
+}
+
+function takeFromDeck() {
+  if (turn !== 0 || phase !== 'draw') return;
+  if (!deck.length) return endInDraw();
+  hands[0].push(deck.pop());
+  afterDraw();
+}
+
+function takeFromLeft() {
+  if (turn !== 0 || phase !== 'draw' || !discards[3].length) return;
+  hands[0].push(discards[3].pop());
+  afterDraw();
+}
+
+function afterDraw() {
+  phase = 'discard';
+  picked = null;
+  say(Oyun.t('Şimdi atacağın taşa tıkla, sonra "Seçili taşı at".', 'Now click the tile to throw, then "Discard the picked tile".'));
+  draw();
+}
+
+function discardPicked() {
+  if (turn !== 0 || phase !== 'discard' || picked === null) return;
+  const tile = hands[0].splice(picked, 1)[0];
+  discards[0].push(tile);
+  picked = null;
+  if (canFinish(hands[0])) return finish(0);
+  nextTurn();
+}
+
+/* ---------- Start and end ---------- */
+
+function newGame() {
+  clearTimeout(busy);
+  deck = newDeck();
+  // The indicator is a normal tile; the okey is the next number in the same colour (13 -> 1).
+  const at = deck.findIndex((t) => !t.fake);
+  indicator = deck.splice(at, 1)[0];
+  okey = { colour: indicator.colour, number: indicator.number === 13 ? 1 : indicator.number + 1 };
+  hands = [0, 1, 2, 3].map((seat) => deck.splice(0, seat === 0 ? 15 : 14));
+  discards = [[], [], [], []];
+  turn = 0;
+  phase = 'discard';                   // you start with 15 tiles, so you just throw one
+  picked = null;
+  sortHand(true);
+  say(Oyun.t('Sen başlıyorsun: 15 taşın var, birini at.', 'You start with 15 tiles: throw one away.'));
+  draw();
+}
+
+function finish(seat) {
+  phase = 'over';
+  games++;
+  if (seat === 0) wins++;
+  draw(true);
+  say(seat === 0 ? Oyun.t('OKEY! Kazandın!', 'OKEY! You win!') : seatName(seat) + Oyun.t(' kazandı. Elini aşağıda görebilirsin.', ' wins. Their hand is shown below.'));
+  if (seat !== 0) showHand(seat);
+}
+
+function endInDraw() {
+  phase = 'over';
+  games++;
+  draw();
+  say(Oyun.t('Deste bitti: berabere.', 'The deck ran out: a draw.'));
+}
+
+function say(text) {
+  document.getElementById('status').textContent = text;
+}
+
+/* ---------- Drawing ---------- */
+
+function tileButton(t, extra) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tile' + (t.fake ? ' c2' : ' c' + t.colour) + (isWild(t) ? ' wild' : '') + (extra || '');
+  b.textContent = t.fake ? '★' : t.number;
+  b.setAttribute('aria-label', t.fake ? Oyun.t('sahte okey', 'fake okey') : COLOUR_NAMES[t.colour] + ' ' + t.number);
+  return b;
+}
+
+function emptyTile() {
+  const b = document.createElement('span');
+  b.className = 'tile empty';
+  return b;
+}
+
+function draw() {
+  document.getElementById('wins').textContent = wins;
+  document.getElementById('games').textContent = games;
+  document.getElementById('deck').textContent = deck.length;
+  document.getElementById('deck').classList.toggle('can-draw', turn === 0 && phase === 'draw');
+  document.getElementById('indicator').replaceChildren(tileButton(indicator));
+  document.getElementById('okeyTile').replaceChildren(tileButton({ ...okey, fake: false }));
+
+  const left = discards[3].slice(-1)[0];
+  const leftBox = document.getElementById('leftDiscard');
+  if (left) {
+    const b = tileButton(left, turn === 0 && phase === 'draw' ? ' can-draw' : '');
+    b.addEventListener('click', takeFromLeft);
+    leftBox.replaceChildren(b);
+  } else leftBox.replaceChildren(emptyTile());
+
+  [1, 2, 3].forEach((seat) => {
+    const box = document.getElementById('seat' + seat);
+    const top = discards[seat].slice(-1)[0];
+    box.innerHTML = `<b>${seatName(seat)}${turn === seat && phase !== 'over' ? ' ⏳' : ''}</b>${hands[seat].length} ${Oyun.t('taş', 'tiles')}<br>`;
+    if (top && seat !== 3) box.appendChild(tileButton(top));
+  });
+
+  const rack = document.getElementById('rack');
+  rack.replaceChildren();
+  hands[0].forEach((t, i) => {
+    const b = tileButton(t, i === picked ? ' picked' : '');
+    b.addEventListener('click', () => {
+      if (phase !== 'discard' || turn !== 0) return;
+      picked = picked === i ? null : i;
+      draw();
+    });
+    rack.appendChild(b);
+  });
+}
+
+function showHand(seat) {
+  const rack = document.getElementById('rack');
+  const line = document.createElement('div');
+  line.style.marginTop = '8px';
+  line.style.color = '#fff';
+  line.textContent = seatName(seat) + ': ';
+  hands[seat].forEach((t) => line.appendChild(tileButton(t)));
+  rack.appendChild(line);
+}
+
+// "Seri" = by colour then number; "Çift" = by number then colour. Wild tiles go to the end.
+function sortHand(byColour) {
+  const key = (t) => {
+    if (isWild(t)) return 1000;
+    const v = valueOf(t);
+    return byColour ? v.colour * 20 + v.number : v.number * 4 + v.colour;
+  };
+  const keep = picked !== null ? hands[0][picked] : null;
+  hands[0].sort((a, b) => key(a) - key(b));
+  picked = keep ? hands[0].indexOf(keep) : null;
+}
+
+document.getElementById('deck').addEventListener('click', takeFromDeck);
+document.getElementById('discard').addEventListener('click', discardPicked);
+document.getElementById('sortRuns').addEventListener('click', () => { sortHand(true); draw(); });
+document.getElementById('sortSets').addEventListener('click', () => { sortHand(false); draw(); });
+document.getElementById('newGame').addEventListener('click', newGame);
+
+newGame();
+</script>
+</body>
+</html>

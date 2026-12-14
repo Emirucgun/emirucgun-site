@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Yılan — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+</head>
+<body data-title-en="Snake — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Snake">Yılan</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="400" height="400"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="pad" aria-label="Yön tuşları">
+      <button type="button" data-dir="up" aria-label="Yukarı">▲</button>
+      <button type="button" data-dir="left" aria-label="Sol">◀</button>
+      <button type="button" data-dir="down" aria-label="Aşağı">▼</button>
+      <button type="button" data-dir="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="Arrow keys or WASD to turn, Space to pause. On a phone: swipe or use the buttons. Eat the red apples, don't hit the wall or yourself.">Ok tuşları ya da WASD ile dön, Boşluk ile durdur. Telefonda: kaydır ya da tuşları kullan. Kırmızı elmaları ye, duvara ve kendine çarpma.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Snake (Yılan)
+   The board is a grid of 20 × 20 squares. The snake is a list of squares,
+   head first. Every "tick" the head moves one square; if it eats the apple
+   the snake gets one square longer and a bit faster.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const scoreText = document.getElementById('score');
+const bestText = document.getElementById('best');
+
+const SIZE = 20;                  // squares per row and per column
+const CELL = canvas.width / SIZE; // pixels per square
+
+const moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+let snake, direction, nextTurns, apple, score, speed, state, timer;
+// state is one of: 'ready' (before the first game), 'playing', 'paused', 'over'
+
+function newGame() {
+  snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+  direction = 'right';
+  nextTurns = [];        // turns pressed quickly one after the other wait here
+  score = 0;
+  speed = 140;           // milliseconds between two moves (smaller = faster)
+  placeApple();
+  scoreText.textContent = 0;
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  clearTimeout(timer);
+  tick();
+}
+
+// Put the apple on a random square that is not under the snake.
+function placeApple() {
+  do {
+    apple = { x: Math.floor(Math.random() * SIZE), y: Math.floor(Math.random() * SIZE) };
+  } while (snake.some((part) => part.x === apple.x && part.y === apple.y));
+}
+
+function tick() {
+  if (state !== 'playing') return;
+
+  if (nextTurns.length) direction = nextTurns.shift();
+  const head = { x: snake[0].x + moves[direction][0], y: snake[0].y + moves[direction][1] };
+
+  const hitWall = head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE;
+  const hitSelf = snake.some((part) => part.x === head.x && part.y === head.y);
+  if (hitWall || hitSelf) {
+    gameOver();
+    return;
+  }
+
+  snake.unshift(head);                       // the new head goes to the front
+  if (head.x === apple.x && head.y === apple.y) {
+    score += 1;
+    scoreText.textContent = score;
+    speed = Math.max(60, speed - 3);
+    placeApple();
+  } else {
+    snake.pop();                             // no apple: the tail moves too
+  }
+
+  draw();
+  timer = setTimeout(tick, speed);
+}
+
+function gameOver() {
+  state = 'over';
+  bestText.textContent = Oyun.best('yilan', score);
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(Oyun.t('OYUN BİTTİ', 'GAME OVER'), Oyun.t('Puan: ', 'Score: ') + score);
+}
+
+function draw() {
+  pen.fillStyle = '#000';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+
+  // a faint grid, like an old LCD screen
+  pen.fillStyle = '#0a1a0a';
+  for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < SIZE; y++) {
+      if ((x + y) % 2) pen.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+  }
+
+  pen.fillStyle = '#e22';
+  pen.beginPath();
+  pen.arc(apple.x * CELL + CELL / 2, apple.y * CELL + CELL / 2, CELL / 2 - 2, 0, Math.PI * 2);
+  pen.fill();
+
+  snake.forEach((part, i) => {
+    pen.fillStyle = i === 0 ? '#9f9' : '#2c2';
+    pen.fillRect(part.x * CELL + 1, part.y * CELL + 1, CELL - 2, CELL - 2);
+  });
+}
+
+// A big line of text in the middle of the screen, and a smaller one under it.
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.6)';
+  pen.fillRect(0, canvas.height / 2 - 50, canvas.width, 100);
+  pen.fillStyle = '#ff0';
+  pen.textAlign = 'center';
+  pen.font = 'bold 28px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
+  pen.font = '16px "Courier New", monospace';
+  pen.fillStyle = '#fff';
+  pen.fillText(small, canvas.width / 2, canvas.height / 2 + 26);
+}
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşu ya da Boşluk', 'Resume or Space'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    tick();
+  } else {
+    newGame();
+  }
+}
+
+Oyun.controls((wanted) => {
+  if (state === 'ready' || state === 'over') {
+    newGame();
+    return;
+  }
+  // Compare with the last turn waiting in line, so two quick presses can't reverse the snake.
+  const last = nextTurns.length ? nextTurns[nextTurns.length - 1] : direction;
+  if (wanted !== last && wanted !== opposite[last] && nextTurns.length < 3) {
+    nextTurns.push(wanted);
+  }
+}, canvas);
+
+startButton.addEventListener('click', startOrPause);
+document.addEventListener('keydown', (event) => {
+  if (event.target.tagName === 'BUTTON') return;   // a focused button already clicks itself
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    startOrPause();
+  }
+});
+// Pause when you switch to another tab.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
+apple = { x: 14, y: 10 };
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+bestText.textContent = Oyun.best('yilan', 0);
+draw();
+message(Oyun.t('YILAN', 'SNAKE'), Oyun.t('Başla tuşu, Boşluk ya da bir yön', 'Press Start, Space or an arrow'));
+</script>
+</body>
+</html>

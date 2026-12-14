@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Kedi Koşusu — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; }
+  .hold {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    max-width: 300px;
+    margin: 10px auto 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .hold button {
+    height: 52px;
+    font: bold 18px var(--verdana);
+    border: 2px outset #ddd;
+    background: #e8e8e8;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .hold button.down { border-style: inset; background: #cfcfcf; }
+</style>
+</head>
+<body data-title-en="Cat Run — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Cat Run">Kedi Koşusu</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Fish">Balık</span> <b id="fish">0</b></span> <span><span data-en="Lives">Can</span> <b id="lives">3</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="480" height="360"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <div class="hold">
+      <button type="button" data-hold="left" aria-label="Sol">◀</button>
+      <button type="button" data-hold="jump" aria-label="Zıpla">▲</button>
+      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="You are an Istanbul street cat on its way to the fish stand at the end of the pier. Arrow keys or A/D to run, Up, W or Space to jump. Jump on the crabs to chase them off, don't fall into the sea, hit the ? boxes from below for fish. The yellow flag in the middle saves your place.">Sen İstanbul'un sokak kedisisin, iskelenin sonundaki balıkçıya gidiyorsun. Koşmak için ok tuşları ya da A/D, zıplamak için yukarı ok, W ya da Boşluk. Yengeçlerin üstüne zıplayıp onları kaçır, denize düşme, ? kutularına alttan vurursan balık çıkar. Ortadaki sarı bayrak yerini kaydeder.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Cat Run (Kedi Koşusu) — a side-scrolling platform game
+
+   The level is 15 rows of letters, one letter = one 24×24 square:
+     #  ground          =  brick           ?  a box with a fish inside (hit it from below)
+     f  a fish          c  a crab          C  checkpoint flag
+     S  the cat starts  F  the fish stand (the end)
+   Empty columns in the ground are the sea. Make the rows longer to make the level longer.
+   ========================================================================== */
+
+const LEVEL = [
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '...................................................................................................................................................................................#',
+  '..................................................................ffffff...........................................................................................................#',
+  '...............f.f.............f.f......................f..f..........................f..f.............................f..f..........................f..f..........................#',
+  '..............==?==...........==?==....................===?==.......==...............===?==...........................===?==........................==?===.........................#',
+  '.......................f.........................f.................====..........f.............................f.............................f................f....................#',
+  '..................................................................======...........................................................................................................#',
+  '...S................c.................c.....c.................c..========...................C..c....c.............................c....c.........c...................c......F......#',
+  '######################...#######################...#############################...###########################...###########################...##############...####################',
+  '######################...#######################...#############################...###########################...###########################...##############...####################'
+];
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const T = 24;
+const GRAVITY = 1500;
+const held = { left: false, right: false, jump: false };
+
+let map, cat, crabs, fish, lives, cameraX, checkpoint, state, lastTime, popups;
+
+function tileAt(col, row) {
+  if (col < 0) return '#';
+  if (row < 0 || row >= map.length || col >= map[0].length) return '.';
+  return map[row][col];
+}
+const isSolid = (c, r) => '#=?u'.includes(tileAt(c, r));   // u = a used (empty) box
+
+function loadLevel() {
+  map = LEVEL.map((row) => row.split(''));
+  crabs = [];
+  popups = [];
+  map.forEach((row, r) => row.forEach((t, c) => {
+    if (t === 'S') { checkpoint = { x: c * T + 4, y: r * T }; map[r][c] = '.'; }
+    if (t === 'c') { crabs.push({ x: c * T + 2, y: r * T + 8, w: 20, h: 16, vx: -50, alive: true }); map[r][c] = '.'; }
+  }));
+}
+
+function newGame() {
+  loadLevel();
+  fish = 0;
+  lives = 3;
+  popups = [];
+  respawn();
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  updateScore();
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function respawn() {
+  cat = { x: checkpoint.x, y: checkpoint.y, w: 16, h: 22, vx: 0, vy: 0, onGround: false, facing: 1, safeUntil: performance.now() + 1500 };
+  cameraX = Math.max(0, cat.x - 150);
+}
+
+function updateScore() {
+  document.getElementById('fish').textContent = fish;
+  document.getElementById('lives').textContent = lives;
+}
+
+/* ---------- Moving and bumping (the same idea as in Lale ve Nazar) ---------- */
+
+function squaresUnder(x, y, w, h) {
+  const list = [];
+  for (let r = Math.floor(y / T); r <= Math.floor((y + h - 1) / T); r++) {
+    for (let c = Math.floor(x / T); c <= Math.floor((x + w - 1) / T); c++) list.push([c, r]);
+  }
+  return list;
+}
+const hitsWall = (x, y, w, h) => squaresUnder(x, y, w, h).some(([c, r]) => isSolid(c, r));
+
+function moveBox(b, seconds) {
+  const newX = b.x + b.vx * seconds;
+  let bumpedSide = false;
+  if (!hitsWall(newX, b.y, b.w, b.h)) b.x = newX;
+  else {
+    bumpedSide = true;
+    if (b.vx > 0) b.x = Math.floor((newX + b.w) / T) * T - b.w - 0.01;
+    else b.x = Math.floor(newX / T + 1) * T + 0.01;
+  }
+  b.vy = Math.min((b.vy || 0) + GRAVITY * seconds, 900);
+  const newY = b.y + b.vy * seconds;
+  b.onGround = false;
+  let bumpedHead = null;
+  if (!hitsWall(b.x, newY, b.w, b.h)) b.y = newY;
+  else if (b.vy > 0) {
+    b.y = Math.floor((newY + b.h) / T) * T - b.h;
+    b.vy = 0;
+    b.onGround = true;
+  } else {
+    const row = Math.floor(newY / T);
+    bumpedHead = squaresUnder(b.x, newY, b.w, 1).filter(([c, r]) => r === row && isSolid(c, r));
+    b.y = (row + 1) * T;
+    b.vy = 0;
+  }
+  return { bumpedSide, bumpedHead };
+}
+
+function update(seconds) {
+  // Run: speed up towards the wanted speed (a little slide feels nicer than an instant stop).
+  const want = ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 180;
+  cat.vx += Math.sign(want - cat.vx) * Math.min(Math.abs(want - cat.vx), 1100 * seconds);
+  if (want) cat.facing = Math.sign(want);
+  if (held.jump && cat.onGround) cat.vy = -540;
+  if (!held.jump && cat.vy < -200) cat.vy = -200;      // let go early = a smaller jump
+
+  const { bumpedHead } = moveBox(cat, seconds);
+  if (bumpedHead) {
+    bumpedHead.forEach(([c, r]) => {
+      if (tileAt(c, r) === '?') {                       // a fish jumps out of the box
+        map[r][c] = 'u';
+        fish++;
+        popups.push({ x: c * T + 12, y: r * T - 6, until: performance.now() + 600 });
+        updateScore();
+      }
+    });
+  }
+
+  // Collect fish, reach the checkpoint or the fish stand
+  squaresUnder(cat.x, cat.y, cat.w, cat.h).forEach(([c, r]) => {
+    const t = tileAt(c, r);
+    if (t === 'f') { map[r][c] = '.'; fish++; updateScore(); }
+    if (t === 'C') { checkpoint = { x: c * T + 4, y: r * T }; map[r][c] = 'k'; }   // k = a checkpoint already reached
+    if (t === 'F') win();
+  });
+
+  // Crabs walk and turn round at walls and at the edge of the ground.
+  crabs.forEach((crab) => {
+    if (!crab.alive) return;
+    if (Math.abs(crab.x - cat.x) > 600) return;          // far away crabs wait
+    const ahead = crab.vx > 0 ? crab.x + crab.w + 1 : crab.x - 1;
+    const groundAhead = isSolid(Math.floor(ahead / T), Math.floor((crab.y + crab.h + 2) / T));
+    const { bumpedSide } = moveBox(crab, seconds);
+    if (bumpedSide || (!groundAhead && crab.onGround)) crab.vx = -crab.vx;
+
+    // Touching the cat?
+    if (crab.x < cat.x + cat.w && crab.x + crab.w > cat.x && crab.y < cat.y + cat.h && crab.y + crab.h > cat.y) {
+      if (cat.vy > 0 && cat.y + cat.h - crab.y < 12) {     // the cat lands on top: the crab runs away
+        crab.alive = false;
+        cat.vy = -330;
+      } else if (performance.now() > cat.safeUntil) {
+        loseLife();
+      }
+    }
+  });
+
+  if (cat.y > map.length * T + 40) loseLife();           // fell into the sea
+
+  // The camera follows the cat, keeping it a bit left of the middle.
+  const maxCamera = map[0].length * T - canvas.width;
+  cameraX = Math.max(0, Math.min(maxCamera, cat.x - 180));
+}
+
+function loseLife() {
+  if (state !== 'playing') return;
+  lives--;
+  updateScore();
+  if (lives <= 0) return end(false);
+  respawn();
+}
+
+function win() {
+  end(true);
+}
+
+function end(won) {
+  state = 'over';
+  const score = won ? fish + lives * 5 : fish;
+  document.getElementById('best').textContent = Oyun.best('kedi', score);
+  startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  draw();
+  message(won ? Oyun.t('BALIKÇIYA VARDIN!', 'YOU MADE IT!') : Oyun.t('OYUN BİTTİ', 'GAME OVER'),
+          Oyun.t('Balık: ', 'Fish: ') + fish + (won ? Oyun.t(' + can bonusu ', ' + lives bonus ') + lives * 5 : ''));
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+  update(seconds);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Drawing ---------- */
+
+function draw() {
+  const sky = pen.createLinearGradient(0, 0, 0, canvas.height);
+  sky.addColorStop(0, '#f6b26b');                       // an evening sky over the Bosphorus
+  sky.addColorStop(1, '#fde3b0');
+  pen.fillStyle = sky;
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Far away: a city skyline with domes and minarets (moves slowly = far away)
+  pen.fillStyle = '#b07a5a';
+  for (let i = -1; i < 8; i++) {
+    const x = i * 90 - (cameraX * 0.2) % 90;
+    pen.fillRect(x, 230, 60, 100);
+    pen.beginPath();
+    pen.arc(x + 30, 230, 24, Math.PI, 0);
+    pen.fill();
+    pen.fillRect(x + 70, 170, 6, 160);
+    pen.beginPath();
+    pen.moveTo(x + 70, 170);
+    pen.lineTo(x + 73, 155);
+    pen.lineTo(x + 76, 170);
+    pen.fill();
+  }
+  // The sea at the bottom
+  pen.fillStyle = '#2d6f9e';
+  pen.fillRect(0, 13 * T + 8, canvas.width, canvas.height);
+
+  pen.save();
+  pen.translate(-Math.round(cameraX), 0);
+
+  const firstCol = Math.floor(cameraX / T);
+  for (let r = 0; r < map.length; r++) {
+    for (let c = firstCol; c < firstCol + canvas.width / T + 2; c++) {
+      const t = tileAt(c, r);
+      const x = c * T;
+      const y = r * T;
+      if (t === '#') {
+        pen.fillStyle = r === 13 && tileAt(c, 12) !== '#' ? '#8a8a8a' : '#6e6e6e';   // cobblestone pier
+        pen.fillRect(x, y, T, T);
+        pen.strokeStyle = '#555';
+        pen.strokeRect(x + 0.5, y + 0.5, T / 2, T / 2);
+        pen.strokeRect(x + T / 2 + 0.5, y + T / 2 + 0.5, T / 2 - 1, T / 2 - 1);
+      } else if (t === '=') {
+        pen.fillStyle = '#b5552b';                        // brick
+        pen.fillRect(x, y, T, T);
+        pen.strokeStyle = '#7a3518';
+        pen.strokeRect(x + 0.5, y + 0.5, T - 1, T / 2);
+        pen.strokeRect(x + 0.5, y + T / 2 + 0.5, T / 2, T / 2 - 1);
+      } else if (t === '?' || t === 'u') {
+        pen.fillStyle = t === '?' ? '#e8b923' : '#9b7d3a';
+        pen.fillRect(x + 1, y + 1, T - 2, T - 2);
+        pen.strokeStyle = '#6b4f10';
+        pen.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
+        if (t === '?') {
+          pen.fillStyle = '#fff';
+          pen.font = 'bold 16px Verdana, sans-serif';
+          pen.textAlign = 'center';
+          pen.fillText('?', x + T / 2, y + 18);
+        }
+      } else if (t === 'f') {
+        drawFish(x + 12, y + 12);
+      } else if (t === 'C' || t === 'k') {
+        pen.fillStyle = '#555';
+        pen.fillRect(x + 10, y - 40, 3, 64);
+        pen.fillStyle = t === 'k' ? '#3fbf3f' : '#ffd21f';
+        pen.fillRect(x + 13, y - 40, 16, 11);
+      } else if (t === 'F') {
+        // The fish-bread stand (balık ekmek) at the end of the pier
+        pen.fillStyle = '#1d4e89';
+        pen.fillRect(x - 10, y - 26, 60, 50);
+        pen.fillStyle = '#e8402a';
+        for (let s = 0; s < 6; s++) pen.fillRect(x - 10 + s * 10, y - 36, 10, 10 - (s % 2) * 3);
+        pen.fillStyle = '#fff';
+        pen.font = 'bold 9px Verdana, sans-serif';
+        pen.textAlign = 'center';
+        pen.fillText(Oyun.t('BALIK', 'FISH'), x + 20, y - 8);
+        pen.fillText(Oyun.t('EKMEK', 'BREAD'), x + 20, y + 4);
+      }
+    }
+  }
+
+  crabs.forEach((crab) => { if (crab.alive) drawCrab(crab.x, crab.y); });
+  popups = popups.filter((p) => performance.now() < p.until);
+  popups.forEach((p) => drawFish(p.x, p.y));
+
+  // The cat blinks for a moment after a lost life (it can't be hurt then).
+  if (performance.now() > cat.safeUntil || Math.floor(performance.now() / 100) % 2) drawCat(cat);
+  pen.restore();
+}
+
+function drawFish(x, y) {
+  pen.fillStyle = '#8fb3c9';
+  pen.beginPath();
+  pen.ellipse(x, y, 8, 4, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.beginPath();
+  pen.moveTo(x + 6, y);
+  pen.lineTo(x + 11, y - 4);
+  pen.lineTo(x + 11, y + 4);
+  pen.fill();
+  pen.fillStyle = '#000';
+  pen.fillRect(x - 5, y - 1, 2, 2);
+}
+
+function drawCrab(x, y) {
+  pen.fillStyle = '#d6451f';
+  pen.beginPath();
+  pen.ellipse(x + 10, y + 10, 10, 6, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillRect(x - 2, y + 2, 5, 4);                     // claws
+  pen.fillRect(x + 17, y + 2, 5, 4);
+  pen.fillStyle = '#000';
+  pen.fillRect(x + 6, y + 3, 2, 3);                     // eyes
+  pen.fillRect(x + 12, y + 3, 2, 3);
+}
+
+// A ginger street cat. f = 1 when it looks right, -1 when it looks left.
+function drawCat(c) {
+  const f = c.facing;
+  const cx = c.x + c.w / 2;
+  pen.fillStyle = '#e08a2e';
+  pen.fillRect(c.x, c.y + 8, c.w, 10);                  // body
+  pen.fillRect(cx + f * 2 - 6, c.y, 12, 10);            // head
+  pen.beginPath();                                      // ears
+  pen.moveTo(cx + f * 2 - 6, c.y);
+  pen.lineTo(cx + f * 2 - 4, c.y - 5);
+  pen.lineTo(cx + f * 2 - 1, c.y);
+  pen.moveTo(cx + f * 2 + 1, c.y);
+  pen.lineTo(cx + f * 2 + 4, c.y - 5);
+  pen.lineTo(cx + f * 2 + 6, c.y);
+  pen.fill();
+  pen.strokeStyle = '#e08a2e';                          // tail
+  pen.lineWidth = 3;
+  pen.beginPath();
+  pen.moveTo(cx - f * 8, c.y + 10);
+  pen.quadraticCurveTo(cx - f * 16, c.y + 6, cx - f * 13, c.y - 2);
+  pen.stroke();
+  pen.fillStyle = '#a85a14';                            // stripes and legs
+  pen.fillRect(c.x + 3, c.y + 8, 2, 10);
+  pen.fillRect(c.x + 9, c.y + 8, 2, 10);
+  pen.fillRect(c.x + 1, c.y + 18, 3, 4);
+  pen.fillRect(c.x + c.w - 4, c.y + 18, 3, 4);
+  pen.fillStyle = '#000';                               // eye
+  pen.fillRect(cx + f * 5 - 1, c.y + 3, 2, 2);
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.6)';
+  pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 88);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
+}
+
+/* ---------- Keys and phone buttons ---------- */
+
+const keyNames = {
+  ArrowLeft: 'left', a: 'left', A: 'left',
+  ArrowRight: 'right', d: 'right', D: 'right',
+  ArrowUp: 'jump', w: 'jump', W: 'jump', ' ': 'jump'
+};
+document.addEventListener('keydown', (event) => {
+  const name = keyNames[event.key];
+  if (!name) return;
+  if (event.key === ' ' && event.target.tagName === 'BUTTON') return;
+  event.preventDefault();
+  held[name] = true;
+  if (state === 'ready' || state === 'over') newGame();
+});
+document.addEventListener('keyup', (event) => {
+  if (keyNames[event.key]) held[keyNames[event.key]] = false;
+});
+window.addEventListener('blur', () => { held.left = held.right = held.jump = false; });
+
+document.querySelectorAll('[data-hold]').forEach((button) => {
+  const press = (down) => (event) => {
+    event.preventDefault();
+    held[button.dataset.hold] = down;
+    button.classList.toggle('down', down);
+    if (down && (state === 'ready' || state === 'over')) newGame();
+  };
+  button.addEventListener('pointerdown', press(true));
+  button.addEventListener('pointerup', press(false));
+  button.addEventListener('pointercancel', press(false));
+  button.addEventListener('pointerleave', press(false));
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+});
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+startButton.addEventListener('click', () => {
+  startOrPause();
+  startButton.blur();   // so the Space key goes to the game, not to this button
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+loadLevel();
+respawn();
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.getElementById('best').textContent = Oyun.best('kedi', 0);
+draw();
+message(Oyun.t('KEDİ KOŞUSU', 'CAT RUN'), Oyun.t('Başla tuşu ya da bir yön', 'Press Start or an arrow'));
+</script>
+</body>
+</html>
