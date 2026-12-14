@@ -20,6 +20,9 @@ Her oyun tek bir .html dosyası; oyunun kodu o dosyanın en altında, açıklama
   dama.html            Dama (Türk daması)
   hafiza.html          Hafıza Kartları
   tenis.html           Masa Tenisi
+  sudoku.html          Sudoku
+  uzay.html            Uzay Nöbeti
+  marti.html           Martı Uçuşu
 
   oyun.css             bütün oyun sayfalarının görünüşü
   oyun.js              ortak yardımcılar: dil, en iyi puan, ok tuşları / kaydırma / ekran tuşları

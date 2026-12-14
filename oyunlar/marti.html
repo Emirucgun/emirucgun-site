@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Martı Uçuşu — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; touch-action: manipulation; cursor: pointer; }
+</style>
+</head>
+<body data-title-en="Seagull Flight — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Seagull Flight">Martı Uçuşu</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <canvas class="screen" id="screen" width="320" height="480"></canvas>
+    <p class="help" data-en="Fly the seagull between the old stone columns over the Bosphorus. Space, Up arrow, a click or a tap flaps its wings once. Every gap you pass is a point.">Martıyı Boğaz'ın üstündeki eski taş sütunların arasından uçur. Boşluk, yukarı ok, tıklama ya da dokunma kanat çırptırır. Geçtiğin her aralık bir puan.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Seagull Flight (Martı Uçuşu)
+   The gull only moves up and down: gravity pulls it down, a flap pushes it up.
+   The columns move to the left; a new pair comes in from the right with the
+   gap at a random height.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+const GAP = 130;          // the opening between the top and the bottom column
+const COLUMN_W = 52;
+const SEA = H - 50;       // where the water starts
+
+let gull, columns, score, state, lastTime, scroll;
+
+function reset() {
+  gull = { x: 80, y: H / 2, vy: 0 };
+  columns = [];
+  score = 0;
+  scroll = 0;
+  document.getElementById('score').textContent = 0;
+}
+
+function flap() {
+  if (state === 'over') {
+    if (performance.now() - lastTime < 400) return;   // a short pause, so a late tap doesn't restart at once
+    reset();
+    state = 'ready';
+  }
+  if (state === 'ready') {
+    state = 'playing';
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  }
+  gull.vy = -290;
+}
+
+function update(seconds) {
+  gull.vy += 900 * seconds;
+  gull.y += gull.vy * seconds;
+  scroll += 120 * seconds;
+
+  columns.forEach((c) => { c.x -= 120 * seconds; });
+  columns = columns.filter((c) => c.x > -COLUMN_W);
+  const last = columns[columns.length - 1];
+  if (!last || last.x < W - 180) {
+    columns.push({ x: W, gapTop: 60 + Math.random() * (SEA - GAP - 100), passed: false });
+  }
+
+  for (const c of columns) {
+    if (!c.passed && c.x + COLUMN_W < gull.x) {
+      c.passed = true;
+      score++;
+      document.getElementById('score').textContent = score;
+    }
+    // A circle (the gull, radius 11) against two rectangles (the columns)
+    const insideX = gull.x + 11 > c.x && gull.x - 11 < c.x + COLUMN_W;
+    if (insideX && (gull.y - 9 < c.gapTop || gull.y + 9 > c.gapTop + GAP)) return crash();
+  }
+  if (gull.y + 9 > SEA || gull.y < -40) return crash();
+}
+
+function crash() {
+  state = 'over';
+  lastTime = performance.now();
+  document.getElementById('best').textContent = Oyun.best('marti', score);
+  draw();
+  message(Oyun.t('ŞAPŞAL MARTI!', 'CLUMSY GULL!'), Oyun.t('Puan: ', 'Score: ') + score + Oyun.t(' — tekrar için dokun', ' — tap to try again'));
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+  update(seconds);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  const sky = pen.createLinearGradient(0, 0, 0, SEA);
+  sky.addColorStop(0, '#8cc8ef');
+  sky.addColorStop(1, '#e8f4fb');
+  pen.fillStyle = sky;
+  pen.fillRect(0, 0, W, SEA);
+
+  // Far shore with small houses (moves slowly)
+  pen.fillStyle = '#b9c7d3';
+  const first = Math.floor(scroll * 0.25 / 44);
+  for (let i = -1; i < 9; i++) {
+    const x = i * 44 - (scroll * 0.25) % 44;
+    const height = 24 + ((i + first) * 7 % 3) * 9;       // each house keeps its own height
+    pen.fillRect(x, SEA - height, 30, height);
+  }
+
+  // The columns: stone with darker rings
+  columns.forEach((c) => {
+    [[0, c.gapTop], [c.gapTop + GAP, SEA - c.gapTop - GAP]].forEach(([y, height]) => {
+      pen.fillStyle = '#c9b48a';
+      pen.fillRect(c.x, y, COLUMN_W, height);
+      pen.fillStyle = '#a8916a';
+      for (let ry = y + 10; ry < y + height; ry += 26) pen.fillRect(c.x, ry, COLUMN_W, 3);
+      pen.fillStyle = '#8a7550';                           // the cap at the open end
+      pen.fillRect(c.x - 4, y === 0 ? height - 12 : y, COLUMN_W + 8, 12);
+    });
+  });
+
+  pen.fillStyle = '#2d6f9e';                               // the sea, with a few waves
+  pen.fillRect(0, SEA, W, H - SEA);
+  pen.fillStyle = '#5b97c2';
+  for (let i = -1; i < 12; i++) pen.fillRect(i * 32 - scroll % 32, SEA + 10 + (i % 2) * 14, 16, 3);
+
+  drawGull();
+}
+
+function drawGull() {
+  const tilt = Math.max(-0.5, Math.min(0.9, gull.vy / 500));
+  const wingUp = gull.vy < 0;
+  pen.save();
+  pen.translate(gull.x, gull.y);
+  pen.rotate(tilt);
+  pen.fillStyle = '#fff';
+  pen.beginPath();
+  pen.ellipse(0, 0, 13, 8, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = '#999';
+  pen.lineWidth = 1;
+  pen.stroke();
+  pen.fillStyle = '#8a96a3';                               // wing, up or down
+  pen.beginPath();
+  pen.moveTo(-4, -2);
+  pen.lineTo(6, -2);
+  pen.lineTo(-2, wingUp ? -14 : 10);
+  pen.fill();
+  pen.fillStyle = '#f2b705';                               // beak
+  pen.beginPath();
+  pen.moveTo(11, -2);
+  pen.lineTo(18, 0);
+  pen.lineTo(11, 2);
+  pen.fill();
+  pen.fillStyle = '#000';
+  pen.fillRect(6, -4, 2, 2);
+  pen.restore();
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.6)';
+  pen.fillRect(0, H / 2 - 44, W, 88);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillText(big, W / 2, H / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '12px "Courier New", monospace';
+  pen.fillText(small, W / 2, H / 2 + 22);
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'w') {
+    event.preventDefault();
+    if (!event.repeat) flap();
+  }
+});
+canvas.addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+  flap();
+});
+document.addEventListener('visibilitychange', () => {
+  // No pause button here: switching tabs simply stops the frames; continue where you were.
+  if (!document.hidden && state === 'playing') lastTime = performance.now();
+});
+
+reset();
+state = 'ready';
+document.getElementById('best').textContent = Oyun.best('marti', 0);
+draw();
+message(Oyun.t('MARTI UÇUŞU', 'SEAGULL FLIGHT'), Oyun.t('Başlamak için dokun ya da Boşluk', 'Tap or press Space to start'));
+</script>
+</body>
+</html>

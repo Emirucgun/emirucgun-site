@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Sudoku — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  .sudoku {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    width: min(396px, 100%);
+    margin: 0 auto;
+    border: 3px solid #000;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sudoku button {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1px solid #aaa;
+    background: #fff;
+    font: 20px var(--verdana);
+    color: #1d4e89;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  /* Thick lines around each 3 × 3 box */
+  .sudoku button:nth-child(9n+3), .sudoku button:nth-child(9n+6) { border-right: 2px solid #000; }
+  .sudoku button:nth-child(n+19):nth-child(-n+27), .sudoku button:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #000; }
+  .sudoku .given { color: #000; font-weight: bold; background: #f2f2f2; cursor: default; }
+  .sudoku .same { background: #e3ecf7; }
+  .sudoku .picked { background: #ffe680; }
+  .sudoku .wrong { color: #d01818; }
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    width: min(396px, 100%);
+    margin: 8px auto 0;
+  }
+  .numbers button {
+    height: 40px;
+    font: bold 16px var(--verdana);
+    border: 2px outset #ddd;
+    background: #e8e8e8;
+    cursor: pointer;
+    padding: 0;
+  }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Sudoku — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1>Sudoku</h1>
+  </header>
+  <div class="game-body">
+    <div class="game-btns" role="group" aria-label="Zorluk">
+      <button class="btn" type="button" data-level="easy" data-en="Easy">Kolay</button>
+      <button class="btn" type="button" data-level="medium" data-en="Medium">Orta</button>
+      <button class="btn" type="button" data-level="hard" data-en="Hard">Zor</button>
+      <button class="btn" type="button" id="check" aria-pressed="false" data-en="Show mistakes">Hataları göster</button>
+    </div>
+    <p class="score"><span><span data-en="Time">Süre</span> <b id="time">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
+    <div class="sudoku" id="grid"></div>
+    <div class="numbers" id="numbers"></div>
+    <p class="turn" id="note" role="status"></p>
+    <p class="help" data-en="Fill the grid so that every row, every column and every 3 × 3 box has each number from 1 to 9 exactly once. Click a square, then a number (or type it). Delete or 0 clears a square; the arrow keys move around.">Her satırda, her sütunda ve her 3 × 3 kutuda 1'den 9'a kadar her sayı bir kez olacak şekilde tabloyu doldur. Bir kareye, sonra bir sayıya tıkla (ya da sayıyı yaz). Sil ya da 0 kareyi boşaltır, ok tuşlarıyla gezersin.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Sudoku
+   A new puzzle every time: first we fill a whole grid at random (trying numbers
+   and going back when stuck: "backtracking"), then we empty squares one by one,
+   but only if the puzzle still has exactly one solution.
+   The grid is a list of 81 numbers, row by row; 0 is an empty square.
+   ========================================================================== */
+
+const HOLES = { easy: 36, medium: 46, hard: 54 };   // how many squares are empty at the start
+const gridBox = document.getElementById('grid');
+const note = document.getElementById('note');
+
+let level = 'easy', solution, given, grid, picked = null, showMistakes = false, seconds, timer, done;
+
+const rowOf = (i) => Math.floor(i / 9);
+const colOf = (i) => i % 9;
+const boxOf = (i) => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
+
+// Can number n go in square i? (not already in its row, column or box)
+function allowed(g, i, n) {
+  for (let j = 0; j < 81; j++) {
+    if (g[j] === n && j !== i && (rowOf(j) === rowOf(i) || colOf(j) === colOf(i) || boxOf(j) === boxOf(i))) return false;
+  }
+  return true;
+}
+
+function shuffled(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Fill every empty square; returns false if it can't be done.
+function fill(g) {
+  const i = g.indexOf(0);
+  if (i < 0) return true;
+  for (const n of shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9])) {
+    if (allowed(g, i, n)) {
+      g[i] = n;
+      if (fill(g)) return true;
+    }
+  }
+  g[i] = 0;
+  return false;
+}
+
+// How many solutions? We stop counting at 2, because 2 already means "not unique".
+function countSolutions(g) {
+  const i = g.indexOf(0);
+  if (i < 0) return 1;
+  let count = 0;
+  for (let n = 1; n <= 9 && count < 2; n++) {
+    if (allowed(g, i, n)) {
+      g[i] = n;
+      count += countSolutions(g);
+    }
+  }
+  g[i] = 0;
+  return count;
+}
+
+function newPuzzle(newLevel) {
+  if (newLevel) level = newLevel;
+  solution = new Array(81).fill(0);
+  fill(solution);
+  const puzzle = solution.slice();
+  let holes = 0;
+  for (const i of shuffled([...Array(81).keys()])) {
+    if (holes >= HOLES[level]) break;
+    const keep = puzzle[i];
+    puzzle[i] = 0;
+    if (countSolutions(puzzle.slice()) === 1) holes++;
+    else puzzle[i] = keep;                     // removing it would allow two answers: put it back
+  }
+  given = puzzle.map((n) => n !== 0);
+  grid = puzzle;
+  picked = null;
+  done = false;
+  seconds = 0;
+  clearInterval(timer);
+  timer = setInterval(() => { if (!done) { seconds++; updateTime(); } }, 1000);
+  note.textContent = '';
+  document.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+  updateTime();
+  draw();
+}
+
+function put(n) {
+  if (picked === null || given[picked] || done) return;
+  grid[picked] = n;
+  draw();
+  if (grid.every((v, i) => v === solution[i])) {
+    done = true;
+    const key = 'oyun-sudoku-' + level;
+    const old = Number(localStorage.getItem(key));
+    if (!old || seconds < old) localStorage.setItem(key, String(seconds));
+    note.textContent = Oyun.t(`Tebrikler! ${seconds} saniyede çözdün.`, `Well done! Solved in ${seconds} seconds.`);
+    updateTime();
+  }
+}
+
+function updateTime() {
+  document.getElementById('time').textContent = seconds;
+  const best = localStorage.getItem('oyun-sudoku-' + level);
+  document.getElementById('best').textContent = best ? best + ' s' : '—';
+}
+
+function draw() {
+  gridBox.querySelectorAll('button').forEach((square, i) => {
+    const n = grid[i];
+    square.textContent = n || '';
+    square.className = given[i] ? 'given' : '';
+    if (picked !== null && n && n === grid[picked]) square.classList.add('same');
+    if (i === picked) square.classList.add('picked');
+    if (showMistakes && n && !given[i] && n !== solution[i]) square.classList.add('wrong');
+  });
+}
+
+// 81 squares and the number buttons, made once
+for (let i = 0; i < 81; i++) {
+  const square = document.createElement('button');
+  square.type = 'button';
+  square.setAttribute('aria-label', Oyun.t('Satır ', 'Row ') + (rowOf(i) + 1) + ', ' + Oyun.t('sütun ', 'column ') + (colOf(i) + 1));
+  square.addEventListener('click', () => { picked = i; draw(); });
+  gridBox.appendChild(square);
+}
+const numbers = document.getElementById('numbers');
+for (let n = 1; n <= 10; n++) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = n === 10 ? '⌫' : n;
+  button.setAttribute('aria-label', n === 10 ? Oyun.t('Sil', 'Clear') : String(n));
+  button.addEventListener('click', () => put(n === 10 ? 0 : n));
+  numbers.appendChild(button);
+}
+
+document.addEventListener('keydown', (event) => {
+  if (/^[1-9]$/.test(event.key)) put(Number(event.key));
+  if (['0', 'Backspace', 'Delete'].includes(event.key)) put(0);
+  const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
+  if (moves[event.key] !== undefined) {
+    event.preventDefault();
+    picked = picked === null ? 0 : (picked + moves[event.key] + 81) % 81;
+    draw();
+  }
+});
+
+document.querySelectorAll('[data-level]').forEach((b) => b.addEventListener('click', () => newPuzzle(b.dataset.level)));
+const checkButton = document.getElementById('check');
+checkButton.addEventListener('click', () => {
+  showMistakes = !showMistakes;
+  checkButton.setAttribute('aria-pressed', String(showMistakes));
+  draw();
+});
+
+newPuzzle('easy');
+</script>
+</body>
+</html>
