@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Satranç — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  /* The board: 8 × 8 buttons. Light and dark squares like a wooden board. */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: min(400px, 100%);
+    margin: 0 auto;
+    border: 6px ridge #8b5a2b;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .board button {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    font: 34px/1 "Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS", serif;
+    cursor: pointer;
+    position: relative;
+    touch-action: manipulation;
+  }
+  .board .light { background: #f0d9b5; }
+  .board .dark { background: #b58863; }
+  .board .last { box-shadow: inset 0 0 0 100px rgba(255, 255, 0, .35); }
+  .board .picked { box-shadow: inset 0 0 0 3px #00f; }
+  .board .check { box-shadow: inset 0 0 0 100px rgba(255, 0, 0, .45); }
+  /* A dot on the squares the picked piece can go to */
+  .board .target::after {
+    content: "";
+    position: absolute;
+    inset: 38%;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .3);
+  }
+  /* White pieces: white with a black outline. Black pieces: black. */
+  .board .white { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 1px 1px 0 #000, -1px -1px 0 #000; }
+  .board .black { color: #000; }
+  .turn {
+    min-height: 1.6em;
+    font-weight: bold;
+    margin: 8px 0 0;
+  }
+  @media (max-width: 640px) {
+    .board button { font-size: 28px; }
+  }
+</style>
+</head>
+<body data-title-en="Chess — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Chess">Satranç</h1>
+  </header>
+  <div class="game-body">
+    <div class="game-btns" role="group" aria-label="Oyun türü">
+      <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
+      <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
+      <button class="btn" type="button" id="undo" data-en="Undo">Geri al</button>
+    </div>
+    <p></p>
+    <div class="board" id="board" aria-label="Satranç tahtası"></div>
+    <p class="turn" id="status" role="status"></p>
+    <p class="help" data-en="Click a piece, then click where it should go. Castling, en passant and promotion (always to a queen) work. Against the computer you play white.">Bir taşa tıkla, sonra gideceği kareye tıkla. Rok, geçerken alma ve terfi (hep vezir) çalışır. Bilgisayara karşı beyazla oynarsın.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Chess (Satranç)
+   The board is 8 rows of 8 letters. Capital letters are white, small letters black:
+   K king, Q queen, R rook, B bishop, N knight, P pawn, and '.' is an empty square.
+   Row 0 is the top of the board (black's side).
+
+   A "position" is: the board, whose turn it is, who may still castle, and the
+   square where an en passant capture is possible (or null).
+   The computer looks 4 moves ahead (its move, your answer, its next move, your answer) and
+   picks the move that leaves it with the most material.
+   ========================================================================== */
+
+const START = [
+  'rnbqkbnr',
+  'pppppppp',
+  '........',
+  '........',
+  '........',
+  '........',
+  'PPPPPPPP',
+  'RNBQKBNR'
+];
+
+const SYMBOLS = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+
+const boardBox = document.getElementById('board');
+const statusText = document.getElementById('status');
+
+let position;          // the current position
+let history = [];      // earlier positions, for "Undo"
+let mode = 'computer'; // 'computer' or 'two'
+let picked = null;     // the square of the piece you clicked: [row, column]
+let lastMove = null;
+let thinking = false;
+
+/* ---------- Small helpers ---------- */
+
+const isWhite = (piece) => piece !== '.' && piece === piece.toUpperCase();
+const colourOf = (piece) => (piece === '.' ? null : isWhite(piece) ? 'w' : 'b');
+const onBoard = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const other = (colour) => (colour === 'w' ? 'b' : 'w');
+
+function newPosition() {
+  return {
+    board: START.map((row) => row.split('')),
+    turn: 'w',
+    castle: { K: true, Q: true, k: true, q: true },   // K/Q: white king/queen side, k/q: black
+    enPassant: null
+  };
+}
+
+/* ---------- Which squares does a colour attack? ---------- */
+
+function isAttacked(board, r, c, by) {
+  // Pawns
+  const pawnRow = by === 'w' ? r + 1 : r - 1;
+  for (const dc of [-1, 1]) {
+    if (onBoard(pawnRow, c + dc) && board[pawnRow][c + dc] === (by === 'w' ? 'P' : 'p')) return true;
+  }
+  // Knights and king
+  const jumps = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (const [dr, dc] of jumps) {
+    if (onBoard(r + dr, c + dc) && board[r + dr][c + dc] === (by === 'w' ? 'N' : 'n')) return true;
+  }
+  for (const [dr, dc] of steps) {
+    if (onBoard(r + dr, c + dc) && board[r + dr][c + dc] === (by === 'w' ? 'K' : 'k')) return true;
+  }
+  // Rooks, bishops and queens: slide until something is in the way
+  for (const [dr, dc] of steps) {
+    const straight = dr === 0 || dc === 0;
+    for (let i = 1; i < 8; i++) {
+      const rr = r + dr * i;
+      const cc = c + dc * i;
+      if (!onBoard(rr, cc)) break;
+      const piece = board[rr][cc];
+      if (piece === '.') continue;
+      if (colourOf(piece) === by) {
+        const type = piece.toLowerCase();
+        if (type === 'q' || (straight && type === 'r') || (!straight && type === 'b')) return true;
+      }
+      break;
+    }
+  }
+  return false;
+}
+
+function kingSquare(board, colour) {
+  const king = colour === 'w' ? 'K' : 'k';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === king) return [r, c];
+  return null;
+}
+
+function inCheck(pos, colour) {
+  const [r, c] = kingSquare(pos.board, colour);
+  return isAttacked(pos.board, r, c, other(colour));
+}
+
+/* ---------- All moves ---------- */
+
+// Every move that follows how the pieces move (it may still leave your king in check).
+function possibleMoves(pos) {
+  const { board, turn } = pos;
+  const list = [];
+  const add = (from, to, extra) => list.push({ from, to, ...extra });
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (colourOf(piece) !== turn) continue;
+      const type = piece.toLowerCase();
+
+      if (type === 'p') {
+        const dir = turn === 'w' ? -1 : 1;
+        const startRow = turn === 'w' ? 6 : 1;
+        const lastRow = turn === 'w' ? 0 : 7;
+        const promote = r + dir === lastRow ? { promote: true } : {};
+        if (onBoard(r + dir, c) && board[r + dir][c] === '.') {
+          add([r, c], [r + dir, c], promote);
+          if (r === startRow && board[r + 2 * dir][c] === '.') add([r, c], [r + 2 * dir, c], { double: true });
+        }
+        for (const dc of [-1, 1]) {
+          const rr = r + dir;
+          const cc = c + dc;
+          if (!onBoard(rr, cc)) continue;
+          if (colourOf(board[rr][cc]) === other(turn)) add([r, c], [rr, cc], promote);
+          if (pos.enPassant && pos.enPassant[0] === rr && pos.enPassant[1] === cc) add([r, c], [rr, cc], { enPassant: true });
+        }
+        continue;
+      }
+
+      const jumps = { n: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]],
+                      k: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] };
+      const slides = { r: [[1, 0], [-1, 0], [0, 1], [0, -1]],
+                       b: [[1, 1], [1, -1], [-1, 1], [-1, -1]],
+                       q: [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] };
+
+      if (jumps[type]) {
+        for (const [dr, dc] of jumps[type]) {
+          const rr = r + dr;
+          const cc = c + dc;
+          if (onBoard(rr, cc) && colourOf(board[rr][cc]) !== turn) add([r, c], [rr, cc]);
+        }
+      } else {
+        for (const [dr, dc] of slides[type]) {
+          for (let i = 1; i < 8; i++) {
+            const rr = r + dr * i;
+            const cc = c + dc * i;
+            if (!onBoard(rr, cc) || colourOf(board[rr][cc]) === turn) break;
+            add([r, c], [rr, cc]);
+            if (board[rr][cc] !== '.') break;      // captured something: stop sliding
+          }
+        }
+      }
+
+      // Castling: king and rook haven't moved, the squares between are empty,
+      // and the king is not in check and doesn't pass through an attacked square.
+      if (type === 'k') {
+        const row = turn === 'w' ? 7 : 0;
+        const kingSide = turn === 'w' ? 'K' : 'k';
+        const queenSide = turn === 'w' ? 'Q' : 'q';
+        const enemy = other(turn);
+        if (r === row && c === 4 && !isAttacked(board, row, 4, enemy)) {
+          if (pos.castle[kingSide] && board[row][5] === '.' && board[row][6] === '.' &&
+              !isAttacked(board, row, 5, enemy) && !isAttacked(board, row, 6, enemy)) {
+            add([r, c], [row, 6], { castle: 'king' });
+          }
+          if (pos.castle[queenSide] && board[row][3] === '.' && board[row][2] === '.' && board[row][1] === '.' &&
+              !isAttacked(board, row, 3, enemy) && !isAttacked(board, row, 2, enemy)) {
+            add([r, c], [row, 2], { castle: 'queen' });
+          }
+        }
+      }
+    }
+  }
+  return list;
+}
+
+// Make a move and return the new position (the old one is not changed).
+function play(pos, move) {
+  const board = pos.board.map((row) => row.slice());
+  const [fr, fc] = move.from;
+  const [tr, tc] = move.to;
+  let piece = board[fr][fc];
+  const captured = board[tr][tc];
+  board[fr][fc] = '.';
+  if (move.promote) piece = pos.turn === 'w' ? 'Q' : 'q';
+  board[tr][tc] = piece;
+  if (move.enPassant) board[fr][tc] = '.';                   // the pawn taken en passant
+  if (move.castle === 'king') { board[tr][5] = board[tr][7]; board[tr][7] = '.'; }
+  if (move.castle === 'queen') { board[tr][3] = board[tr][0]; board[tr][0] = '.'; }
+
+  // A king or rook that moves (or a rook that is captured) loses its castling right.
+  const castle = { ...pos.castle };
+  const touched = (r, c) => {
+    if (r === 7 && c === 4) { castle.K = false; castle.Q = false; }
+    if (r === 0 && c === 4) { castle.k = false; castle.q = false; }
+    if (r === 7 && c === 7) castle.K = false;
+    if (r === 7 && c === 0) castle.Q = false;
+    if (r === 0 && c === 7) castle.k = false;
+    if (r === 0 && c === 0) castle.q = false;
+  };
+  touched(fr, fc);
+  touched(tr, tc);
+
+  return {
+    board,
+    turn: other(pos.turn),
+    castle,
+    enPassant: move.double ? [(fr + tr) / 2, fc] : null,
+    captured
+  };
+}
+
+// The moves that don't leave your own king in check.
+function legalMoves(pos) {
+  return possibleMoves(pos).filter((move) => !inCheck(play(pos, move), pos.turn));
+}
+
+/* ---------- The computer ---------- */
+
+// How good the position is for white (negative = good for black).
+function evaluate(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (piece === '.') continue;
+      const type = piece.toLowerCase();
+      let value = VALUES[type];
+      // Knights, bishops and pawns like the centre; pawns like to move forward.
+      const centre = 3.5 - Math.max(Math.abs(3.5 - r), Math.abs(3.5 - c));
+      if (type === 'n' || type === 'b') value += centre * 8;
+      if (type === 'p') value += centre * 4 + (isWhite(piece) ? 6 - r : r - 1) * 6;
+      score += isWhite(piece) ? value : -value;
+    }
+  }
+  return score;
+}
+
+// "Negamax" with alpha-beta: the best score the side to move can reach in `depth` moves.
+function search(pos, depth, alpha, beta) {
+  const moves = legalMoves(pos);
+  if (!moves.length) return inCheck(pos, pos.turn) ? -100000 - depth : 0;   // mate or stalemate
+  if (depth === 0) return (pos.turn === 'w' ? 1 : -1) * evaluate(pos.board);
+  // Look at captures first: alpha-beta then skips more bad moves.
+  moves.sort((a, b) => (pos.board[b.to[0]][b.to[1]] !== '.') - (pos.board[a.to[0]][a.to[1]] !== '.'));
+  for (const move of moves) {
+    const score = -search(play(pos, move), depth - 1, -beta, -alpha);
+    if (score >= beta) return score;
+    if (score > alpha) alpha = score;
+  }
+  return alpha;
+}
+
+function computerMove() {
+  const moves = legalMoves(position);
+  let best = [];
+  let bestScore = -Infinity;
+  for (const move of moves) {
+    // Moves that are clearly worse than the best one so far are not searched to the end.
+    const score = -search(play(position, move), 3, -Infinity, -(bestScore - 1));
+    if (score > bestScore) { bestScore = score; best = [move]; }
+    else if (score === bestScore) best.push(move);
+  }
+  return best[Math.floor(Math.random() * best.length)];   // a little variety between equal moves
+}
+
+/* ---------- Playing ---------- */
+
+function doMove(move) {
+  history.push(position);
+  position = play(position, move);
+  lastMove = move;
+  picked = null;
+  draw();
+  if (mode === 'computer' && position.turn === 'b' && !gameOver()) {
+    thinking = true;
+    statusText.textContent = Oyun.t('Bilgisayar düşünüyor...', 'The computer is thinking...');
+    // setTimeout lets the browser draw your move before the computer starts thinking.
+    setTimeout(() => {
+      const reply = computerMove();
+      history.push(position);
+      position = play(position, reply);
+      lastMove = reply;
+      thinking = false;
+      draw();
+    }, 50);
+  }
+}
+
+function gameOver() {
+  return legalMoves(position).length === 0;
+}
+
+function clickSquare(r, c) {
+  if (thinking || gameOver()) return;
+  if (mode === 'computer' && position.turn !== 'w') return;
+  const piece = position.board[r][c];
+
+  if (picked) {
+    const move = legalMoves(position).find((m) =>
+      m.from[0] === picked[0] && m.from[1] === picked[1] && m.to[0] === r && m.to[1] === c);
+    if (move) {
+      doMove(move);
+      return;
+    }
+  }
+  picked = colourOf(piece) === position.turn ? [r, c] : null;
+  draw();
+}
+
+/* ---------- Drawing the board ---------- */
+
+function draw() {
+  const moves = legalMoves(position);
+  const targets = picked ? moves.filter((m) => m.from[0] === picked[0] && m.from[1] === picked[1]) : [];
+  const checked = inCheck(position, position.turn) ? kingSquare(position.board, position.turn) : null;
+
+  boardBox.querySelectorAll('button').forEach((square) => {
+    const r = Number(square.dataset.row);
+    const c = Number(square.dataset.column);
+    const piece = position.board[r][c];
+    // ︎ asks for the plain text symbol, so phones don't draw the pawn as an emoji.
+    square.textContent = piece === '.' ? '' : SYMBOLS[piece.toLowerCase()] + '︎';
+    square.className = ((r + c) % 2 ? 'dark' : 'light') + (piece === '.' ? '' : isWhite(piece) ? ' white' : ' black');
+    const same = (sq) => sq && sq[0] === r && sq[1] === c;
+    if (lastMove && (same(lastMove.from) || same(lastMove.to))) square.classList.add('last');
+    if (same(picked)) square.classList.add('picked');
+    if (same(checked)) square.classList.add('check');
+    if (targets.some((m) => same(m.to))) square.classList.add('target');
+  });
+
+  const side = position.turn === 'w' ? Oyun.t('Beyaz', 'White') : Oyun.t('Siyah', 'Black');
+  if (!moves.length && checked) {
+    statusText.textContent = Oyun.t('Şah mat! ', 'Checkmate! ') + (position.turn === 'w' ? Oyun.t('Siyah', 'Black') : Oyun.t('Beyaz', 'White')) + Oyun.t(' kazandı.', ' wins.');
+  } else if (!moves.length) {
+    statusText.textContent = Oyun.t('Pat: berabere.', 'Stalemate: a draw.');
+  } else {
+    statusText.textContent = Oyun.t('Sıra: ', 'To move: ') + side + (checked ? Oyun.t(' — Şah!', ' — Check!') : '');
+  }
+}
+
+function newGame(newMode) {
+  if (newMode) mode = newMode;
+  position = newPosition();
+  history = [];
+  picked = null;
+  lastMove = null;
+  thinking = false;
+  document.querySelectorAll('[data-mode]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  });
+  draw();
+}
+
+// Build the 64 squares once.
+for (let r = 0; r < 8; r++) {
+  for (let c = 0; c < 8; c++) {
+    const square = document.createElement('button');
+    square.type = 'button';
+    square.dataset.row = r;
+    square.dataset.column = c;
+    square.setAttribute('aria-label', 'abcdefgh'[c] + (8 - r));
+    square.addEventListener('click', () => clickSquare(r, c));
+    boardBox.appendChild(square);
+  }
+}
+
+document.querySelectorAll('[data-mode]').forEach((button) => {
+  button.addEventListener('click', () => newGame(button.dataset.mode));
+});
+
+// Undo: against the computer, take back your move and its answer.
+document.getElementById('undo').addEventListener('click', () => {
+  if (thinking || !history.length) return;
+  const steps = mode === 'computer' ? (position.turn === 'w' ? 2 : 1) : 1;
+  for (let i = 0; i < steps && history.length; i++) position = history.pop();
+  picked = null;
+  lastMove = null;
+  draw();
+});
+
+newGame('computer');
+</script>
+</body>
+</html>
