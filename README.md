@@ -23,14 +23,18 @@ English one: edit both if you want both to match.
 | Projelerim (with the four demos) | `projeler.html` → `/projeler` | `en/projects.html` → `/en/projects` |
 | Yazılarım | `yazilar.html` → `/yazilar` | `en/writing.html` → `/en/writing` |
 | AI Resimlerim | `ai-resimlerim.html` → `/ai-resimlerim` | `en/ai-images.html` → `/en/ai-images` |
+| Ders Materyallerim (a files app) | `ders-materyallerim.html` → `/ders-materyallerim` | `en/study-materials.html` → `/en/study-materials` |
 | Playlist | `playlist.html` → `/playlist` | `en/playlist.html` → `/en/playlist` |
 
-The header, menu and footer are repeated in every page: to change the menu, change it in all ten files.
+The header, menu and footer are repeated in every page: to change the menu, change it in all twelve files.
 
 ## Pictures and videos (no code needed)
 Each folder has a `BENIOKU.txt` that explains it in Turkish.
 - **Home page background:** `img/arkaplan/arkaplan.jpg` (or `.png`). Repeated like tiles, at its own size.
 - **AI images:** `img/ai-resimler/1.jpg`, `2.jpg`, `3.jpg`… (`.png`, `.webp`, `.jpeg` work too). Don't skip a number.
+- **Study materials:** put any files (and folders) in `materyaller/`. They show up on `/ders-materyallerim` like a
+  Windows Explorer window and open in the browser: videos, audio, pictures, PDF, Markdown, text and code,
+  PowerPoint/Word/Excel (Microsoft's online viewer). Up to 25 MB per file when uploading on github.com.
 - **Playlist:** `playlist/videolar.txt`, one YouTube link per line, optionally ` | title` after it.
 
 ## Other files
@@ -40,6 +44,7 @@ Each folder has a `BENIOKU.txt` that explains it in Turkish.
 | `main.js` | Runs on every page: copy email, language cookie, clocks, degree bar, RGB ON, visitor counter, the cheat-code switch. |
 | `demos.js` | The four project demos (only on the projects page). |
 | `media.js` | Fills the AI images gallery and the playlist. |
+| `dosyalar.js` | The study materials files app. The list of files comes from GitHub's public API (jsDelivr if that fails), the files from this site. |
 | `troll.js`, `troll.css` | The cheat code. Loaded only when someone turns it on. |
 | `img/emoji-240.webp`, `img/emoji-480.webp` | The picture next to the intro. |
 | `404.html` | The blue-screen "page not found". |
