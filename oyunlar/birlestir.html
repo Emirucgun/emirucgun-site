@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Birleştir — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  /* The board: 4 × 4 squares. Each number has its own colour (see .v2, .v4 ...). */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: min(340px, 100%);
+    margin: 0 auto;
+    padding: 8px;
+    background: #8a7358;
+    border: 3px outset #b9a07f;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .grid div {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: #b9a07f;
+    font: bold 26px var(--verdana);
+    color: #fff;
+  }
+  .grid .v2 { background: #f3e7cf; color: #6b3e1f; }
+  .grid .v4 { background: #ead9b4; color: #6b3e1f; }
+  .grid .v8 { background: #e0a11b; }
+  .grid .v16 { background: #d97a1b; }
+  .grid .v32 { background: #c9521b; }
+  .grid .v64 { background: #b3261e; }
+  .grid .v128 { background: #1f8f8a; font-size: 22px; }
+  .grid .v256 { background: #283c8c; font-size: 22px; }
+  .grid .v512 { background: #6b2b8c; font-size: 22px; }
+  .grid .v1024 { background: #8e1b4f; font-size: 18px; }
+  .grid .v2048 { background: #e8c547; color: #000; font-size: 18px; }
+  .grid .big { background: #000; color: #e8c547; font-size: 16px; }
+  .grid .new { outline: 3px solid #fff; outline-offset: -3px; }
+  .note-line { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Merge — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Merge (2048 style)">Birleştir (2048 tarzı)</h1>
+  </header>
+  <div class="game-body">
+    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
+    <div class="grid" id="grid" aria-live="polite"></div>
+    <p class="note-line" id="note"></p>
+    <div class="game-btns">
+      <button class="btn" id="undo" type="button" data-en="Undo">Geri al</button>
+      <button class="btn" id="restart" type="button" data-en="New game">Yeni oyun</button>
+    </div>
+    <div class="pad" aria-label="Yön tuşları">
+      <button type="button" data-dir="up" aria-label="Yukarı">▲</button>
+      <button type="button" data-dir="left" aria-label="Sol">◀</button>
+      <button type="button" data-dir="down" aria-label="Aşağı">▼</button>
+      <button type="button" data-dir="right" aria-label="Sağ">▶</button>
+    </div>
+    <p class="help" data-en="Arrow keys, WASD or swipe: every number slides as far as it can. Two equal numbers that meet become one (2 + 2 = 4, 4 + 4 = 8 ...). After every move a new 2 (sometimes a 4) appears. Can you make 2048?">Ok tuşları, WASD ya da kaydırma: bütün sayılar gidebildiği yere kadar kayar. Karşılaşan iki aynı sayı birleşir (2 + 2 = 4, 4 + 4 = 8 ...). Her hamleden sonra yeni bir 2 (bazen 4) çıkar. 2048'i yapabilir misin?</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Merge (Birleştir) — slide the numbers, join equal ones
+   board is a list of 4 rows, each a list of 4 numbers (0 = empty).
+   To keep the code short, every move is done as "slide left": for the other
+   directions we turn or mirror the board first, slide left, and turn it back.
+   ========================================================================== */
+
+const gridBox = document.getElementById('grid');
+const noteText = document.getElementById('note');
+let board, score, previous, won, newSpot;
+
+// 16 squares, made once
+for (let i = 0; i < 16; i++) gridBox.appendChild(document.createElement('div'));
+
+function newGame() {
+  board = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  score = 0;
+  won = false;
+  previous = null;
+  addNumber();
+  addNumber();
+  noteText.textContent = '';
+  draw();
+}
+
+// Put a 2 (or, one time in ten, a 4) on a random empty square.
+function addNumber() {
+  const empty = [];
+  board.forEach((row, r) => row.forEach((value, c) => { if (!value) empty.push([r, c]); }));
+  if (!empty.length) return;
+  const [r, c] = empty[Math.floor(Math.random() * empty.length)];
+  board[r][c] = Math.random() < 0.9 ? 2 : 4;
+  newSpot = r * 4 + c;
+}
+
+// Slide one row to the left and join equal neighbours (each number joins only once per move).
+function slideRow(row) {
+  const numbers = row.filter((v) => v);
+  for (let i = 0; i < numbers.length - 1; i++) {
+    if (numbers[i] === numbers[i + 1]) {
+      numbers[i] *= 2;
+      score += numbers[i];
+      numbers.splice(i + 1, 1);
+    }
+  }
+  while (numbers.length < 4) numbers.push(0);
+  return numbers;
+}
+
+const mirror = (b) => b.map((row) => row.slice().reverse());
+const flip = (b) => b[0].map((_, c) => b.map((row) => row[c]));   // rows become columns
+
+function move(direction) {
+  const before = JSON.stringify(board);
+  const saved = { board: JSON.parse(before), score };
+  let b = board;
+  if (direction === 'right') b = mirror(b);
+  if (direction === 'up') b = flip(b);
+  if (direction === 'down') b = mirror(flip(b));
+  b = b.map(slideRow);
+  if (direction === 'right') b = mirror(b);
+  if (direction === 'up') b = flip(b);
+  if (direction === 'down') b = flip(mirror(b));
+  if (JSON.stringify(b) === before) return;      // nothing moved: not a move
+  previous = saved;
+  board = b;
+  addNumber();
+  draw();
+  if (!won && board.flat().includes(2048)) {
+    won = true;
+    noteText.textContent = Oyun.t('2048! Harika. İstersen devam et.', '2048! Great. Keep going if you like.');
+  } else if (!canMove()) {
+    noteText.textContent = Oyun.t('Hamle kalmadı. Oyun bitti!', 'No moves left. Game over!');
+  }
+}
+
+function canMove() {
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (!board[r][c]) return true;
+      if (c < 3 && board[r][c] === board[r][c + 1]) return true;
+      if (r < 3 && board[r][c] === board[r + 1][c]) return true;
+    }
+  }
+  return false;
+}
+
+function draw() {
+  gridBox.querySelectorAll('div').forEach((square, i) => {
+    const value = board[Math.floor(i / 4)][i % 4];
+    square.textContent = value || '';
+    square.className = (value ? (value > 2048 ? 'big' : 'v' + value) : '') + (i === newSpot ? ' new' : '');
+  });
+  document.getElementById('score').textContent = score;
+  document.getElementById('best').textContent = Oyun.best('birlestir', score);
+}
+
+Oyun.controls(move, gridBox);
+document.getElementById('restart').addEventListener('click', newGame);
+document.getElementById('undo').addEventListener('click', () => {
+  if (!previous) return;
+  board = previous.board;
+  score = previous.score;
+  previous = null;          // only one step back
+  newSpot = -1;
+  noteText.textContent = '';
+  draw();
+});
+
+newGame();
+</script>
+</body>
+</html>
