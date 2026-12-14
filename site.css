@@ -1,6 +1,7 @@
 /* ==========================================================================
    emirucgun.com — the stylesheet for every page of the main site
-   (index.html, projeler.html, yazilar.html, ai-resimlerim.html, playlist.html and the same under en/)
+   (index.html, projeler.html, yazilar.html, ai-resimlerim.html, playlist.html, oyunlar.html and the same under en/;
+   the games themselves in oyunlar/ also add oyunlar/oyun.css)
 
    The look: a simple personal home page, the way they looked around 2000.
    A centred white page, a menu box on the left, boxes with blue title bars,
@@ -11,7 +12,7 @@
      2. Basic rules for the whole page
      3. The page layout: header, menu, columns
      4. The boxes (each section of the page)
-     5. Buttons and the project demos (5b: AI images and playlist)
+     5. Buttons and the project demos (5b: AI images and playlist, 5c: games page)
      6. The footer, the QR window and the small "copied" message
      7. Phones (small screens)
      8. "Reduce motion" setting: switch animations off
@@ -826,6 +827,46 @@ input[type=range] {
   font-size: 12px;
 }
 
+/* ---------- 5c. Games page (oyunlar.html and en/games.html) ---------- */
+
+/* One row per game: a small picture on the left, the name, a sentence and a "Play" button. */
+.games {
+  list-style: none;
+  padding: 0;
+}
+
+.games li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-top: 1px dotted var(--line);
+}
+
+.games li > a {
+  flex: none;            /* the picture keeps its size next to long text */
+}
+
+.games li:first-child {
+  border-top: 0;
+}
+
+.games img {
+  display: block;
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 2px inset #ccc;
+}
+
+.games h3 {
+  margin-bottom: 4px;
+}
+
+.games p {
+  margin-bottom: 6px;
+}
+
 /* ---------- 6. The footer, the QR window and the "copied" message ---------- */
 .bottom {
   border-top: 3px double var(--line);
@@ -923,6 +964,10 @@ dialog.qr {
   }
   .menu li::before {
     content: "";
+  }
+  .games img {
+    width: 80px;
+    height: 80px;
   }
   .photo {
     width: 90px;

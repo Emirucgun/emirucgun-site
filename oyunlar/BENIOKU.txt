@@ -1,0 +1,25 @@
+OYUNLAR
+=======
+
+"Oyunlar" sayfası (oyunlar.html ve İngilizcesi en/games.html) bu klasördeki oyunları listeler.
+Her oyun tek bir .html dosyası; oyunun kodu o dosyanın en altında, açıklamalarıyla birlikte.
+
+  yilan.html           Yılan
+  mayin-tarlasi.html   Mayın Tarlası
+  otoban.html          Otoban (araba yarışı)
+  simit.html           Simit ve Martılar (labirent kovalamaca)
+
+  oyun.css             bütün oyun sayfalarının görünüşü
+  oyun.js              ortak yardımcılar: dil, en iyi puan, ok tuşları / kaydırma / ekran tuşları
+  resimler/            oyunlar sayfasındaki küçük resimler (120×120 piksel)
+
+YENİ OYUN EKLEMEK
+- En kolayı: yilan.html'in bir kopyasını al (örneğin tetris.html), adını ve kodunu değiştir.
+- oyunlar.html ve en/games.html içindeki <ul class="games"> listesine bir <li> ekle
+  (diğerlerini kopyala) ve resimler/ içine 120×120 bir resim koy.
+- Oyun sayfasının adresi .html olmadan çalışır: oyunlar/tetris.html -> /oyunlar/tetris
+- İngilizce: İngilizce sayfadan açılan oyunların adresinde ?lang=en olur. Bir yazının
+  İngilizcesini data-en="..." ile yaz, oyun.js onu kendisi değiştirir.
+
+En iyi puanlar sadece oyuncunun kendi tarayıcısında saklanır (localStorage), sunucu yok.
+Simit ve Martılar'ın labirentini simit.html'in başındaki MAZE listesinden değiştirebilirsin.
