@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Hafıza Kartları — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  .cards {
+    display: grid;
+    gap: 6px;
+    width: min(420px, 100%);
+    margin: 0 auto;
+  }
+  /* A closed card shows a small kilim pattern on its back; an open card shows its picture. */
+  .cards button {
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    font-size: clamp(22px, 7vw, 34px);
+    border: 2px outset #ddd;
+    background:
+      repeating-linear-gradient(45deg, #b3261e 0 6px, #8e1b1b 6px 12px),
+      #b3261e;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cards button.open,
+  .cards button.done {
+    background: #fbf6ea;
+    border-style: inset;
+    cursor: default;
+  }
+  .cards button.done { opacity: .55; }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Memory Cards — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Memory Cards">Hafıza Kartları</h1>
+  </header>
+  <div class="game-body">
+    <div class="game-btns" role="group" aria-label="Boyut">
+      <button class="btn" type="button" data-size="16" data-en="Easy (16)">Kolay (16)</button>
+      <button class="btn" type="button" data-size="24" data-en="Medium (24)">Orta (24)</button>
+      <button class="btn" type="button" data-size="36" data-en="Hard (36)">Zor (36)</button>
+    </div>
+    <p></p>
+    <p class="score"><span><span data-en="Tries">Deneme</span> <b id="tries">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
+    <div class="cards" id="cards"></div>
+    <p class="turn" id="note" role="status"></p>
+    <p class="help" data-en="Turn two cards over. If they show the same picture they stay open; if not, they close again. Remember where everything is and find all the pairs with as few tries as you can.">İki kart çevir. Aynı resimse açık kalırlar, değilse tekrar kapanırlar. Neyin nerede olduğunu aklında tut ve bütün çiftleri olabildiğince az denemede bul.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Memory Cards (Hafıza Kartları)
+   Every picture is on two cards. The cards are shuffled, you turn two at a time.
+   ========================================================================== */
+
+const PICTURES = ['🧿', '🌷', '☕', '🫖', '🥯', '🐈', '🕌', '⛵', '🍉', '🍅', '🌙', '⭐', '🐟', '🍋', '🧶', '🎻', '🦅', '🍒'];
+const box = document.getElementById('cards');
+const note = document.getElementById('note');
+
+let size, cards, first, second, tries, found, seconds, timer, waiting;
+
+function newGame(newSize) {
+  size = newSize || size || 16;
+  const pictures = PICTURES.slice(0, size / 2);
+  // Two of each, shuffled (Fisher–Yates: swap each card with a random earlier one)
+  cards = pictures.concat(pictures);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  first = second = null;
+  tries = found = seconds = 0;
+  waiting = false;
+  clearInterval(timer);
+  timer = null;
+  note.textContent = '';
+
+  box.style.gridTemplateColumns = `repeat(${size === 36 ? 6 : size === 24 ? 6 : 4}, 1fr)`;
+  box.innerHTML = '';
+  cards.forEach((picture, i) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.setAttribute('aria-label', Oyun.t('Kapalı kart', 'Closed card'));
+    card.addEventListener('click', () => turnCard(i, card));
+    box.appendChild(card);
+  });
+  document.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size)));
+  updateScore();
+}
+
+function turnCard(i, card) {
+  if (waiting || card.classList.contains('open') || card.classList.contains('done')) return;
+  if (!timer) timer = setInterval(() => { seconds++; updateScore(); }, 1000);
+  card.textContent = cards[i];
+  card.setAttribute('aria-label', cards[i]);
+  card.classList.add('open');
+  if (!first) {
+    first = { i, card };
+    return;
+  }
+  second = { i, card };
+  tries++;
+  if (cards[first.i] === cards[second.i]) {
+    first.card.classList.replace('open', 'done');
+    second.card.classList.replace('open', 'done');
+    found++;
+    first = second = null;
+    if (found === size / 2) finish();
+  } else {
+    // Not a pair: show them for a moment, then close both.
+    waiting = true;
+    setTimeout(() => {
+      [first.card, second.card].forEach((c) => {
+        c.textContent = '';
+        c.classList.remove('open');
+        c.setAttribute('aria-label', Oyun.t('Kapalı kart', 'Closed card'));
+      });
+      first = second = null;
+      waiting = false;
+    }, 800);
+  }
+  updateScore();
+}
+
+function finish() {
+  clearInterval(timer);
+  const key = 'oyun-hafiza-' + size;
+  const old = Number(localStorage.getItem(key));
+  if (!old || tries < old) localStorage.setItem(key, String(tries));
+  note.textContent = Oyun.t(`Bitti! ${tries} denemede, ${seconds} saniyede.`, `Done! ${tries} tries, ${seconds} seconds.`);
+  updateScore();
+}
+
+function updateScore() {
+  document.getElementById('tries').textContent = tries;
+  document.getElementById('time').textContent = seconds;
+  document.getElementById('best').textContent = localStorage.getItem('oyun-hafiza-' + size) || '—';
+}
+
+document.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => newGame(Number(b.dataset.size))));
+newGame(16);
+</script>
+</body>
+</html>

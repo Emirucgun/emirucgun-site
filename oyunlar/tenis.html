@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Masa Tenisi — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  canvas.screen { image-rendering: auto; }
+</style>
+</head>
+<body data-title-en="Table Tennis — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Table Tennis">Masa Tenisi</h1>
+  </header>
+  <div class="game-body">
+    <div class="game-btns" role="group" aria-label="Oyun türü">
+      <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
+      <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
+    </div>
+    <p></p>
+    <canvas class="screen" id="screen" width="480" height="320"></canvas>
+    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
+    <p class="help" data-en="First to 7 points wins. Left player: W and S (or drag on the left half of the table). Right player in a two-player game: up and down arrows (or drag on the right half). Against the computer you are on the left and can also use the arrows. Hitting the ball with the edge of the bat sends it at a sharper angle.">7 sayıyı ilk alan kazanır. Soldaki oyuncu: W ve S (ya da masanın sol yarısında parmağını kaydır). İki kişilikte sağdaki oyuncu: yukarı ve aşağı ok (ya da sağ yarıda kaydır). Bilgisayara karşı sen soldasın, okları da kullanabilirsin. Topa raketin ucuyla vurursan daha keskin açıyla gider.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Table Tennis (Masa Tenisi) — seen from above
+   Two bats move up and down; the ball bounces off the long sides of the table.
+   The computer's bat follows the ball, but it has a top speed and aims a little off, so it can be beaten.
+   ========================================================================== */
+
+const canvas = document.getElementById('screen');
+const pen = canvas.getContext('2d');
+const startButton = document.getElementById('start');
+const W = canvas.width;
+const H = canvas.height;
+const BAT_H = 60;
+const BAT_W = 10;
+const WIN = 7;
+const keys = {};
+
+let mode = 'computer', left, right, ball, state, lastTime, serveWait;
+
+function newGame(newMode) {
+  if (newMode) mode = newMode;
+  left = { x: 20, y: H / 2, score: 0 };
+  right = { x: W - 20 - BAT_W, y: H / 2, score: 0 };
+  serve(Math.random() < 0.5 ? 1 : -1);
+  state = 'playing';
+  startButton.textContent = Oyun.t('Durdur', 'Pause');
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  lastTime = performance.now();
+  requestAnimationFrame(frame);
+}
+
+// The ball starts in the middle and goes towards `direction` (1 = right, -1 = left) after a short wait.
+function serve(direction) {
+  ball = { x: W / 2, y: H / 2, vx: 260 * direction, vy: (Math.random() * 2 - 1) * 140, r: 6, miss: 0 };
+  serveWait = 0.8;
+}
+
+function moveBat(bat, up, down, seconds) {
+  bat.y += ((down ? 1 : 0) - (up ? 1 : 0)) * 320 * seconds;
+  bat.y = Math.max(BAT_H / 2, Math.min(H - BAT_H / 2, bat.y));
+}
+
+function bounceOff(bat, side) {
+  // Is the ball touching this bat?
+  const touchingX = side === 'left' ? ball.x - ball.r <= bat.x + BAT_W && ball.x > bat.x : ball.x + ball.r >= bat.x && ball.x < bat.x + BAT_W;
+  if (!touchingX || Math.abs(ball.y - bat.y) > BAT_H / 2 + ball.r) return;
+  if ((side === 'left' && ball.vx > 0) || (side === 'right' && ball.vx < 0)) return;
+  const where = (ball.y - bat.y) / (BAT_H / 2);          // -1 top edge ... +1 bottom edge
+  const speed = Math.min(620, Math.hypot(ball.vx, ball.vy) * 1.05);   // a bit faster every hit
+  const angle = where * 0.9;
+  ball.vx = speed * Math.cos(angle) * (side === 'left' ? 1 : -1);
+  ball.vy = speed * Math.sin(angle);
+  ball.miss = (Math.random() * 2 - 1) * 34;
+}
+
+function update(seconds) {
+  moveBat(left, keys.w || keys.W || (mode === 'computer' && keys.ArrowUp), keys.s || keys.S || (mode === 'computer' && keys.ArrowDown), seconds);
+  if (mode === 'two') {
+    moveBat(right, keys.ArrowUp, keys.ArrowDown, seconds);
+  } else {
+    // The computer only reacts when the ball comes its way, and moves at most 230 px a second.
+    // It also aims a little off (ball.miss, a new guess for every hit), like a real player.
+    const target = ball.vx > 0 ? ball.y + ball.miss : H / 2;
+    const step = Math.max(-230 * seconds, Math.min(230 * seconds, target - right.y));
+    right.y = Math.max(BAT_H / 2, Math.min(H - BAT_H / 2, right.y + step));
+  }
+
+  if (serveWait > 0) {
+    serveWait -= seconds;
+    return;
+  }
+  ball.x += ball.vx * seconds;
+  ball.y += ball.vy * seconds;
+  if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+  if (ball.y > H - ball.r) { ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy); }
+  bounceOff(left, 'left');
+  bounceOff(right, 'right');
+
+  if (ball.x < -20) point(right, 1);
+  if (ball.x > W + 20) point(left, -1);
+}
+
+function point(winner, direction) {
+  winner.score++;
+  if (winner.score >= WIN) {
+    state = 'over';
+    startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+    draw();
+    const who = mode === 'computer'
+      ? (winner === left ? Oyun.t('KAZANDIN!', 'YOU WIN!') : Oyun.t('BİLGİSAYAR KAZANDI', 'THE COMPUTER WINS'))
+      : (winner === left ? Oyun.t('SOLDAKİ KAZANDI', 'LEFT PLAYER WINS') : Oyun.t('SAĞDAKİ KAZANDI', 'RIGHT PLAYER WINS'));
+    message(who, left.score + ' – ' + right.score);
+    return;
+  }
+  serve(direction);
+}
+
+function frame(now) {
+  if (state !== 'playing') return;
+  const seconds = Math.min(0.03, (now - lastTime) / 1000);
+  lastTime = now;
+  update(seconds / 2);
+  if (state === 'playing') update(seconds / 2);
+  if (state !== 'playing') return;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  pen.fillStyle = '#1f6f4a';                          // the green table
+  pen.fillRect(0, 0, W, H);
+  pen.strokeStyle = '#fff';
+  pen.lineWidth = 3;
+  pen.strokeRect(1.5, 1.5, W - 3, H - 3);
+  pen.lineWidth = 1;
+  pen.beginPath();
+  pen.moveTo(0, H / 2);
+  pen.lineTo(W, H / 2);
+  pen.stroke();
+  pen.fillStyle = '#ddd';                             // the net
+  for (let y = 0; y < H; y += 12) pen.fillRect(W / 2 - 2, y, 4, 7);
+
+  pen.fillStyle = 'rgba(255,255,255,.85)';
+  pen.font = 'bold 36px "Courier New", monospace';
+  pen.textAlign = 'center';
+  pen.fillText(left.score, W / 2 - 50, 44);
+  pen.fillText(right.score, W / 2 + 50, 44);
+
+  pen.fillStyle = '#d01818';                          // red and black bats
+  pen.fillRect(left.x, left.y - BAT_H / 2, BAT_W, BAT_H);
+  pen.fillStyle = '#111';
+  pen.fillRect(right.x, right.y - BAT_H / 2, BAT_W, BAT_H);
+  pen.fillStyle = '#ff9f1a';                          // the orange ball
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  pen.fill();
+}
+
+function message(big, small) {
+  pen.fillStyle = 'rgba(0,0,0,.7)';
+  pen.fillRect(0, H / 2 - 40, W, 80);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, W / 2, H / 2 - 4);
+  pen.fillStyle = '#fff';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(small, W / 2, H / 2 + 22);
+}
+
+/* ---------- Keys and fingers ---------- */
+
+document.addEventListener('keydown', (event) => {
+  if (['ArrowUp', 'ArrowDown'].includes(event.key)) event.preventDefault();
+  keys[event.key] = true;
+  if (event.key === ' ' && event.target.tagName !== 'BUTTON') {
+    event.preventDefault();
+    startOrPause();
+  }
+});
+document.addEventListener('keyup', (event) => { keys[event.key] = false; });
+window.addEventListener('blur', () => Object.keys(keys).forEach((k) => { keys[k] = false; }));
+
+// A finger (or mouse button held down) on the left half moves the left bat, on the right half the right bat.
+function drag(event) {
+  if (state !== 'playing' || (event.pointerType === 'mouse' && !event.buttons)) return;
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left) * (W / box.width);
+  const y = (event.clientY - box.top) * (H / box.height);
+  const bat = x < W / 2 || mode === 'computer' ? left : right;
+  bat.y = Math.max(BAT_H / 2, Math.min(H - BAT_H / 2, y));
+}
+canvas.addEventListener('pointerdown', (event) => {
+  canvas.setPointerCapture(event.pointerId);
+  if (state === 'ready' || state === 'over') newGame();
+  drag(event);
+});
+canvas.addEventListener('pointermove', drag);
+canvas.style.touchAction = 'none';
+
+function startOrPause() {
+  if (state === 'playing') {
+    state = 'paused';
+    startButton.textContent = Oyun.t('Devam', 'Resume');
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam için Boşluk', 'Space to resume'));
+  } else if (state === 'paused') {
+    state = 'playing';
+    startButton.textContent = Oyun.t('Durdur', 'Pause');
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  } else {
+    newGame();
+  }
+}
+startButton.addEventListener('click', () => {
+  startOrPause();
+  startButton.blur();
+});
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  newGame(b.dataset.mode);
+  b.blur();
+}));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') startOrPause();
+});
+
+// The first screen
+left = { x: 20, y: H / 2, score: 0 };
+right = { x: W - 20 - BAT_W, y: H / 2, score: 0 };
+ball = { x: W / 2, y: H / 2, r: 6 };
+state = 'ready';
+startButton.textContent = Oyun.t('Başla', 'Start');
+document.querySelector('[data-mode="computer"]').setAttribute('aria-pressed', 'true');
+draw();
+message(Oyun.t('MASA TENİSİ', 'TABLE TENNIS'), Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
+</script>
+</body>
+</html>

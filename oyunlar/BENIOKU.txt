@@ -17,6 +17,9 @@ Her oyun tek bir .html dosyası; oyunun kodu o dosyanın en altında, açıklama
   kilim.html           Kilim Blokları (düşen bloklar)
   birlestir.html       Birleştir (2048 tarzı)
   tugla.html           Tuğla Kırma
+  dama.html            Dama (Türk daması)
+  hafiza.html          Hafıza Kartları
+  tenis.html           Masa Tenisi
 
   oyun.css             bütün oyun sayfalarının görünüşü
   oyun.js              ortak yardımcılar: dil, en iyi puan, ok tuşları / kaydırma / ekran tuşları

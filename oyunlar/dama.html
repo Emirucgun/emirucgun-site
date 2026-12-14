@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Dama — Oyunlar — Emir Uçgun</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/oyunlar/oyun.css">
+<style>
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: min(400px, 100%);
+    margin: 0 auto;
+    border: 6px ridge #8b5a2b;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .board button {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1px solid #a8875a;
+    background: #e8cf9e;
+    cursor: pointer;
+    position: relative;
+    touch-action: manipulation;
+  }
+  .board .alt { background: #dcc08a; }
+  .board .last { box-shadow: inset 0 0 0 100px rgba(255, 255, 0, .3); }
+  .board .picked { box-shadow: inset 0 0 0 3px #00f; }
+  .board .target::after {
+    content: "";
+    position: absolute;
+    inset: 38%;
+    border-radius: 50%;
+    background: rgba(0, 120, 0, .55);
+  }
+  /* A piece (taş) is a round disc; a king (dama) has a gold ring. */
+  .board i {
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+    border: 2px solid #000;
+  }
+  .board i.white { background: #fbf6ea; }
+  .board i.black { background: #2b1a12; border-color: #000; }
+  .board i.king { box-shadow: inset 0 0 0 4px #e8c547; }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+</style>
+</head>
+<body data-title-en="Turkish Draughts (Dama) — Games — Emir Uçgun">
+<div class="game-page">
+  <header class="game-bar">
+    <a href="/oyunlar" data-en="« Games">« Oyunlar</a>
+    <h1 data-en="Turkish Draughts (Dama)">Dama</h1>
+  </header>
+  <div class="game-body">
+    <div class="game-btns" role="group" aria-label="Oyun türü">
+      <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
+      <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
+      <button class="btn" type="button" id="undo" data-en="Undo">Geri al</button>
+    </div>
+    <p></p>
+    <div class="board" id="board" aria-label="Dama tahtası"></div>
+    <p class="turn" id="status" role="status"></p>
+    <p class="help" data-en="Turkish draughts: pieces move one square forward or sideways (never diagonally, never back). Jump over an enemy piece next to you to take it. Taking is a must, and you must take as many pieces as you can. A piece that reaches the last row becomes a king (gold ring), which moves any distance like a rook. Against the computer you play white.">Türk daması: taşlar bir kare ileri ya da yana gider (çapraz ve geri gitmez). Yanındaki rakip taşın üstünden atlayarak onu alırsın. Taş almak zorunludur ve alabildiğin en çok taşı almalısın. Son sıraya ulaşan taş dama olur (altın halka), kale gibi istediği kadar gider. Bilgisayara karşı beyazla oynarsın.</p>
+  </div>
+</div>
+
+<script src="/oyunlar/oyun.js"></script>
+<script>
+/* ==========================================================================
+   Turkish draughts (Dama)
+   board[row][column] is 'w' / 'b' (a white / black piece), 'W' / 'B' (a king) or '.'.
+   White starts on rows 5 and 6 and moves up (towards row 0); black the other way.
+
+   A move is { from: [r, c], to: [r, c], taken: [[r, c], ...] }. For a capture,
+   "to" is where the piece ends after all its jumps.
+   ========================================================================== */
+
+const boardBox = document.getElementById('board');
+const statusText = document.getElementById('status');
+const DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+let board, turn, history, mode = 'computer', picked = null, lastMove = null, thinking = false;
+
+const colourOf = (p) => (p === '.' ? null : p.toLowerCase());
+const isKing = (p) => p === 'W' || p === 'B';
+const other = (side) => (side === 'w' ? 'b' : 'w');
+const onBoard = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const forward = (side) => (side === 'w' ? -1 : 1);
+
+function startBoard() {
+  return Array.from({ length: 8 }, (_, r) =>
+    new Array(8).fill(r === 1 || r === 2 ? 'b' : r === 5 || r === 6 ? 'w' : '.'));
+}
+
+// The directions a piece may go: kings every way, plain pieces forward and sideways.
+function directionsFor(piece) {
+  if (isKing(piece)) return DIRECTIONS;
+  return DIRECTIONS.filter(([dr]) => dr !== -forward(colourOf(piece)));
+}
+
+/* ---------- Captures: follow every chain of jumps ---------- */
+
+function captureChains(b, r, c, piece, cameFrom, taken, start, results) {
+  let jumped = false;
+  for (const [dr, dc] of directionsFor(piece)) {
+    if (cameFrom && dr === -cameFrom[0] && dc === -cameFrom[1]) continue;   // no turning straight back
+    if (isKing(piece)) {
+      // A king slides over empty squares, jumps one enemy piece, and may stop on any empty square behind it.
+      let rr = r + dr;
+      let cc = c + dc;
+      while (onBoard(rr, cc) && b[rr][cc] === '.') { rr += dr; cc += dc; }
+      if (!onBoard(rr, cc) || colourOf(b[rr][cc]) !== other(colourOf(piece))) continue;
+      const enemy = [rr, cc];
+      rr += dr;
+      cc += dc;
+      while (onBoard(rr, cc) && b[rr][cc] === '.') {
+        jumped = true;
+        jumpAndGoOn(b, r, c, enemy, rr, cc, piece, [dr, dc], taken, start, results);
+        rr += dr;
+        cc += dc;
+      }
+    } else {
+      const er = r + dr, ec = c + dc, lr = r + 2 * dr, lc = c + 2 * dc;
+      if (onBoard(lr, lc) && colourOf(b[er][ec]) === other(colourOf(piece)) && b[lr][lc] === '.') {
+        jumped = true;
+        jumpAndGoOn(b, r, c, [er, ec], lr, lc, piece, [dr, dc], taken, start, results);
+      }
+    }
+  }
+  if (!jumped && taken.length) results.push({ from: start, to: [r, c], taken: taken.slice() });
+}
+
+function jumpAndGoOn(b, r, c, enemy, lr, lc, piece, direction, taken, start, results) {
+  const copy = b.map((row) => row.slice());
+  copy[r][c] = '.';
+  copy[enemy[0]][enemy[1]] = '.';       // in Turkish draughts the taken piece leaves at once
+  copy[lr][lc] = piece;
+  captureChains(copy, lr, lc, piece, direction, taken.concat([enemy]), start, results);
+}
+
+/* ---------- All legal moves ---------- */
+
+function legalMoves(b, side) {
+  let captures = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (colourOf(b[r][c]) === side) captureChains(b, r, c, b[r][c], null, [], [r, c], captures);
+  }
+  if (captures.length) {
+    // You must take the most pieces you can.
+    const most = Math.max(...captures.map((m) => m.taken.length));
+    return captures.filter((m) => m.taken.length === most);
+  }
+  const moves = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const piece = b[r][c];
+    if (colourOf(piece) !== side) continue;
+    for (const [dr, dc] of directionsFor(piece)) {
+      let rr = r + dr;
+      let cc = c + dc;
+      while (onBoard(rr, cc) && b[rr][cc] === '.') {
+        moves.push({ from: [r, c], to: [rr, cc], taken: [] });
+        if (!isKing(piece)) break;         // plain pieces go one square only
+        rr += dr;
+        cc += dc;
+      }
+    }
+  }
+  return moves;
+}
+
+function play(b, move) {
+  const n = b.map((row) => row.slice());
+  let piece = n[move.from[0]][move.from[1]];
+  n[move.from[0]][move.from[1]] = '.';
+  move.taken.forEach(([r, c]) => { n[r][c] = '.'; });
+  const lastRow = colourOf(piece) === 'w' ? 0 : 7;
+  if (move.to[0] === lastRow) piece = piece.toUpperCase();   // becomes a king
+  n[move.to[0]][move.to[1]] = piece;
+  return n;
+}
+
+/* ---------- The computer ---------- */
+
+function evaluate(b) {   // good for black = positive
+  let score = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c];
+    if (p === '.') continue;
+    const value = isKing(p) ? 350 : 100 + (colourOf(p) === 'b' ? r : 7 - r) * 4;
+    score += colourOf(p) === 'b' ? value : -value;
+  }
+  return score;
+}
+
+function search(b, side, depth, alpha, beta) {
+  const moves = legalMoves(b, side);
+  if (!moves.length) return -100000 - depth;                    // no moves (or no pieces): lost
+  if (depth === 0) return (side === 'b' ? 1 : -1) * evaluate(b);
+  for (const move of moves) {
+    const score = -search(play(b, move), other(side), depth - 1, -beta, -alpha);
+    if (score >= beta) return score;
+    if (score > alpha) alpha = score;
+  }
+  return alpha;
+}
+
+function computerMove() {
+  const moves = legalMoves(board, 'b');
+  let best = [];
+  let bestScore = -Infinity;
+  for (const move of moves) {
+    const score = -search(play(board, move), 'w', 4, -Infinity, -(bestScore - 1));
+    if (score > bestScore) { bestScore = score; best = [move]; }
+    else if (score === bestScore) best.push(move);
+  }
+  return best[Math.floor(Math.random() * best.length)];
+}
+
+/* ---------- Playing ---------- */
+
+function doMove(move) {
+  history.push({ board, turn });
+  board = play(board, move);
+  turn = other(turn);
+  lastMove = move;
+  picked = null;
+  draw();
+  if (mode === 'computer' && turn === 'b' && legalMoves(board, 'b').length) {
+    thinking = true;
+    statusText.textContent = Oyun.t('Bilgisayar düşünüyor...', 'The computer is thinking...');
+    setTimeout(() => {
+      const reply = computerMove();
+      history.push({ board, turn });
+      board = play(board, reply);
+      turn = 'w';
+      lastMove = reply;
+      thinking = false;
+      draw();
+    }, 50);
+  }
+}
+
+function clickSquare(r, c) {
+  if (thinking) return;
+  if (mode === 'computer' && turn !== 'w') return;
+  const moves = legalMoves(board, turn);
+  if (!moves.length) return;
+  if (picked) {
+    const move = moves.find((m) => m.from[0] === picked[0] && m.from[1] === picked[1] && m.to[0] === r && m.to[1] === c);
+    if (move) return doMove(move);
+  }
+  picked = moves.some((m) => m.from[0] === r && m.from[1] === c) ? [r, c] : null;
+  draw();
+}
+
+function draw() {
+  const moves = legalMoves(board, turn);
+  const targets = picked ? moves.filter((m) => m.from[0] === picked[0] && m.from[1] === picked[1]).map((m) => m.to) : [];
+  boardBox.querySelectorAll('button').forEach((square) => {
+    const r = Number(square.dataset.row);
+    const c = Number(square.dataset.column);
+    const p = board[r][c];
+    const same = (sq) => sq && sq[0] === r && sq[1] === c;
+    square.className = (r + c) % 2 ? 'alt' : '';
+    if (lastMove && (same(lastMove.from) || same(lastMove.to))) square.classList.add('last');
+    if (same(picked)) square.classList.add('picked');
+    if (targets.some(same)) square.classList.add('target');
+    square.innerHTML = p === '.' ? '' : `<i class="${colourOf(p) === 'w' ? 'white' : 'black'}${isKing(p) ? ' king' : ''}"></i>`;
+  });
+  const name = (side) => (side === 'w' ? Oyun.t('Beyaz', 'White') : Oyun.t('Siyah', 'Black'));
+  if (!moves.length) {
+    statusText.textContent = name(other(turn)) + Oyun.t(' kazandı!', ' wins!');
+  } else {
+    const mustTake = moves[0].taken.length;
+    statusText.textContent = Oyun.t('Sıra: ', 'To move: ') + name(turn) +
+      (mustTake ? Oyun.t(` — taş almak zorunlu (${mustTake})`, ` — must take (${mustTake})`) : '');
+  }
+}
+
+function newGame(newMode) {
+  if (newMode) mode = newMode;
+  board = startBoard();
+  turn = 'w';
+  history = [];
+  picked = null;
+  lastMove = null;
+  thinking = false;
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  draw();
+}
+
+for (let r = 0; r < 8; r++) {
+  for (let c = 0; c < 8; c++) {
+    const square = document.createElement('button');
+    square.type = 'button';
+    square.dataset.row = r;
+    square.dataset.column = c;
+    square.setAttribute('aria-label', 'abcdefgh'[c] + (8 - r));
+    square.addEventListener('click', () => clickSquare(r, c));
+    boardBox.appendChild(square);
+  }
+}
+
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => newGame(b.dataset.mode)));
+document.getElementById('undo').addEventListener('click', () => {
+  if (thinking || !history.length) return;
+  const steps = mode === 'computer' && turn === 'w' && history.length >= 2 ? 2 : 1;
+  for (let i = 0; i < steps; i++) ({ board, turn } = history.pop());
+  picked = null;
+  lastMove = null;
+  draw();
+});
+
+newGame('computer');
+</script>
+</body>
+</html>
