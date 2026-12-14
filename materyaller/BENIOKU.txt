@@ -1,0 +1,39 @@
+DERS MATERYALLERİM
+==================
+
+"Ders Materyallerim" sayfası (/ders-materyallerim) bu klasördeki dosyaları gösterir,
+eski bir Windows dosya gezgini gibi. Ziyaretçi bir dosyaya tıklayınca dosya sitede açılır,
+indirmek gerekmez.
+
+Dosya eklemek
+-------------
+GitHub'da bu klasöre gir, "Add file" → "Upload files" de, dosyaları sürükle, "Commit changes".
+Bir iki dakika içinde sayfada görünür. Kod değiştirmen gerekmez.
+
+- Klasör de açabilirsin (ör. "Fizik 1/Hafta 3/ders.pdf"). Sayfada klasör simgesiyle görünür.
+  GitHub'da boş klasör olmaz: klasörü, içine bir dosya yüklerken adına "Fizik 1/" yazarak açarsın.
+- Dosyalar ada göre sıralanır, klasörler önce gelir. "Ders 2", "Ders 10"dan önce gelir.
+- Silmek ya da adını değiştirmek için dosyayı GitHub'da sil / yeniden adlandır.
+- Bu dosya (BENIOKU.txt) ve adı nokta ile başlayan dosyalar sayfada görünmez.
+- "Örnek klasör"ü silebilirsin, sadece örnek.
+
+Hangi dosyalar sitede açılır?
+-----------------------------
+- Video: .mp4 .webm .mov          (en iyisi .mp4)
+- Ses: .mp3 .wav .m4a .ogg
+- Resim: .jpg .png .gif .webp .svg
+- PDF: .pdf
+- Markdown: .md                   (sayfa olarak gösterilir)
+- Metin ve kod: .txt .csv .json .c .py .java .js .swift ...
+- Slayt, Word, Excel: .pptx .ppt .docx .doc .xlsx .xls
+  (Microsoft'un ücretsiz görüntüleyicisiyle açılır. Slayt 10 MB'tan, Excel 5 MB'tan küçük olmalı.
+   Keynote dosyalarını PDF ya da PowerPoint olarak dışa aktar.)
+- Web sayfası: .html
+Diğer dosyalar (ör. .zip) için sayfada "İndir" bağlantısı çıkar.
+
+Boyut sınırı
+------------
+GitHub'ın sitesinden yüklenen bir dosya en fazla 25 MB olabilir (git ile 100 MB).
+Uzun videolar için: YouTube'a "liste dışı" yükle, bağlantısını Playlist'e ya da bir .md dosyasına koy.
+
+(Merak edersen: sayfa ders-materyallerim.html ve en/study-materials.html, kod dosyalar.js)
