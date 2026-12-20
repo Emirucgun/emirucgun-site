@@ -88,6 +88,11 @@
       "source": "/writing",
       "destination": "/yazilar",
       "permanent": false
+    },
+    {
+      "source": "/converter",
+      "destination": "/donusturucu",
+      "permanent": false
     }
   ]
 }

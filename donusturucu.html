@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#336699">
+<title>Dönüştürücü — Emir Uçgun</title>
+<meta name="description" content="Tarayıcı içinde çalışan ücretsiz dosya dönüştürücü ve sıkıştırıcı: görsel, video, ses, PDF, JSON/CSV/YAML/XML/Markdown ve ZIP.">
+<link rel="canonical" href="https://www.emirucgun.com/donusturucu">
+<link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/donusturucu">
+<link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en/converter">
+<link rel="alternate" hreflang="x-default" href="https://www.emirucgun.com/donusturucu">
+<meta property="og:title" content="Dönüştürücü — Emir Uçgun">
+<meta property="og:description" content="Görsel, video, ses, PDF, veri ve ZIP dosyalarını doğrudan tarayıcında dönüştür ve sıkıştır.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://www.emirucgun.com/donusturucu">
+<meta property="og:image" content="https://www.emirucgun.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/converter.css">
+<script src="/main.js" defer></script>
+<script src="/converter.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#converter">İçeriğe geç</a>
+
+<div class="page">
+<header class="top">
+  <p class="title"><a href="/">Emir Uçgun'un Kişisel Sayfası</a></p>
+  <p class="lang" role="group" aria-label="Dil"><a href="/donusturucu" hreflang="tr" lang="tr" data-lang="tr" aria-current="page">Türkçe</a> | <a href="/en/converter" hreflang="en" lang="en" data-lang="en">English</a></p>
+</header>
+
+<div class="cols">
+<nav class="menu" aria-label="Menü">
+  <p class="bar">Menü</p>
+  <ul>
+    <li><a href="/">Ana Sayfa</a></li>
+    <li><a href="/#about">Hakkımda</a></li>
+    <li><a href="/#experience">Deneyim</a></li>
+    <li><a href="/projeler">Projelerim</a></li>
+    <li><a href="/yazilar">Yazılarım</a></li>
+    <li><a href="/ai-resimlerim">AI Resimlerim</a></li>
+    <li><a href="/ders-materyallerim">Ders Materyallerim</a></li>
+    <li><a href="/playlist">Playlist</a></li>
+    <li><a href="/oyunlar">Oyunlar</a></li>
+    <li><a href="/donusturucu" aria-current="page">Dönüştürücü</a></li>
+    <li><a href="/#contact">İletişim</a></li>
+  </ul>
+  <p class="bar">Bağlantılar</p>
+  <ul>
+    <li><a href="/Emir-Ucgun-CV.pdf">CV (PDF)</a></li>
+    <li><a href="https://github.com/Emirucgun">GitHub</a></li>
+    <li><a href="https://www.linkedin.com/in/eucgun">LinkedIn</a></li>
+    <li><a href="https://medium.com/@emirucgun">Medium</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<section class="stop" id="converter" aria-labelledby="h-converter" data-converter>
+  <h2 id="h-converter">Dosya Dönüştürücü &amp; Sıkıştırıcı</h2>
+  <div class="conv-intro">
+    <p>Görselleri, videoları, sesleri, PDF'leri, veri formatlarını ve ZIP arşivlerini doğrudan tarayıcında dönüştür veya sıkıştır.</p>
+    <span class="conv-badge">🔒 %100 tarayıcıda çalışır — dosyaların hiçbir sunucuya yüklenmez.</span>
+  </div>
+
+  <!-- Category Tabs -->
+  <div class="conv-tabs" role="tablist" aria-label="Kategoriler">
+    <button type="button" class="conv-tab" role="tab" data-tab="image" aria-selected="true">Görsel</button>
+    <button type="button" class="conv-tab" role="tab" data-tab="media" aria-selected="false">Video &amp; Ses</button>
+    <button type="button" class="conv-tab" role="tab" data-tab="pdf" aria-selected="false">PDF</button>
+    <button type="button" class="conv-tab" role="tab" data-tab="data" aria-selected="false">Veri &amp; ZIP</button>
+  </div>
+
+  <!-- ================= 1. GÖRSEL ================= -->
+  <div class="conv-panel active" data-panel="image" role="tabpanel">
+    <div class="dropzone" data-drop tabindex="0" role="button">
+      <strong>Görsel seç veya buraya sürükle (toplu seçim desteklenir)</strong>
+      <span>PNG, JPG, WebP, AVIF, BMP, SVG, GIF, ICO, HEIC/HEIF</span>
+      <input type="file" accept="image/*,.heic,.heif,.svg,.ico,.bmp" multiple>
+    </div>
+
+    <div class="conv-opts">
+      <div class="conv-field">
+        <label for="imgFormat">Hedef format</label>
+        <select id="imgFormat" name="imgFormat">
+          <option value="webp">WebP (en iyi sıkıştırma)</option>
+          <option value="jpg">JPG / JPEG</option>
+          <option value="png">PNG (kayıpsız)</option>
+          <option value="avif">AVIF</option>
+          <option value="bmp">BMP</option>
+          <option value="ico">ICO (Favicon)</option>
+        </select>
+      </div>
+      <div class="conv-field">
+        <label for="imgQuality">Kalite: <span data-img-quality-val>82%</span></label>
+        <input id="imgQuality" type="range" name="imgQuality" min="10" max="100" value="82">
+      </div>
+      <div class="conv-field">
+        <label for="imgMaxW">Maks. genişlik (px)</label>
+        <input id="imgMaxW" type="number" name="imgMaxW" min="16" max="12000" placeholder="Orijinal">
+      </div>
+      <div class="conv-field">
+        <label for="imgMaxH">Maks. yükseklik (px)</label>
+        <input id="imgMaxH" type="number" name="imgMaxH" min="16" max="12000" placeholder="Orijinal">
+      </div>
+      <div class="conv-field">
+        <label for="imgBg">Arka plan (JPG/BMP)</label>
+        <input id="imgBg" type="color" name="imgBg" value="#ffffff">
+      </div>
+      <div class="conv-field" data-ico-field style="display:none">
+        <label for="icoSize">ICO boyutu</label>
+        <select id="icoSize" name="icoSize">
+          <option value="32">32×32</option>
+          <option value="48">48×48</option>
+          <option value="64" selected>64×64</option>
+          <option value="128">128×128</option>
+          <option value="256">256×256</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="conv-actions">
+      <button type="button" class="btn primary" data-img-convert disabled>Dönüştür &amp; Sıkıştır</button>
+      <button type="button" class="btn" data-img-zip disabled>Hepsini ZIP İndir</button>
+      <button type="button" class="btn" data-img-clear disabled>Temizle</button>
+    </div>
+
+    <div class="conv-progress" data-img-progress>
+      <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
+      <div class="conv-track"><i data-prog-bar></i></div>
+    </div>
+
+    <p class="conv-status" data-img-status aria-live="polite"></p>
+    <ul class="conv-list" data-img-list></ul>
+  </div>
+
+  <!-- ================= 2. VİDEO & SES ================= -->
+  <div class="conv-panel" data-panel="media" role="tabpanel">
+    <div class="dropzone" data-drop tabindex="0" role="button">
+      <strong>Video veya ses dosyası seç / sürükle</strong>
+      <span>MP4, WebM, MOV, AVI, MKV, GIF, MP3, WAV, OGG, M4A, FLAC</span>
+      <input type="file" accept="video/*,audio/*,.mkv,.mov,.avi,.flac,.ogg,.m4a,.gif">
+    </div>
+
+    <div class="conv-opts">
+      <div class="conv-field">
+        <label for="mediaFormat">Hedef format</label>
+        <select id="mediaFormat" name="mediaFormat">
+          <optgroup label="Video">
+            <option value="mp4">MP4 (H.264 / AAC)</option>
+            <option value="webm">WebM (VP8 / Vorbis)</option>
+            <option value="mov">MOV</option>
+            <option value="gif">GIF (Animasyon)</option>
+          </optgroup>
+          <optgroup label="Ses (videodan ses çıkarır)">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV (kayıpsız)</option>
+            <option value="m4a">M4A (AAC)</option>
+            <option value="ogg">OGG</option>
+            <option value="flac">FLAC (kayıpsız)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="conv-field" data-video-only>
+        <label for="mediaPreset">Sıkıştırma / Kalite</label>
+        <select id="mediaPreset" name="mediaPreset">
+          <option value="high">Yüksek kalite (CRF 22)</option>
+          <option value="balanced" selected>Dengeli (CRF 28)</option>
+          <option value="max">Maksimum sıkıştırma (CRF 34)</option>
+        </select>
+      </div>
+      <div class="conv-field" data-video-only>
+        <label for="mediaRes">Çözünürlük sınırı</label>
+        <select id="mediaRes" name="mediaRes">
+          <option value="orig" selected>Orijinal</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p</option>
+        </select>
+      </div>
+      <div class="conv-field">
+        <label for="mediaBitrate">Ses bit hızı</label>
+        <select id="mediaBitrate" name="mediaBitrate">
+          <option value="320k">320 kbps</option>
+          <option value="192k">192 kbps</option>
+          <option value="128k" selected>128 kbps</option>
+          <option value="96k">96 kbps</option>
+          <option value="64k">64 kbps</option>
+        </select>
+      </div>
+      <div class="conv-field" data-video-only>
+        <label class="conv-check"><input type="checkbox" name="mediaMute"> Sesi kaldır (sessiz video)</label>
+      </div>
+    </div>
+
+    <div class="conv-actions">
+      <button type="button" class="btn primary" data-media-convert disabled>Dönüştür &amp; Sıkıştır</button>
+      <button type="button" class="btn" data-media-clear disabled>Temizle</button>
+    </div>
+
+    <div class="conv-progress" data-media-progress>
+      <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
+      <div class="conv-track"><i data-prog-bar></i></div>
+    </div>
+
+    <p class="conv-status" data-media-status aria-live="polite"></p>
+    <ul class="conv-list" data-media-list></ul>
+    <div data-media-preview></div>
+
+    <p class="conv-note">Not: Video ve ses işleme <code>ffmpeg.wasm</code> ile tarayıcında yapılır. İlk kullanımda ~30 MB motor indirilir; 150–200 MB altı dosyalar için en akıcı sonucu verir.</p>
+  </div>
+
+  <!-- ================= 3. PDF ================= -->
+  <div class="conv-panel" data-panel="pdf" role="tabpanel">
+    <div class="conv-subtabs" role="group" aria-label="PDF işlemleri">
+      <button type="button" class="conv-subtab" data-subtab="img2pdf" aria-pressed="true">Görseller → PDF</button>
+      <button type="button" class="conv-subtab" data-subtab="pdf2img" aria-pressed="false">PDF → Görsel</button>
+      <button type="button" class="conv-subtab" data-subtab="pdfmerge" aria-pressed="false">Birleştir</button>
+      <button type="button" class="conv-subtab" data-subtab="pdfsplit" aria-pressed="false">Böl</button>
+      <button type="button" class="conv-subtab" data-subtab="pdfcompress" aria-pressed="false">Sıkıştır</button>
+    </div>
+
+    <!-- 3a. Images -> PDF -->
+    <div class="conv-subpanel active" data-subpanel="img2pdf">
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>PDF'e eklenecek görselleri seç / sürükle</strong>
+        <span>PNG, JPG, WebP, BMP — sıralamayı aşağıdan değiştirebilirsin</span>
+        <input type="file" accept="image/*" multiple>
+      </div>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="pdfPageSize">Sayfa boyutu</label>
+          <select id="pdfPageSize" name="pdfPageSize">
+            <option value="a4" selected>A4</option>
+            <option value="fit">Görsele göre (Fit)</option>
+            <option value="letter">Letter</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label for="pdfMargin">Kenar boşluğu</label>
+          <select id="pdfMargin" name="pdfMargin">
+            <option value="0">Yok (0 pt)</option>
+            <option value="20" selected>Küçük (20 pt)</option>
+            <option value="40">Orta (40 pt)</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-run disabled>PDF Oluştur &amp; İndir</button>
+        <button type="button" class="btn" data-clear disabled>Temizle</button>
+      </div>
+      <p class="conv-status" data-status aria-live="polite"></p>
+      <ul class="conv-list" data-list></ul>
+    </div>
+
+    <!-- 3b. PDF -> Images -->
+    <div class="conv-subpanel" data-subpanel="pdf2img">
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Görsele dönüştürülecek PDF dosyasını seç / sürükle</strong>
+        <span>Her sayfa ayrı PNG veya JPG olarak dışa aktarılır</span>
+        <input type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="p2iFormat">Çıktı formatı</label>
+          <select id="p2iFormat" name="p2iFormat">
+            <option value="png" selected>PNG</option>
+            <option value="jpg">JPG</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label for="p2iScale">Çözünürlük</label>
+          <select id="p2iScale" name="p2iScale">
+            <option value="1">Normal (1x)</option>
+            <option value="1.5" selected>Yüksek (1.5x)</option>
+            <option value="2">Çok yüksek (2x)</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-run disabled>Sayfaları Çıkar</button>
+        <button type="button" class="btn" data-zip disabled>Hepsini ZIP İndir</button>
+      </div>
+      <div class="conv-progress" data-progress>
+        <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
+        <div class="conv-track"><i data-prog-bar></i></div>
+      </div>
+      <p class="conv-status" data-status aria-live="polite"></p>
+      <ul class="conv-list" data-list></ul>
+    </div>
+
+    <!-- 3c. Merge PDFs -->
+    <div class="conv-subpanel" data-subpanel="pdfmerge">
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Birleştirilecek PDF dosyalarını seç / sürükle</strong>
+        <span>En az 2 PDF ekle ve sırasını düzenle</span>
+        <input type="file" accept="application/pdf,.pdf" multiple>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-run disabled>Birleştir &amp; İndir</button>
+        <button type="button" class="btn" data-clear disabled>Temizle</button>
+      </div>
+      <p class="conv-status" data-status aria-live="polite"></p>
+      <ul class="conv-list" data-list></ul>
+    </div>
+
+    <!-- 3d. Split PDF -->
+    <div class="conv-subpanel" data-subpanel="pdfsplit">
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Bölünecek PDF dosyasını seç / sürükle</strong>
+        <span>İstediğin sayfaları seç veya her sayfayı ayrı PDF yap</span>
+        <input type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="splitRange">Sayfa aralığı (boş = tümü)</label>
+          <input id="splitRange" type="text" name="splitRange" placeholder="Örn: 1-3, 5, 8-10">
+        </div>
+        <div class="conv-field">
+          <label for="splitMode">Çıktı şekli</label>
+          <select id="splitMode" name="splitMode">
+            <option value="single" selected>Tek PDF olarak çıkar</option>
+            <option value="separate">Her sayfa ayrı PDF (ZIP)</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-run disabled>Böl &amp; İndir</button>
+      </div>
+      <p class="conv-status" data-status aria-live="polite"></p>
+    </div>
+
+    <!-- 3e. Compress PDF -->
+    <div class="conv-subpanel" data-subpanel="pdfcompress">
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Sıkıştırılacak PDF dosyasını seç / sürükle</strong>
+        <span>Taranmış veya bol görselli PDF'lerde yüksek küçültme sağlar</span>
+        <input type="file" accept="application/pdf,.pdf">
+      </div>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="pdfCompMode">Sıkıştırma modu</label>
+          <select id="pdfCompMode" name="pdfCompMode">
+            <option value="balanced" selected>Dengeli (sayfaları JPEG sıkıştır)</option>
+            <option value="strong">Güçlü (daha küçük boyut)</option>
+            <option value="lossless">Kayıpsız (meta veri temizle, metin korunur)</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label for="pdfCompQual">Görsel kalitesi: <span data-pdf-qual-val>70%</span></label>
+          <input id="pdfCompQual" type="range" name="pdfCompQual" min="25" max="95" value="70">
+        </div>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-run disabled>Sıkıştır &amp; İndir</button>
+      </div>
+      <div class="conv-progress" data-progress>
+        <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
+        <div class="conv-track"><i data-prog-bar></i></div>
+      </div>
+      <p class="conv-status" data-status aria-live="polite"></p>
+      <p class="conv-note">Not: Dengeli ve Güçlü modlar sayfaları görsel olarak yeniden sıkıştırır (aranabilir metin katmanı kaldırılır). Metni korumak için "Kayıpsız" modu seç.</p>
+    </div>
+  </div>
+
+  <!-- ================= 4. VERİ & ZIP ================= -->
+  <div class="conv-panel" data-panel="data" role="tabpanel">
+    <div class="conv-subtabs" role="group" aria-label="Veri ve Arşiv araçları">
+      <button type="button" class="conv-subtab" data-subtab="dataconv" aria-pressed="true">JSON / CSV / YAML / XML / MD</button>
+      <button type="button" class="conv-subtab" data-subtab="zip" aria-pressed="false">ZIP Oluştur &amp; Aç</button>
+    </div>
+
+    <!-- 4a. Data converter -->
+    <div class="conv-subpanel active" data-subpanel="dataconv">
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="dataFrom">Kaynak format</label>
+          <select id="dataFrom" name="dataFrom">
+            <option value="json" selected>JSON</option>
+            <option value="csv">CSV</option>
+            <option value="yaml">YAML</option>
+            <option value="xml">XML</option>
+            <option value="md">Markdown</option>
+            <option value="html">HTML</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label for="dataTo">Hedef format</label>
+          <select id="dataTo" name="dataTo">
+            <option value="csv" selected>CSV</option>
+            <option value="json">JSON</option>
+            <option value="yaml">YAML</option>
+            <option value="xml">XML</option>
+            <option value="html">HTML</option>
+            <option value="txt">Düz metin (TXT)</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label class="conv-check"><input type="checkbox" name="dataMinify"> Küçült (Minify)</label>
+        </div>
+      </div>
+
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-data-run>Dönüştür</button>
+        <button type="button" class="btn" data-data-load>Dosyadan Yükle</button>
+        <input type="file" data-data-file accept=".json,.csv,.yaml,.yml,.xml,.md,.html,.txt" style="display:none">
+        <button type="button" class="btn" data-data-copy>Çıktıyı Kopyala</button>
+        <button type="button" class="btn" data-data-dl>Dosya Olarak İndir</button>
+      </div>
+
+      <p class="conv-status" data-status aria-live="polite"></p>
+
+      <div class="conv-data-grid">
+        <div class="conv-data-col">
+          <label for="dataIn">Girdi</label>
+          <textarea id="dataIn" class="conv-textarea" data-data-in placeholder='[{"ad":"Emir","sehir":"Torino"},{"ad":"Ali","sehir":"İstanbul"}]'></textarea>
+        </div>
+        <div class="conv-data-col">
+          <label for="dataOut">Çıktı</label>
+          <textarea id="dataOut" class="conv-textarea" data-data-out readonly></textarea>
+        </div>
+      </div>
+
+      <div data-md-preview-wrap style="display:none">
+        <p class="small"><b>HTML Önizleme:</b></p>
+        <div class="conv-md-preview" data-md-preview></div>
+      </div>
+    </div>
+
+    <!-- 4b. ZIP Archive & Extract -->
+    <div class="conv-subpanel" data-subpanel="zip">
+      <h3 style="font-size:13px;margin:0 0 6px;color:#003366">ZIP Oluştur (Sıkıştır)</h3>
+      <div class="dropzone" data-zip-create-drop tabindex="0" role="button">
+        <strong>ZIP içine eklenecek dosyaları seç / sürükle</strong>
+        <span>İstediğin türde birden fazla dosya ekleyebilirsin</span>
+        <input type="file" multiple>
+      </div>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="zipLevel">Sıkıştırma seviyesi</label>
+          <select id="zipLevel" name="zipLevel">
+            <option value="6" selected>Normal (Dengeli)</option>
+            <option value="9">Maksimum sıkıştırma</option>
+            <option value="0">Sıkıştırmadan depola (Hızlı)</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-zip-create disabled>ZIP Oluştur &amp; İndir</button>
+        <button type="button" class="btn" data-zip-clear disabled>Temizle</button>
+      </div>
+      <p class="conv-status" data-zip-create-status aria-live="polite"></p>
+      <ul class="conv-list" data-zip-create-list></ul>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px">
+
+      <h3 style="font-size:13px;margin:0 0 6px;color:#003366">ZIP Aç (İçeriği Çıkar)</h3>
+      <div class="dropzone" data-zip-open-drop tabindex="0" role="button">
+        <strong>Açmak istediğin .zip dosyasını seç / sürükle</strong>
+        <span>Arşivdeki dosyalar listelenir ve tek tek indirilebilir</span>
+        <input type="file" accept=".zip,application/zip">
+      </div>
+      <p class="conv-status" data-zip-open-status aria-live="polite"></p>
+      <ul class="conv-list" data-zip-open-list></ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer class="bottom">
+  <p>Ziyaretçi sayısı: <span class="counter" id="hits">002805</span></p>
+  <p><a href="mailto:emirucgun@gmail.com?subject=Ziyaretçi defteri">Ziyaretçi defterini imzala</a> · Son güncelleme: <span id="updated" data-date="2026-12-20">2026-12-20</span></p>
+  <p class="small">Copyright © 2026 Emir Uçgun · Bu site 800×600 çözünürlükte en iyi görünür. · <button type="button" data-troll>Hile kodu</button></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
