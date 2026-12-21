@@ -1,0 +1,48 @@
+# Emir Uçgun
+
+> Emir Uçgun is an iOS developer and BSc Computer Engineering student at Politecnico di Torino (2024–2028), originally from Türkiye and based in Torino, Italy. He builds native iOS apps (Swift, SwiftUI, UIKit, AVAudioEngine), cross-platform mobile apps (React Native, Expo, TypeScript), and browser-based developer tools and interactive demos.
+
+## Summary
+- **Full Name:** Emir Uçgun (also spelled Emir Ucgun)
+- **Role:** iOS Developer & Computer Engineering Student
+- **University:** Politecnico di Torino — BSc in Computer Engineering (2024–2028)
+- **Location:** Torino, Italy (originally from Türkiye)
+- **Languages:** Turkish (native), English, Italian
+- **Website:** https://www.emirucgun.com (Turkish) / https://www.emirucgun.com/en (English)
+- **Email:** emirucgun@gmail.com
+
+## Experience
+- **Flo (Istanbul, Jul–Aug 2026) — iOS Development Intern:** Built and shipped two iOS apps within a six-person iOS team, starting with UIKit & Storyboards to match production code and migrating to SwiftUI.
+- **Google Developer Student Clubs (GDSC, 2023–2024) — Core Member & Event Coordinator:** Co-organized a technology summit for 100+ students and led five technical workshops and talks.
+
+## Technical Skills
+- **iOS:** Swift, SwiftUI, UIKit, AVAudioEngine
+- **Cross-platform:** React Native, Expo, TypeScript
+- **Backend & AI:** Supabase, Groq API, Python
+- **Design & 3D:** Figma, Blender, Three.js
+
+## Projects
+- [White Noise](https://www.emirucgun.com/en/projects#white-noise): Real-time procedural focus & sleep audio iOS app built with SwiftUI and `AVAudioSourceNode` (no looped recordings). Source: https://github.com/Emirucgun/wn0
+- [Harmonica Tuner](https://www.emirucgun.com/en/projects#harmonica-tuner): Real-time 10-hole harmonica tuner built with React Native & Expo using the YIN pitch-detection algorithm. Source: https://github.com/Emirucgun/harmonica-tuner
+- [Ghosted](https://www.emirucgun.com/en/projects#ghosted): UIKit + Groq LLM app for crafting polite message exits.
+- [SubSafe](https://www.emirucgun.com/en/projects#subsafe): Subscription tracker built with React Native and published on Google Play.
+- [In-Browser File Converter & AI Background Remover](https://www.emirucgun.com/en/converter): Privacy-first, 100% client-side tool for converting and compressing images, video/audio (FFmpeg.wasm), PDFs, data formats (JSON/CSV/YAML/XML/Markdown), ZIP archives, and AI background removal.
+
+## Writing
+- [Building a Real-Time Harmonica Tuner](https://medium.com/@emirucgun/building-a-real-time-harmonica-tuner-8335c223c0fa) (Medium, Feb 2026)
+- [Is Your Product Truly "AI-Powered" or Just AI-Bloated?](https://medium.com/@emirucgun/is-your-product-truly-ai-powered-or-just-ai-bloated-the-hidden-cost-of-the-ai-gold-rush-07066d674c5f) (Medium, Jan 2026)
+
+## Main Pages
+- [Home (Turkish)](https://www.emirucgun.com/)
+- [Home (English)](https://www.emirucgun.com/en)
+- [Projects (Turkish)](https://www.emirucgun.com/projeler) / [Projects (English)](https://www.emirucgun.com/en/projects)
+- [File Converter & AI Background Remover (Turkish)](https://www.emirucgun.com/donusturucu) / [English](https://www.emirucgun.com/en/converter)
+- [Writing (Turkish)](https://www.emirucgun.com/yazilar) / [Writing (English)](https://www.emirucgun.com/en/writing)
+- [Browser Games (Turkish)](https://www.emirucgun.com/oyunlar) / [English](https://www.emirucgun.com/en/games)
+- [Study Materials (Turkish)](https://www.emirucgun.com/ders-materyallerim) / [English](https://www.emirucgun.com/en/study-materials)
+- [CV (PDF)](https://www.emirucgun.com/Emir-Ucgun-CV.pdf)
+
+## Official Profiles
+- GitHub: https://github.com/Emirucgun
+- LinkedIn: https://www.linkedin.com/in/eucgun
+- Medium: https://medium.com/@emirucgun
