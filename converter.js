@@ -48,7 +48,10 @@
       fileTooBigWarn: 'Bilgi: 250 MB üstü dosyalar tarayıcı belleğini zorlayabilir.',
       selectedFile: (name, size) => `Seçildi: ${name} (${size}) — şimdi dönüştürebilirsin.`,
       selectedFiles: (n) => `${n} dosya seçildi — ayarları kontrol edip dönüştür.`,
-      autoSwitchedAudio: 'Ses dosyası algılandı — hedef format otomatik olarak MP3 seçildi.'
+      autoSwitchedAudio: 'Ses dosyası algılandı — hedef format otomatik olarak MP3 seçildi.',
+      bgDownloading: (p) => `Yapay zekâ modeli indiriliyor (yalnızca ilk kullanımda)… %${p}`,
+      bgRunning: 'Arka plan yapay zekâ ile siliniyor…',
+      bgReady: 'Arka plan silindi! Aşağıdan inceleyip indirebilirsin.'
     },
     en: {
       bytes: 'B', kb: 'KB', mb: 'MB', gb: 'GB',
@@ -87,7 +90,10 @@
       fileTooBigWarn: 'Note: Files over 250 MB may hit browser memory limits.',
       selectedFile: (name, size) => `Selected: ${name} (${size}) — ready to convert.`,
       selectedFiles: (n) => `${n} file(s) selected — pick your format and convert.`,
-      autoSwitchedAudio: 'Audio file detected — target format automatically switched to MP3.'
+      autoSwitchedAudio: 'Audio file detected — target format automatically switched to MP3.',
+      bgDownloading: (p) => `Downloading AI model (first use only)… ${p}%`,
+      bgRunning: 'Removing background with AI…',
+      bgReady: 'Background removed! Preview and download below.'
     }
   }[LANG];
 
@@ -1900,5 +1906,171 @@
 
       renderPack();
     })();
+  })();
+
+  /* ==========================================================================
+     5. AI BACKGROUND REMOVER (@imgly/background-removal, 100% in-browser)
+     ========================================================================== */
+  (() => {
+    const panel = $('[data-panel="bg"]');
+    if (!panel) return;
+
+    const drop = $('[data-drop]', panel);
+    const input = $('input[type="file"]', drop);
+    const modeSel = $('[name="bgOutMode"]', panel);
+    const colorField = $('[data-bg-color-field]', panel);
+    const colorIn = $('[name="bgFillColor"]', panel);
+    const modelSel = $('[name="bgModel"]', panel);
+    const runBtn = $('[data-bg-run]', panel);
+    const clearBtn = $('[data-bg-clear]', panel);
+    const progEl = $('[data-bg-progress]', panel);
+    const statusEl = $('[data-bg-status]', panel);
+    const resBox = $('[data-bg-result]', panel);
+    const compareEl = $('[data-bg-compare]', panel);
+    const beforeImg = $('[data-bg-before]', panel);
+    const afterImg = $('[data-bg-after]', panel);
+
+    let bgModulePromise = null;
+    function getBgRemover() {
+      if (!bgModulePromise) {
+        bgModulePromise = import('https://esm.sh/@imgly/background-removal@1.5.5');
+      }
+      return bgModulePromise;
+    }
+
+    let currentFile = null;
+    let beforeUrl = '';
+    let cutoutBlob = null;     // transparent PNG from AI
+    let cutoutImg = null;      // cached HTMLImageElement for instant re-coloring
+    let finalBlob = null;
+    let afterUrl = '';
+
+    function updateColorField() {
+      colorField.style.display = modeSel.value === 'solid' ? '' : 'none';
+    }
+    modeSel.addEventListener('change', () => {
+      updateColorField();
+      if (cutoutImg) renderComposite();
+    });
+    colorIn.addEventListener('input', () => {
+      if (cutoutImg && modeSel.value === 'solid') renderComposite();
+    });
+    updateColorField();
+
+    async function renderComposite() {
+      if (!cutoutImg || !currentFile) return;
+      if (modeSel.value === 'transparent') {
+        finalBlob = cutoutBlob;
+      } else {
+        const c = document.createElement('canvas');
+        c.width = cutoutImg.naturalWidth || cutoutImg.width;
+        c.height = cutoutImg.naturalHeight || cutoutImg.height;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = colorIn.value || '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(cutoutImg, 0, 0);
+        finalBlob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      }
+
+      if (afterUrl) URL.revokeObjectURL(afterUrl);
+      afterUrl = URL.createObjectURL(finalBlob);
+      afterImg.src = afterUrl;
+      compareEl.classList.add('show');
+
+      const outName = `${baseName(currentFile.name)}-nobg.png`;
+      showResultBox(
+        resBox,
+        outName,
+        `${fmtBytes(currentFile.size)} → <b>${fmtBytes(finalBlob.size)}</b>`,
+        finalBlob
+      );
+    }
+
+    function resetAll() {
+      currentFile = null;
+      cutoutBlob = null;
+      cutoutImg = null;
+      finalBlob = null;
+      if (beforeUrl) { URL.revokeObjectURL(beforeUrl); beforeUrl = ''; }
+      if (afterUrl) { URL.revokeObjectURL(afterUrl); afterUrl = ''; }
+      beforeImg.removeAttribute('src');
+      afterImg.removeAttribute('src');
+      compareEl.classList.remove('show');
+      drop.classList.remove('has-files');
+      showResultBox(resBox, '', '', null);
+      setStatus(statusEl, '');
+      setProgress(progEl, '', null);
+      runBtn.disabled = true;
+      clearBtn.disabled = true;
+    }
+
+    wireDropzone(drop, input, (files) => {
+      resetAll();
+      currentFile = files[0];
+      drop.classList.add('has-files');
+      const isHeic = /heic|heif/i.test(extOf(currentFile.name));
+      if (!isHeic) {
+        beforeUrl = URL.createObjectURL(currentFile);
+        beforeImg.src = beforeUrl;
+      }
+      setStatus(statusEl, T.selectedFile(currentFile.name, fmtBytes(currentFile.size)), 'info');
+      runBtn.disabled = false;
+      clearBtn.disabled = false;
+    });
+
+    clearBtn.addEventListener('click', resetAll);
+
+    runBtn.addEventListener('click', async () => {
+      if (!currentFile) return setStatus(statusEl, T.noFiles, 'err');
+      runBtn.disabled = true;
+      showResultBox(resBox, '', '', null);
+      try {
+        let srcBlob = currentFile;
+        const ext = extOf(currentFile.name);
+        if (ext === 'heic' || ext === 'heif' || /heic|heif/i.test(currentFile.type)) {
+          setStatus(statusEl, T.heicLoading, 'info');
+          const heic2any = await getHeic2Any();
+          const conv = await heic2any({ blob: currentFile, toType: 'image/png' });
+          srcBlob = Array.isArray(conv) ? conv[0] : conv;
+          if (!beforeUrl) {
+            beforeUrl = URL.createObjectURL(srcBlob);
+            beforeImg.src = beforeUrl;
+          }
+        }
+
+        setStatus(statusEl, T.bgDownloading(0), 'info');
+        setProgress(progEl, T.bgDownloading(0), 5);
+        const mod = await getBgRemover();
+
+        cutoutBlob = await mod.removeBackground(srcBlob, {
+          model: modelSel.value || 'isnet_quint8',
+          progress: (key, current, total) => {
+            if (key.startsWith('fetch:') && total > 0) {
+              const pct = Math.min(95, Math.round((current / total) * 100));
+              setProgress(progEl, T.bgDownloading(pct), pct);
+            } else if (key.startsWith('compute:')) {
+              setStatus(statusEl, T.bgRunning, 'info');
+              setProgress(progEl, T.bgRunning, 90);
+            }
+          }
+        });
+
+        const tmpUrl = URL.createObjectURL(cutoutBlob);
+        const img = new Image();
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = tmpUrl; });
+        URL.revokeObjectURL(tmpUrl);
+        cutoutImg = img;
+
+        await renderComposite();
+        setProgress(progEl, T.done, 100);
+        setTimeout(() => setProgress(progEl, '', null), 900);
+        setStatus(statusEl, T.bgReady, 'ok');
+      } catch (err) {
+        setProgress(progEl, '', null);
+        setStatus(statusEl, T.errorPrefix + (err && err.message ? err.message : err), 'err');
+      } finally {
+        runBtn.disabled = !currentFile;
+      }
+    });
   })();
 })();

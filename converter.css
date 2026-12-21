@@ -575,6 +575,59 @@
   display: block;
 }
 
+/* Background remover Before / After preview */
+.conv-bg-compare {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.conv-bg-compare.show {
+  display: grid;
+}
+
+.conv-bg-card {
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 6px;
+  text-align: center;
+}
+
+.conv-bg-card figcaption {
+  font-size: 11px;
+  font-weight: bold;
+  color: #003366;
+  margin-bottom: 5px;
+}
+
+.conv-bg-stage {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  max-height: 260px;
+  overflow: hidden;
+  border: 1px solid #d2dce6;
+  background: #f2f2f2;
+}
+
+.conv-bg-stage.checker {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #d8d8d8 25%, transparent 25%),
+    linear-gradient(-45deg, #d8d8d8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d8d8d8 75%),
+    linear-gradient(-45deg, transparent 75%, #d8d8d8 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.conv-bg-stage img {
+  max-width: 100%;
+  max-height: 256px;
+  display: block;
+}
+
 /* Responsive */
 @media (max-width: 640px) {
   .conv-tabs {
@@ -584,7 +637,8 @@
     padding: 5px 8px;
     font-size: 11px;
   }
-  .conv-data-grid {
+  .conv-data-grid,
+  .conv-bg-compare {
     grid-template-columns: 1fr;
   }
   .conv-opts {

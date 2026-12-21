@@ -72,6 +72,7 @@
   <!-- Category Tabs -->
   <div class="conv-tabs" role="tablist" aria-label="Kategoriler">
     <button type="button" class="conv-tab" role="tab" data-tab="image" aria-selected="true">Görsel</button>
+    <button type="button" class="conv-tab" role="tab" data-tab="bg" aria-selected="false">Arka Plan Sil</button>
     <button type="button" class="conv-tab" role="tab" data-tab="media" aria-selected="false">Video &amp; Ses</button>
     <button type="button" class="conv-tab" role="tab" data-tab="pdf" aria-selected="false">PDF</button>
     <button type="button" class="conv-tab" role="tab" data-tab="data" aria-selected="false">Veri &amp; ZIP</button>
@@ -157,6 +158,81 @@
 
     <p class="conv-status" data-img-status aria-live="polite"></p>
     <ul class="conv-list" data-img-list></ul>
+  </div>
+
+  <!-- ================= 1b. ARKA PLAN SİL ================= -->
+  <div class="conv-panel" data-panel="bg" role="tabpanel">
+    <p class="conv-desc">Fotoğraftaki ana nesneyi yapay zekâ ile otomatik ayırır ve arka planı şeffaf PNG yapar. İstersen yeni bir arka plan rengi de seçebilirsin.</p>
+
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">1</span> Fotoğraf Seç</p>
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Arka planı silinecek fotoğrafı buraya sürükle veya seç</strong>
+        <span>PNG, JPG, WebP, HEIC (iPhone)</span>
+        <span class="drop-btn">Fotoğraf Seç</span>
+        <input type="file" accept="image/*,.heic,.heif">
+      </div>
+    </div>
+
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">2</span> Yeni Arka Plan</p>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="bgOutMode">Arka plan türü</label>
+          <select id="bgOutMode" name="bgOutMode">
+            <option value="transparent" selected>Şeffaf (PNG — önerilen)</option>
+            <option value="solid">Tek renk ile doldur</option>
+          </select>
+        </div>
+        <div class="conv-field" data-bg-color-field style="display:none">
+          <label for="bgFillColor">Arka plan rengi</label>
+          <input id="bgFillColor" type="color" name="bgFillColor" value="#ffffff">
+          <small>Renk değişince anında güncellenir</small>
+        </div>
+      </div>
+
+      <details class="conv-adv">
+        <summary>Gelişmiş ayarlar (AI model seçimi)</summary>
+        <div class="conv-opts">
+          <div class="conv-field">
+            <label for="bgModel">Model kalitesi</label>
+            <select id="bgModel" name="bgModel">
+              <option value="isnet_quint8" selected>Hızlı ve hafif (~40 MB — önerilen)</option>
+              <option value="isnet_fp16">Yüksek detay (~80 MB)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">3</span> Arka Planı Sil ve İndir</p>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-bg-run disabled>Arka Planı Sil</button>
+        <button type="button" class="btn" data-bg-clear disabled>Temizle</button>
+      </div>
+    </div>
+
+    <div class="conv-progress" data-bg-progress>
+      <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
+      <div class="conv-track"><i data-prog-bar></i></div>
+    </div>
+
+    <p class="conv-status" data-bg-status aria-live="polite"></p>
+    <div class="conv-result-box" data-bg-result></div>
+
+    <div class="conv-bg-compare" data-bg-compare>
+      <figure class="conv-bg-card" style="margin:0">
+        <figcaption>Öncesi</figcaption>
+        <div class="conv-bg-stage"><img data-bg-before alt="Öncesi"></div>
+      </figure>
+      <figure class="conv-bg-card" style="margin:0">
+        <figcaption>Sonrası</figcaption>
+        <div class="conv-bg-stage checker"><img data-bg-after alt="Sonrası"></div>
+      </figure>
+    </div>
+
+    <p class="conv-note">Bilgi: Yapay zekâ modeli yalnızca ilk kullanımda tarayıcına indirilir ve önbellekte saklanır. Fotoğrafların hiçbir sunucuya gönderilmez.</p>
   </div>
 
   <!-- ================= 2. VİDEO & SES ================= -->
