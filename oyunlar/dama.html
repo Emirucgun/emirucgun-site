@@ -9,6 +9,54 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
+  .controls-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .controls-row .game-btns {
+    margin-top: 0;
+  }
+  .btn[aria-pressed="true"] {
+    background: #336699;
+    color: #fff;
+    border-color: #1f4466;
+  }
+  /* Piece & capture counter bar */
+  .captures {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: min(400px, 100%);
+    margin: 0 auto 6px;
+    padding: 4px 8px;
+    background: #f5f2eb;
+    border: 1px solid #c9bea8;
+    font: bold 11px var(--verdana);
+    box-sizing: border-box;
+  }
+  .cap-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .cap-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid #1a120b;
+    flex-shrink: 0;
+  }
+  .cap-dot.w { background: radial-gradient(circle at 35% 30%, #fffdf8, #d9ccb2); }
+  .cap-dot.b { background: radial-gradient(circle at 35% 30%, #5a4033, #1c100b); }
+  .cap-sub {
+    font-weight: normal;
+    color: #555;
+  }
   .board {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
@@ -17,6 +65,7 @@
     border: 6px ridge #8b5a2b;
     user-select: none;
     -webkit-user-select: none;
+    box-sizing: border-box;
   }
   .board button {
     aspect-ratio: 1;
@@ -28,26 +77,95 @@
     touch-action: manipulation;
   }
   .board .alt { background: #dcc08a; }
-  .board .last { box-shadow: inset 0 0 0 100px rgba(255, 255, 0, .3); }
-  .board .picked { box-shadow: inset 0 0 0 3px #00f; }
+  .board .last { box-shadow: inset 0 0 0 100px rgba(255, 255, 0, .28); }
+  .board .must-capture {
+    box-shadow: inset 0 0 0 3px #c85a00;
+  }
+  .board .step-chosen {
+    box-shadow: inset 0 0 0 100px rgba(0, 120, 220, .2);
+  }
+  .board .picked { box-shadow: inset 0 0 0 3px #0044cc; }
+  .board .will-take {
+    box-shadow: inset 0 0 0 100px rgba(210, 30, 30, .32);
+  }
+  .board .will-take::before {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    border-radius: 50%;
+    border: 2px dashed #b30000;
+    z-index: 3;
+    pointer-events: none;
+  }
   .board .target::after {
     content: "";
     position: absolute;
-    inset: 38%;
+    inset: 34%;
     border-radius: 50%;
-    background: rgba(0, 120, 0, .55);
+    background: rgba(0, 125, 0, .62);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .65);
+    z-index: 3;
+    pointer-events: none;
   }
-  /* A piece (taş) is a round disc; a king (dama) has a gold ring. */
+  /* Board coordinates */
+  .coord-rank,
+  .coord-file {
+    position: absolute;
+    font: bold 9px/1 var(--verdana);
+    color: #7c5b34;
+    pointer-events: none;
+    opacity: .8;
+    z-index: 1;
+  }
+  .coord-rank { top: 2px; left: 2px; }
+  .coord-file { bottom: 1px; right: 2px; }
+  /* A piece (taş) is a subtly shaded 3D disc; a king (dama) has a gold ring & crown emblem. */
+  .board .slot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
   .board i {
     position: absolute;
     inset: 12%;
     border-radius: 50%;
-    border: 2px solid #000;
+    border: 2px solid #1a120b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .38), inset 0 2px 2px rgba(255, 255, 255, .35);
   }
-  .board i.white { background: #fbf6ea; }
-  .board i.black { background: #2b1a12; border-color: #000; }
-  .board i.king { box-shadow: inset 0 0 0 4px #e8c547; }
+  .board i.white {
+    background: radial-gradient(circle at 34% 28%, #fffefb 0%, #f5ebd6 55%, #d6c5a3 100%);
+    border-color: #4a3722;
+  }
+  .board i.black {
+    background: radial-gradient(circle at 34% 28%, #5e4436 0%, #2d1b13 55%, #120906 100%);
+    border-color: #000;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, .48), inset 0 2px 2px rgba(255, 255, 255, .2);
+  }
+  .board i.king {
+    box-shadow:
+      0 2px 3px rgba(0, 0, 0, .42),
+      inset 0 0 0 3px #e8c547,
+      inset 0 0 0 4.5px rgba(120, 82, 0, .55);
+  }
+  .board i.king::after {
+    content: "♛\FE0E";
+    font: 15px/1 "Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS", serif;
+    color: #d4a115;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .65);
+  }
+  .board i.white.king::after {
+    color: #b88200;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .6);
+  }
   .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  @media (max-width: 640px) {
+    .coord-rank, .coord-file { font-size: 8px; }
+    .board i.king::after { font-size: 12px; }
+  }
 </style>
 </head>
 <body data-title-en="Turkish Draughts (Dama) — Games — Emir Uçgun">
@@ -57,15 +175,25 @@
     <h1 data-en="Turkish Draughts (Dama)">Dama</h1>
   </header>
   <div class="game-body">
-    <div class="game-btns" role="group" aria-label="Oyun türü">
-      <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
-      <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
-      <button class="btn" type="button" id="undo" data-en="Undo">Geri al</button>
+    <div class="controls-row">
+      <div class="game-btns" role="group" aria-label="Oyun türü" data-aria-en="Game mode">
+        <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
+        <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
+        <button class="btn" type="button" id="undo" data-en="Undo">Geri al</button>
+      </div>
+      <div class="game-btns" id="diff-group" role="group" aria-label="Zorluk" data-aria-en="Difficulty">
+        <button class="btn" type="button" data-diff="easy" data-en="Easy">Kolay</button>
+        <button class="btn" type="button" data-diff="medium" data-en="Medium">Orta</button>
+        <button class="btn" type="button" data-diff="hard" data-en="Hard">Zor</button>
+      </div>
     </div>
-    <p></p>
-    <div class="board" id="board" aria-label="Dama tahtası"></div>
+    <div class="captures" id="captures" aria-label="Taş sayacı" data-aria-en="Piece counter">
+      <span class="cap-item" id="cap-w"></span>
+      <span class="cap-item" id="cap-b"></span>
+    </div>
+    <div class="board" id="board" aria-label="Dama tahtası" data-aria-en="Draughts board"></div>
     <p class="turn" id="status" role="status"></p>
-    <p class="help" data-en="Turkish draughts: pieces move one square forward or sideways (never diagonally, never back). Jump over an enemy piece next to you to take it. Taking is a must, and you must take as many pieces as you can. A piece that reaches the last row becomes a king (gold ring), which moves any distance like a rook. Against the computer you play white.">Türk daması: taşlar bir kare ileri ya da yana gider (çapraz ve geri gitmez). Yanındaki rakip taşın üstünden atlayarak onu alırsın. Taş almak zorunludur ve alabildiğin en çok taşı almalısın. Son sıraya ulaşan taş dama olur (altın halka), kale gibi istediği kadar gider. Bilgisayara karşı beyazla oynarsın.</p>
+    <p class="help" data-en="Turkish draughts: pieces move one square forward or sideways (never diagonally, never back). Jump over an enemy piece next to you to take it. Taking is mandatory, and you must take the maximum number of pieces. Reaching the last row promotes to a king (gold crown), which slides any distance like a rook. 1v1 endgames and threefold repetition are draws. Against the computer you play white.">Türk daması: taşlar bir kare ileri ya da yana gider (çapraz ve geri gitmez). Yanındaki rakip taşın üstünden atlayarak onu alırsın. Taş almak zorunludur ve alabildiğin en çok taşı almalısın. Son sıraya ulaşan taş dama olur (altın taç), kale gibi istediği kadar gider. 1'e 1 kalan oyunlar ve üç tekrar berabere biter. Bilgisayara karşı beyazla oynarsın.</p>
   </div>
 </div>
 
@@ -76,25 +204,92 @@
    board[row][column] is 'w' / 'b' (a white / black piece), 'W' / 'B' (a king) or '.'.
    White starts on rows 5 and 6 and moves up (towards row 0); black the other way.
 
-   A move is { from: [r, c], to: [r, c], taken: [[r, c], ...] }. For a capture,
-   "to" is where the piece ends after all its jumps.
+   A move is { from: [r, c], to: [r, c], taken: [[r, c], ...], steps: [[r, c], ...] }.
+   For a capture, "steps" lists every landing square in order, paired 1-to-1 with "taken".
    ========================================================================== */
 
 const boardBox = document.getElementById('board');
 const statusText = document.getElementById('status');
+const diffGroup = document.getElementById('diff-group');
+const capW = document.getElementById('cap-w');
+const capB = document.getElementById('cap-b');
 const DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
-let board, turn, history, mode = 'computer', picked = null, lastMove = null, thinking = false;
+let board, turn, history;
+let mode = 'computer';
+let difficulty = 'medium';
+let picked = null;
+let stepPrefix = [];       // chosen intermediate landing squares when disambiguating chains
+let lastMove = null;
+let thinking = false;
+let animating = false;
+let aiTimer = null;
+let animTimer = null;
+let gameGen = 0;
 
 const colourOf = (p) => (p === '.' ? null : p.toLowerCase());
 const isKing = (p) => p === 'W' || p === 'B';
 const other = (side) => (side === 'w' ? 'b' : 'w');
 const onBoard = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 const forward = (side) => (side === 'w' ? -1 : 1);
+const sameSq = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+const cloneBoard = (b) => b.map((row) => row.slice());
 
 function startBoard() {
   return Array.from({ length: 8 }, (_, r) =>
     new Array(8).fill(r === 1 || r === 2 ? 'b' : r === 5 || r === 6 ? 'w' : '.'));
+}
+
+function cancelPending() {
+  if (aiTimer !== null) {
+    clearTimeout(aiTimer);
+    aiTimer = null;
+  }
+  if (animTimer !== null) {
+    clearTimeout(animTimer);
+    animTimer = null;
+  }
+  thinking = false;
+  animating = false;
+}
+
+function boardKey(b, side) {
+  return b.map((row) => row.join('')).join('/') + ' ' + side;
+}
+
+function countPieces(b) {
+  let w = 0, bk = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const col = colourOf(b[r][c]);
+      if (col === 'w') w++;
+      else if (col === 'b') bk++;
+    }
+  }
+  return { w, b: bk };
+}
+
+function isOneVsOne(b) {
+  const counts = countPieces(b);
+  return counts.w === 1 && counts.b === 1;
+}
+
+function isThreefoldRepetition(b, side) {
+  const key = boardKey(b, side);
+  let count = 1;
+  for (let i = 0; i < history.length; i++) {
+    if (boardKey(history[i].board, history[i].turn) === key) {
+      count++;
+      if (count >= 3) return true;
+    }
+  }
+  return false;
+}
+
+function drawReason(b, side) {
+  if (isOneVsOne(b)) return 'onevone';
+  if (isThreefoldRepetition(b, side)) return 'repetition';
+  return null;
 }
 
 // The directions a piece may go: kings every way, plain pieces forward and sideways.
@@ -105,7 +300,7 @@ function directionsFor(piece) {
 
 /* ---------- Captures: follow every chain of jumps ---------- */
 
-function captureChains(b, r, c, piece, cameFrom, taken, start, results) {
+function captureChains(b, r, c, piece, cameFrom, taken, steps, start, results) {
   let jumped = false;
   for (const [dr, dc] of directionsFor(piece)) {
     if (cameFrom && dr === -cameFrom[0] && dc === -cameFrom[1]) continue;   // no turning straight back
@@ -120,7 +315,7 @@ function captureChains(b, r, c, piece, cameFrom, taken, start, results) {
       cc += dc;
       while (onBoard(rr, cc) && b[rr][cc] === '.') {
         jumped = true;
-        jumpAndGoOn(b, r, c, enemy, rr, cc, piece, [dr, dc], taken, start, results);
+        jumpAndGoOn(b, r, c, enemy, rr, cc, piece, [dr, dc], taken, steps, start, results);
         rr += dr;
         cc += dc;
       }
@@ -128,19 +323,21 @@ function captureChains(b, r, c, piece, cameFrom, taken, start, results) {
       const er = r + dr, ec = c + dc, lr = r + 2 * dr, lc = c + 2 * dc;
       if (onBoard(lr, lc) && colourOf(b[er][ec]) === other(colourOf(piece)) && b[lr][lc] === '.') {
         jumped = true;
-        jumpAndGoOn(b, r, c, [er, ec], lr, lc, piece, [dr, dc], taken, start, results);
+        jumpAndGoOn(b, r, c, [er, ec], lr, lc, piece, [dr, dc], taken, steps, start, results);
       }
     }
   }
-  if (!jumped && taken.length) results.push({ from: start, to: [r, c], taken: taken.slice() });
+  if (!jumped && taken.length) {
+    results.push({ from: start, to: [r, c], taken: taken.slice(), steps: steps.slice() });
+  }
 }
 
-function jumpAndGoOn(b, r, c, enemy, lr, lc, piece, direction, taken, start, results) {
-  const copy = b.map((row) => row.slice());
+function jumpAndGoOn(b, r, c, enemy, lr, lc, piece, direction, taken, steps, start, results) {
+  const copy = cloneBoard(b);
   copy[r][c] = '.';
   copy[enemy[0]][enemy[1]] = '.';       // in Turkish draughts the taken piece leaves at once
   copy[lr][lc] = piece;
-  captureChains(copy, lr, lc, piece, direction, taken.concat([enemy]), start, results);
+  captureChains(copy, lr, lc, piece, direction, taken.concat([enemy]), steps.concat([[lr, lc]]), start, results);
 }
 
 /* ---------- All legal moves ---------- */
@@ -148,7 +345,7 @@ function jumpAndGoOn(b, r, c, enemy, lr, lc, piece, direction, taken, start, res
 function legalMoves(b, side) {
   let captures = [];
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    if (colourOf(b[r][c]) === side) captureChains(b, r, c, b[r][c], null, [], [r, c], captures);
+    if (colourOf(b[r][c]) === side) captureChains(b, r, c, b[r][c], null, [], [], [r, c], captures);
   }
   if (captures.length) {
     // You must take the most pieces you can.
@@ -163,7 +360,7 @@ function legalMoves(b, side) {
       let rr = r + dr;
       let cc = c + dc;
       while (onBoard(rr, cc) && b[rr][cc] === '.') {
-        moves.push({ from: [r, c], to: [rr, cc], taken: [] });
+        moves.push({ from: [r, c], to: [rr, cc], taken: [], steps: [] });
         if (!isKing(piece)) break;         // plain pieces go one square only
         rr += dr;
         cc += dc;
@@ -174,7 +371,7 @@ function legalMoves(b, side) {
 }
 
 function play(b, move) {
-  const n = b.map((row) => row.slice());
+  const n = cloneBoard(b);
   let piece = n[move.from[0]][move.from[1]];
   n[move.from[0]][move.from[1]] = '.';
   move.taken.forEach(([r, c]) => { n[r][c] = '.'; });
@@ -184,6 +381,34 @@ function play(b, move) {
   return n;
 }
 
+function willPromote(b, move) {
+  const piece = b[move.from[0]][move.from[1]];
+  if (isKing(piece)) return false;
+  const lastRow = colourOf(piece) === 'w' ? 0 : 7;
+  return move.to[0] === lastRow;
+}
+
+/* ---------- Chain disambiguation helpers ---------- */
+
+function matchingMovesForPicked(moves) {
+  if (!picked) return [];
+  let list = moves.filter((m) => sameSq(m.from, picked));
+  for (let i = 0; i < stepPrefix.length; i++) {
+    list = list.filter((m) => m.steps.length > i && sameSq(m.steps[i], stepPrefix[i]));
+  }
+  return list;
+}
+
+function hasSameEndAmbiguity(list) {
+  const seen = new Set();
+  for (const m of list) {
+    const key = m.to[0] + ',' + m.to[1];
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
 /* ---------- The computer ---------- */
 
 function evaluate(b) {   // good for black = positive
@@ -191,16 +416,29 @@ function evaluate(b) {   // good for black = positive
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const p = b[r][c];
     if (p === '.') continue;
-    const value = isKing(p) ? 350 : 100 + (colourOf(p) === 'b' ? r : 7 - r) * 4;
+    const centre = 3.5 - Math.abs(3.5 - c);
+    const value = isKing(p)
+      ? 360 + centre * 4
+      : 100 + (colourOf(p) === 'b' ? r : 7 - r) * 5 + centre * 2;
     score += colourOf(p) === 'b' ? value : -value;
   }
   return score;
 }
 
+function movePriority(b, m) {
+  let s = m.taken.length * 100;
+  if (willPromote(b, m)) s += 200;
+  return s;
+}
+
 function search(b, side, depth, alpha, beta) {
   const moves = legalMoves(b, side);
   if (!moves.length) return -100000 - depth;                    // no moves (or no pieces): lost
+  if (isOneVsOne(b)) return 0;                                  // 1v1 endgame draw
   if (depth === 0) return (side === 'b' ? 1 : -1) * evaluate(b);
+  if (moves.length > 1) {
+    moves.sort((a, c) => movePriority(b, c) - movePriority(b, a));
+  }
   for (const move of moves) {
     const score = -search(play(b, move), other(side), depth - 1, -beta, -alpha);
     if (score >= beta) return score;
@@ -211,56 +449,202 @@ function search(b, side, depth, alpha, beta) {
 
 function computerMove() {
   const moves = legalMoves(board, 'b');
+  if (!moves.length) return null;
+  if (moves.length === 1) return moves[0];
+  moves.sort((a, c) => movePriority(board, c) - movePriority(board, a));
+  const totalPieces = countPieces(board).w + countPieces(board).b;
+  const subDepth = difficulty === 'easy' ? 1
+    : difficulty === 'medium' ? 3
+    : (totalPieces <= 8 ? 5 : 4);
   let best = [];
   let bestScore = -Infinity;
   for (const move of moves) {
-    const score = -search(play(board, move), 'w', 4, -Infinity, -(bestScore - 1));
+    let score = -search(play(board, move), 'w', subDepth, -Infinity, -(bestScore - 1));
+    if (difficulty === 'easy') score += Math.floor(Math.random() * 18) - 9;
     if (score > bestScore) { bestScore = score; best = [move]; }
     else if (score === bestScore) best.push(move);
   }
   return best[Math.floor(Math.random() * best.length)];
 }
 
-/* ---------- Playing ---------- */
+/* ---------- Playing & animated multi-jump captures ---------- */
 
-function doMove(move) {
-  history.push({ board, turn });
-  board = play(board, move);
+function finishTurn(promoted, hadCapture, finalLastMove) {
+  lastMove = finalLastMove;
   turn = other(turn);
-  lastMove = move;
-  picked = null;
-  draw();
-  if (mode === 'computer' && turn === 'b' && legalMoves(board, 'b').length) {
+  animating = false;
+
+  const nextMoves = legalMoves(board, turn);
+  const draw = nextMoves.length ? drawReason(board, turn) : null;
+  const over = !nextMoves.length || draw !== null;
+
+  if (over) {
+    if (!nextMoves.length) {
+      const winner = other(turn);
+      if (mode === 'computer') Oyun.sfx(winner === 'w' ? 'win' : 'lose');
+      else Oyun.sfx('win');
+    } else {
+      Oyun.sfx('lose');
+    }
+  } else if (promoted) {
+    Oyun.sfx('powerup');
+  } else if (!hadCapture) {
+    Oyun.sfx('place');
+  }
+
+  draw(nextMoves);
+
+  if (!over && mode === 'computer' && turn === 'b') {
     thinking = true;
     statusText.textContent = Oyun.t('Bilgisayar düşünüyor...', 'The computer is thinking...');
-    setTimeout(() => {
+    const gen = gameGen;
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (gen !== gameGen) return;
       const reply = computerMove();
-      history.push({ board, turn });
-      board = play(board, reply);
-      turn = 'w';
-      lastMove = reply;
+      if (gen !== gameGen || !reply) {
+        thinking = false;
+        draw();
+        return;
+      }
       thinking = false;
-      draw();
-    }, 50);
+      doMove(reply);
+    }, 80);
   }
+}
+
+function doMove(move) {
+  history.push({ board: cloneBoard(board), turn, lastMove });
+  picked = null;
+  stepPrefix = [];
+
+  // Multi-jump capture: animate each hop at 180ms so the capture chain is crystal clear.
+  if (move.steps && move.steps.length > 1) {
+    animating = true;
+    const gen = gameGen;
+    let cur = move.from;
+    let piece = board[cur[0]][cur[1]];
+
+    const runHop = (idx) => {
+      if (gen !== gameGen) return;
+      const nextSq = move.steps[idx];
+      const takenSq = move.taken[idx];
+      board[cur[0]][cur[1]] = '.';
+      board[takenSq[0]][takenSq[1]] = '.';
+      board[nextSq[0]][nextSq[1]] = piece;
+      lastMove = { from: cur, to: nextSq };
+      cur = nextSq;
+      Oyun.sfx('hit');
+
+      if (idx < move.steps.length - 1) {
+        draw();
+        animTimer = setTimeout(() => {
+          animTimer = null;
+          runHop(idx + 1);
+        }, 180);
+      } else {
+        const lastRow = colourOf(piece) === 'w' ? 0 : 7;
+        let promoted = false;
+        if (!isKing(piece) && cur[0] === lastRow) {
+          piece = piece.toUpperCase();
+          board[cur[0]][cur[1]] = piece;
+          promoted = true;
+        }
+        finishTurn(promoted, true, { from: move.from, to: move.to });
+      }
+    };
+
+    runHop(0);
+    return;
+  }
+
+  // Single-step move or single capture
+  const promoted = willPromote(board, move);
+  const hadCapture = move.taken.length > 0;
+  board = play(board, move);
+  if (hadCapture) Oyun.sfx('hit');
+  finishTurn(promoted, hadCapture, move);
 }
 
 function clickSquare(r, c) {
-  if (thinking) return;
+  if (thinking || animating) return;
   if (mode === 'computer' && turn !== 'w') return;
   const moves = legalMoves(board, turn);
-  if (!moves.length) return;
+  if (!moves.length || drawReason(board, turn) !== null) return;
+
   if (picked) {
-    const move = moves.find((m) => m.from[0] === picked[0] && m.from[1] === picked[1] && m.to[0] === r && m.to[1] === c);
-    if (move) return doMove(move);
+    const active = matchingMovesForPicked(moves);
+    const disambiguating = stepPrefix.length > 0 || hasSameEndAmbiguity(active);
+
+    if (disambiguating) {
+      const idx = stepPrefix.length;
+      const narrowed = active.filter((m) => m.steps.length > idx && m.steps[idx][0] === r && m.steps[idx][1] === c);
+      if (narrowed.length === 1) {
+        return doMove(narrowed[0]);
+      }
+      if (narrowed.length > 1) {
+        stepPrefix.push([r, c]);
+        Oyun.sfx('click');
+        draw(moves);
+        return;
+      }
+    } else {
+      const move = active.find((m) => m.to[0] === r && m.to[1] === c);
+      if (move) return doMove(move);
+    }
   }
-  picked = moves.some((m) => m.from[0] === r && m.from[1] === c) ? [r, c] : null;
-  draw();
+
+  // Select (or deselect) a piece that has at least one legal move.
+  if (picked && picked[0] === r && picked[1] === c) {
+    picked = null;
+    stepPrefix = [];
+  } else if (moves.some((m) => m.from[0] === r && m.from[1] === c)) {
+    picked = [r, c];
+    stepPrefix = [];
+  } else {
+    picked = null;
+    stepPrefix = [];
+  }
+  draw(moves);
 }
 
-function draw() {
-  const moves = legalMoves(board, turn);
-  const targets = picked ? moves.filter((m) => m.from[0] === picked[0] && m.from[1] === picked[1]).map((m) => m.to) : [];
+/* ---------- Drawing ---------- */
+
+function renderCounters() {
+  const counts = countPieces(board);
+  const wCap = 16 - counts.b;
+  const bCap = 16 - counts.w;
+  capW.innerHTML =
+    `<span class="cap-dot w" aria-hidden="true"></span>` +
+    `<span>${Oyun.t('Beyaz', 'White')}: ${counts.w}</span>` +
+    `<span class="cap-sub">(${Oyun.t('Aldı', 'Cap')}: ${wCap})</span>`;
+  capB.innerHTML =
+    `<span class="cap-dot b" aria-hidden="true"></span>` +
+    `<span>${Oyun.t('Siyah', 'Black')}: ${counts.b}</span>` +
+    `<span class="cap-sub">(${Oyun.t('Aldı', 'Cap')}: ${bCap})</span>`;
+}
+
+function draw(precomputedMoves) {
+  const moves = animating ? [] : (precomputedMoves || legalMoves(board, turn));
+  const drawType = (!animating && moves.length) ? drawReason(board, turn) : null;
+  const isOver = !animating && (!moves.length || drawType !== null);
+  const mustTake = !isOver && moves.length > 0 && moves[0].taken.length > 0 ? moves[0].taken.length : 0;
+
+  const mustCaptureFroms = mustTake ? moves.map((m) => m.from) : [];
+  const active = (!isOver && picked) ? matchingMovesForPicked(moves) : [];
+  const disambiguating = active.length > 0 && (stepPrefix.length > 0 || hasSameEndAmbiguity(active));
+
+  const targets = disambiguating
+    ? active.map((m) => m.steps[stepPrefix.length]).filter(Boolean)
+    : active.map((m) => m.to);
+
+  const willTakeSquares = [];
+  if (active.length && mustTake) {
+    for (const m of active) {
+      for (const sq of m.taken) willTakeSquares.push(sq);
+    }
+  }
+
   boardBox.querySelectorAll('button').forEach((square) => {
     const r = Number(square.dataset.row);
     const c = Number(square.dataset.column);
@@ -268,32 +652,60 @@ function draw() {
     const same = (sq) => sq && sq[0] === r && sq[1] === c;
     square.className = (r + c) % 2 ? 'alt' : '';
     if (lastMove && (same(lastMove.from) || same(lastMove.to))) square.classList.add('last');
+    if (mustCaptureFroms.some(same)) square.classList.add('must-capture');
+    if (stepPrefix.some(same)) square.classList.add('step-chosen');
     if (same(picked)) square.classList.add('picked');
+    if (willTakeSquares.some(same)) square.classList.add('will-take');
     if (targets.some(same)) square.classList.add('target');
-    square.innerHTML = p === '.' ? '' : `<i class="${colourOf(p) === 'w' ? 'white' : 'black'}${isKing(p) ? ' king' : ''}"></i>`;
+    square.querySelector('.slot').innerHTML =
+      p === '.' ? '' : `<i class="${colourOf(p) === 'w' ? 'white' : 'black'}${isKing(p) ? ' king' : ''}"></i>`;
   });
+
+  renderCounters();
+
+  if (animating) return;
+
   const name = (side) => (side === 'w' ? Oyun.t('Beyaz', 'White') : Oyun.t('Siyah', 'Black'));
   if (!moves.length) {
     statusText.textContent = name(other(turn)) + Oyun.t(' kazandı!', ' wins!');
+  } else if (drawType === 'onevone') {
+    statusText.textContent = Oyun.t('Berabere: 1’e 1 son oyun.', 'Draw: 1v1 endgame.');
+  } else if (drawType === 'repetition') {
+    statusText.textContent = Oyun.t('Berabere: üç kez aynı konum.', 'Draw: threefold repetition.');
+  } else if (disambiguating) {
+    statusText.textContent = Oyun.t('Sıra: ', 'To move: ') + name(turn) +
+      Oyun.t(` — yol seç (adım ${stepPrefix.length + 1}/${mustTake})`, ` — choose path (step ${stepPrefix.length + 1}/${mustTake})`);
   } else {
-    const mustTake = moves[0].taken.length;
     statusText.textContent = Oyun.t('Sıra: ', 'To move: ') + name(turn) +
       (mustTake ? Oyun.t(` — taş almak zorunlu (${mustTake})`, ` — must take (${mustTake})`) : '');
   }
 }
 
+function updateButtons() {
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  });
+  document.querySelectorAll('[data-diff]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.diff === difficulty));
+  });
+  diffGroup.style.display = mode === 'computer' ? '' : 'none';
+}
+
 function newGame(newMode) {
+  gameGen++;
+  cancelPending();
   if (newMode) mode = newMode;
   board = startBoard();
   turn = 'w';
   history = [];
   picked = null;
+  stepPrefix = [];
   lastMove = null;
-  thinking = false;
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  updateButtons();
   draw();
 }
 
+// Build the 64 squares once, with coordinate labels along the left and bottom edges.
 for (let r = 0; r < 8; r++) {
   for (let c = 0; c < 8; c++) {
     const square = document.createElement('button');
@@ -301,18 +713,52 @@ for (let r = 0; r < 8; r++) {
     square.dataset.row = r;
     square.dataset.column = c;
     square.setAttribute('aria-label', 'abcdefgh'[c] + (8 - r));
+    if (c === 0) {
+      const rank = document.createElement('span');
+      rank.className = 'coord-rank';
+      rank.setAttribute('aria-hidden', 'true');
+      rank.textContent = String(8 - r);
+      square.appendChild(rank);
+    }
+    if (r === 7) {
+      const file = document.createElement('span');
+      file.className = 'coord-file';
+      file.setAttribute('aria-hidden', 'true');
+      file.textContent = 'abcdefgh'[c];
+      square.appendChild(file);
+    }
+    const slot = document.createElement('span');
+    slot.className = 'slot';
+    square.appendChild(slot);
     square.addEventListener('click', () => clickSquare(r, c));
     boardBox.appendChild(square);
   }
 }
 
-document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => newGame(b.dataset.mode)));
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  Oyun.sfx('click');
+  newGame(b.dataset.mode);
+}));
+
+document.querySelectorAll('[data-diff]').forEach((b) => b.addEventListener('click', () => {
+  Oyun.sfx('click');
+  difficulty = b.dataset.diff;
+  updateButtons();
+}));
+
 document.getElementById('undo').addEventListener('click', () => {
-  if (thinking || !history.length) return;
+  if (thinking || animating || !history.length) return;
+  Oyun.sfx('click');
   const steps = mode === 'computer' && turn === 'w' && history.length >= 2 ? 2 : 1;
-  for (let i = 0; i < steps; i++) ({ board, turn } = history.pop());
+  let entry = null;
+  for (let i = 0; i < steps && history.length; i++) entry = history.pop();
+  if (entry) {
+    board = entry.board;
+    turn = entry.turn;
+    lastMove = entry.lastMove;
+  }
   picked = null;
-  lastMove = null;
+  stepPrefix = [];
   draw();
 });
 

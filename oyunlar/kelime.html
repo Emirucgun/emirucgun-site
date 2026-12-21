@@ -18,6 +18,7 @@
     background: #fffdf5;
     user-select: none;
     -webkit-user-select: none;
+    touch-action: none;
   }
   .letters button {
     aspect-ratio: 1;
@@ -26,10 +27,14 @@
     background: transparent;
     font: bold 18px var(--mono);
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: none;
+    transition: background-color .1s;
   }
-  .letters .start { background: #ffe680; }
   .letters .found { background: #b8e0b0; }
+  .letters .start,
+  .letters .selecting { background: #ffe680; }
+  .letters .hint { background: #ffd24d; outline: 2px solid #c60; outline-offset: -2px; }
+  .letters .invalid { background: #f6a5a5; }
   .words {
     list-style: none;
     padding: 0;
@@ -51,12 +56,15 @@
     <h1 data-en="Word Hunt">Kelime Avı</h1>
   </header>
   <div class="game-body">
-    <p class="score"><span><span data-en="Found">Bulunan</span> <b id="found">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0</b></span></p>
-    <div class="letters" id="letters"></div>
-    <ul class="words" id="words"></ul>
+    <p class="score"><span><span data-en="Found">Bulunan</span> <b id="found">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0:00</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
+    <div class="letters" id="letters" aria-label="Harf tablosu" data-aria-en="Letter grid"></div>
+    <ul class="words" id="words" aria-label="Bulunacak kelimeler" data-aria-en="Words to find"></ul>
     <p class="turn" id="note" role="status"></p>
-    <div class="game-btns"><button class="btn" id="again" type="button" data-en="New puzzle">Yeni bulmaca</button></div>
-    <p class="help" data-en="The words below are hidden in the letters: across, down or diagonally, and some backwards. Click the first letter of a word, then its last letter.">Aşağıdaki kelimeler harflerin arasına saklandı: yatay, dikey ya da çapraz, bazıları tersten. Bir kelimenin ilk harfine, sonra son harfine tıkla.</p>
+    <div class="game-btns">
+      <button class="btn" id="hint" type="button" data-en="Hint">İpucu</button>
+      <button class="btn" id="again" type="button" data-en="New puzzle">Yeni bulmaca</button>
+    </div>
+    <p class="help" data-en="The words below are hidden in the letters: across, down or diagonally, and some backwards. Drag across a word, or click its first and last letter.">Aşağıdaki kelimeler harflerin arasına saklandı: yatay, dikey ya da çapraz, bazıları tersten. Kelime boyunca sürükle ya da ilk ve son harfine tıkla.</p>
   </div>
 </div>
 
@@ -74,12 +82,194 @@ const WORDS = Oyun.english
   : ['GALATA', 'BOĞAZ', 'SİMİT', 'MARTI', 'VAPUR', 'KÖPRÜ', 'ÇAY', 'LALE', 'NAZAR', 'KİLİM', 'TAVLA', 'LOKUM', 'KAHVE', 'ÇARŞI', 'MİNARE', 'KUBBE', 'ADA', 'KEDİ', 'BALIK', 'SOKAK', 'İSKELE', 'FENER', 'ÇİNİ', 'SAPAN'];
 const ALPHABET = Oyun.english ? 'ABCDEFGHIJKLMNOPRSTUVWY' : 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
 const SIZE = 10;
+const BEST_KEY = 'oyun-best-kelime';
 // Directions a word may go: right, down, down-right, up-right, and (backwards) left, up
 const DIRECTIONS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0]];
 
 const lettersBox = document.getElementById('letters');
 const wordsBox = document.getElementById('words');
-let grid, hidden, first, foundCount, seconds, timer;
+let grid, hidden, first, foundCount, seconds, timer, timerStarted;
+let dragging = false;
+let dragStart = null;
+let dragCells = [];
+let dragMoved = false;
+let activePointerId = null;
+let invalidSet = new Set();
+let invalidTimer = null;
+let hintCell = null;
+let hintTimer = null;
+let lastHintWord = null;
+
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function getBestTime() {
+  try {
+    const raw = Number(localStorage.getItem(BEST_KEY));
+    return raw > 0 ? raw : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function updateBestTime(elapsed) {
+  let saved = getBestTime();
+  if (elapsed > 0 && (saved === 0 || elapsed < saved)) {
+    saved = elapsed;
+    try { localStorage.setItem(BEST_KEY, String(saved)); } catch {}
+  }
+  document.getElementById('best').textContent = saved > 0 ? formatTime(saved) : '—';
+}
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+function runTimer() {
+  stopTimer();
+  if (document.hidden || foundCount >= hidden.length) return;
+  timer = setInterval(() => {
+    seconds++;
+    document.getElementById('time').textContent = formatTime(seconds);
+  }, 1000);
+}
+
+function startTimer() {
+  if (timerStarted || foundCount >= hidden.length) return;
+  timerStarted = true;
+  runTimer();
+}
+
+function exactLineCells(r1, c1, r2, c2) {
+  const dr = r2 - r1;
+  const dc = c2 - c1;
+  const adr = Math.abs(dr);
+  const adc = Math.abs(dc);
+  if (adr !== 0 && adc !== 0 && adr !== adc) return null;
+  const steps = Math.max(adr, adc);
+  const stepR = Math.sign(dr);
+  const stepC = Math.sign(dc);
+  const cells = [];
+  for (let i = 0; i <= steps; i++) {
+    cells.push([r1 + stepR * i, c1 + stepC * i]);
+  }
+  return cells;
+}
+
+function snappedLineCells(r1, c1, r2, c2) {
+  const dr = r2 - r1;
+  const dc = c2 - c1;
+  const adr = Math.abs(dr);
+  const adc = Math.abs(dc);
+  if (adr === 0 && adc === 0) return [[r1, c1]];
+  let stepR = 0;
+  let stepC = 0;
+  let steps = 0;
+  if (adc >= adr * 2) {
+    stepC = Math.sign(dc);
+    steps = adc;
+  } else if (adr >= adc * 2) {
+    stepR = Math.sign(dr);
+    steps = adr;
+  } else {
+    stepR = Math.sign(dr);
+    stepC = Math.sign(dc);
+    steps = Math.round((adr + adc) / 2);
+  }
+  const cells = [];
+  for (let i = 0; i <= steps; i++) {
+    const rr = r1 + stepR * i;
+    const cc = c1 + stepC * i;
+    if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE) break;
+    cells.push([rr, cc]);
+  }
+  return cells;
+}
+
+function flashInvalid(cells) {
+  clearTimeout(invalidTimer);
+  invalidSet = new Set(cells.map(([r, c]) => r * SIZE + c));
+  Oyun.sfx('error');
+  draw();
+  invalidTimer = setTimeout(() => {
+    invalidSet.clear();
+    draw();
+  }, 320);
+}
+
+function checkSelection(cells) {
+  if (!cells || cells.length < 2) return;
+  const forward = cells.map(([r, c]) => grid[r][c]).join('');
+  const backward = [...forward].reverse().join('');
+  const match = hidden.find((h) => !h.found && (h.word === forward || h.word === backward));
+  if (match) {
+    match.found = true;
+    match.foundSquares = cells.slice();
+    foundCount++;
+    if (hintCell && match.word === lastHintWord) {
+      clearTimeout(hintTimer);
+      hintCell = null;
+    }
+    if (foundCount === hidden.length) {
+      stopTimer();
+      updateBestTime(seconds);
+      Oyun.sfx('win');
+      document.getElementById('note').textContent = Oyun.t(
+        `Hepsini ${formatTime(seconds)} sürede buldun!`,
+        `You found them all in ${formatTime(seconds)}!`
+      );
+    } else {
+      Oyun.sfx('coin');
+    }
+    draw();
+  } else {
+    flashInvalid(cells);
+  }
+}
+
+function handleTap(r, c) {
+  if (foundCount >= hidden.length) return;
+  startTimer();
+  if (!first) {
+    first = [r, c];
+    Oyun.sfx('click');
+    draw();
+    return;
+  }
+  if (first[0] === r && first[1] === c) {
+    first = null;
+    draw();
+    return;
+  }
+  const cells = exactLineCells(first[0], first[1], r, c);
+  const attempted = cells || [first, [r, c]];
+  first = null;
+  if (cells) {
+    checkSelection(cells);
+  } else {
+    flashInvalid(attempted);
+  }
+}
+
+function cellFromPoint(clientX, clientY, clamp) {
+  const rect = lettersBox.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  let c = Math.floor(((clientX - rect.left) / rect.width) * SIZE);
+  let r = Math.floor(((clientY - rect.top) / rect.height) * SIZE);
+  if (clamp) {
+    r = Math.max(0, Math.min(SIZE - 1, r));
+    c = Math.max(0, Math.min(SIZE - 1, c));
+    return [r, c];
+  }
+  if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return null;
+  return [r, c];
+}
 
 function newPuzzle() {
   grid = Array.from({ length: SIZE }, () => new Array(SIZE).fill(''));
@@ -97,7 +287,7 @@ function newPuzzle() {
       const fits = squares.every(([rr, cc], i) => rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE && (grid[rr][cc] === '' || grid[rr][cc] === letters[i]));
       if (!fits) continue;
       squares.forEach(([rr, cc], i) => { grid[rr][cc] = letters[i]; });
-      hidden.push({ word, squares, found: false });
+      hidden.push({ word, squares, found: false, foundSquares: null });
       break;
     }
   }
@@ -105,45 +295,63 @@ function newPuzzle() {
     if (!letter) row[c] = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
   }));
   first = null;
+  dragging = false;
+  dragStart = null;
+  dragCells = [];
+  dragMoved = false;
+  activePointerId = null;
+  clearTimeout(invalidTimer);
+  invalidSet.clear();
+  clearTimeout(hintTimer);
+  hintCell = null;
+  lastHintWord = null;
   foundCount = 0;
   seconds = 0;
-  clearInterval(timer);
-  timer = setInterval(() => { seconds++; document.getElementById('time').textContent = seconds; }, 1000);
+  timerStarted = false;
+  stopTimer();
+  document.getElementById('time').textContent = formatTime(0);
   document.getElementById('note').textContent = '';
+  updateBestTime(0);
   draw();
 }
 
-function clickLetter(r, c) {
-  if (!first) {
-    first = [r, c];
-    draw();
-    return;
-  }
-  // Is there a hidden word from `first` to here (either way round)?
-  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-  const match = hidden.find((h) => !h.found &&
-    ((same(h.squares[0], first) && same(h.squares[h.squares.length - 1], [r, c])) ||
-     (same(h.squares[0], [r, c]) && same(h.squares[h.squares.length - 1], first))));
-  if (match) {
-    match.found = true;
-    foundCount++;
-    if (foundCount === hidden.length) {
-      clearInterval(timer);
-      document.getElementById('note').textContent = Oyun.t(`Hepsini ${seconds} saniyede buldun!`, `You found them all in ${seconds} seconds!`);
-    }
-  }
-  first = null;
+function showHint() {
+  const remaining = hidden.filter((h) => !h.found);
+  if (!remaining.length) return;
+  startTimer();
+  Oyun.sfx('click');
+  const candidates = remaining.length > 1 ? remaining.filter((h) => h.word !== lastHintWord) : remaining;
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  lastHintWord = pick.word;
+  hintCell = pick.squares[0];
+  clearTimeout(hintTimer);
   draw();
+  hintTimer = setTimeout(() => {
+    hintCell = null;
+    draw();
+  }, 1500);
 }
 
 function draw() {
   const foundSquares = new Set();
-  hidden.filter((h) => h.found).forEach((h) => h.squares.forEach(([r, c]) => foundSquares.add(r * SIZE + c)));
+  hidden.filter((h) => h.found).forEach((h) => {
+    (h.foundSquares || h.squares).forEach(([r, c]) => foundSquares.add(r * SIZE + c));
+  });
+  const selectingSquares = new Set(dragCells.map(([r, c]) => r * SIZE + c));
+  const firstIdx = first ? first[0] * SIZE + first[1] : -1;
+  const hintIdx = hintCell ? hintCell[0] * SIZE + hintCell[1] : -1;
+
   lettersBox.querySelectorAll('button').forEach((b, i) => {
     const r = Math.floor(i / SIZE);
     const c = i % SIZE;
     b.textContent = grid[r][c];
-    b.className = (foundSquares.has(i) ? 'found' : '') + (first && first[0] === r && first[1] === c ? ' start' : '');
+    const classes = [];
+    if (foundSquares.has(i)) classes.push('found');
+    if (i === firstIdx) classes.push('start');
+    if (selectingSquares.has(i)) classes.push('selecting');
+    if (i === hintIdx) classes.push('hint');
+    if (invalidSet.has(i)) classes.push('invalid');
+    b.className = classes.join(' ');
   });
   wordsBox.innerHTML = '';
   hidden.forEach((h) => {
@@ -158,10 +366,77 @@ function draw() {
 for (let i = 0; i < SIZE * SIZE; i++) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.addEventListener('click', () => clickLetter(Math.floor(i / SIZE), i % SIZE));
+  b.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleTap(Math.floor(i / SIZE), i % SIZE);
+    }
+  });
   lettersBox.appendChild(b);
 }
-document.getElementById('again').addEventListener('click', newPuzzle);
+
+lettersBox.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (foundCount >= hidden.length) return;
+  const cell = cellFromPoint(event.clientX, event.clientY, false);
+  if (!cell) return;
+  event.preventDefault();
+  startTimer();
+  dragging = true;
+  dragStart = cell;
+  dragMoved = false;
+  dragCells = [cell];
+  activePointerId = event.pointerId;
+  try { lettersBox.setPointerCapture(event.pointerId); } catch {}
+  draw();
+});
+
+lettersBox.addEventListener('pointermove', (event) => {
+  if (!dragging || event.pointerId !== activePointerId) return;
+  const cell = cellFromPoint(event.clientX, event.clientY, true);
+  if (!cell) return;
+  if (cell[0] !== dragStart[0] || cell[1] !== dragStart[1]) dragMoved = true;
+  dragCells = snappedLineCells(dragStart[0], dragStart[1], cell[0], cell[1]);
+  draw();
+});
+
+function finishDrag(event) {
+  if (!dragging || event.pointerId !== activePointerId) return;
+  dragging = false;
+  activePointerId = null;
+  if (event.type === 'pointercancel') {
+    dragCells = [];
+    dragStart = null;
+    draw();
+    return;
+  }
+  if (dragMoved && dragCells.length > 1) {
+    const selected = dragCells.slice();
+    first = null;
+    dragCells = [];
+    dragStart = null;
+    checkSelection(selected);
+  } else {
+    const tapped = dragStart;
+    dragCells = [];
+    dragStart = null;
+    if (tapped) handleTap(tapped[0], tapped[1]);
+  }
+}
+
+lettersBox.addEventListener('pointerup', finishDrag);
+lettersBox.addEventListener('pointercancel', finishDrag);
+
+document.getElementById('hint').addEventListener('click', showHint);
+document.getElementById('again').addEventListener('click', () => {
+  Oyun.sfx('click');
+  newPuzzle();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopTimer();
+  else if (timerStarted && foundCount < hidden.length) runTimer();
+});
+
 newPuzzle();
 </script>
 </body>

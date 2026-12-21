@@ -27,8 +27,11 @@
   <div class="game-body">
     <div class="sheet-wrap"><table class="sheet" id="sheet"></table></div>
     <p class="score"><span><span data-en="Total">Toplam</span> <b id="total">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
-    <canvas class="screen" id="screen" width="260" height="480"></canvas>
-    <div class="game-btns"><button class="btn" id="go" type="button" data-en="Press (or Space)">Bas (ya da Boşluk)</button></div>
+    <canvas class="screen" id="screen" width="260" height="480" aria-label="Bovling pisti" data-aria-en="Bowling lane"></canvas>
+    <div class="game-btns">
+      <button class="btn" id="go" type="button" data-en="Press (or Space)">Bas (ya da Boşluk)</button>
+      <button class="btn" id="restart" type="button" data-en="New game">Yeni oyun</button>
+    </div>
     <p class="help" data-en="Three presses for every throw: first stop the ball where you want to stand, then stop the arrow for the direction, then stop the bar for the power. Click the lane, tap it or press Space. Ten frames, two throws each; strikes and spares score bonus points.">Her atış üç basışla olur: önce topun duracağı yeri, sonra okla yönü, sonra çubukla gücü seç. Pistin üstüne tıkla, dokun ya da Boşluk'a bas. On çerçeve, her birinde iki atış; strike ve spare bonus puan getirir.</p>
   </div>
 </div>
@@ -44,6 +47,8 @@
 
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
+const goBtn = document.getElementById('go');
+const restartBtn = document.getElementById('restart');
 const W = canvas.width;
 const H = canvas.height;
 const LANE_LEFT = 30;
@@ -57,61 +62,121 @@ const PIN_SPOTS = [];
   PIN_SPOTS.push({ x: W / 2 + k * 15, y: 110 - r * 22 });
 }));
 
-let pins, ball, phase, slider, rolls, frameRolls, standing, settleTimer, lastTime, shownRolls;
-// phase: 'place' (ball slides sideways) -> 'aim' (arrow swings) -> 'power' (bar fills) -> 'rolling' -> next throw
+let pins, ball, phase, slider, rolls, standing, settleTimer, throwTimer, lastTime;
+let callout = null;
+let lastHitSfx = 0;
+let rafId = null;
+// phase: 'place' (ball slides sideways) -> 'aim' (arrow swings) -> 'power' (bar fills) -> 'rolling' -> next throw / 'over'
+
+function showCallout(text, color, duration) {
+  callout = { text, color, timer: duration || 1.4, max: duration || 1.4 };
+}
+
+function startLoop() {
+  if (rafId !== null) return;
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(frame);
+}
+
+function stopLoop() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
+
+function updateGoButton() {
+  goBtn.textContent = phase === 'over'
+    ? Oyun.t('Tekrar oyna', 'Play again')
+    : Oyun.t('Bas (ya da Boşluk)', 'Press (or Space)');
+}
 
 function newGame() {
   rolls = [];
-  shownRolls = [];
+  standing = undefined;
+  callout = null;
+  settleTimer = 0;
+  throwTimer = 0;
   startFrame();
+  updateGoButton();
   drawSheet();
+  startLoop();
 }
 
 function startFrame() {
-  pins = PIN_SPOTS.map((s) => ({ x: s.x, y: s.y, vx: 0, vy: 0, down: false, gone: false }));
+  pins = PIN_SPOTS.map((s) => ({
+    x: s.x, y: s.y, vx: 0, vy: 0,
+    down: false, gone: false,
+    fallAngle: 0, fallProgress: 0
+  }));
   newThrow();
 }
 
 function newThrow() {
-  ball = { x: W / 2, y: H - 40, vx: 0, vy: 0, angle: 0, power: 0 };
+  ball = { x: W / 2, y: H - 40, vx: 0, vy: 0, angle: 0, power: 0, inGutter: false };
   phase = 'place';
   slider = 0;
+  settleTimer = 0;
+  throwTimer = 0;
 }
 
 function press() {
-  if (phase === 'place') phase = 'aim', slider = 0;
-  else if (phase === 'aim') phase = 'power', slider = 0;
-  else if (phase === 'power') {
+  if (phase === 'place') {
+    phase = 'aim';
+    slider = 0;
+    Oyun.sfx('click');
+  } else if (phase === 'aim') {
+    phase = 'power';
+    slider = 0;
+    Oyun.sfx('click');
+  } else if (phase === 'power') {
     const speed = 300 + ball.power * 420;
     ball.vx = Math.sin(ball.angle) * speed;
     ball.vy = -Math.cos(ball.angle) * speed;
     phase = 'rolling';
     settleTimer = 0;
-  } else if (phase === 'over') newGame();
+    throwTimer = 0;
+    Oyun.sfx('click');
+  } else if (phase === 'over') {
+    Oyun.sfx('click');
+    newGame();
+  }
 }
 
 function update(seconds) {
   slider += seconds;
+  if (callout) {
+    callout.timer -= seconds;
+    if (callout.timer <= 0) callout = null;
+  }
   if (phase === 'place') ball.x = W / 2 + Math.sin(slider * 2.2) * (LANE_RIGHT - LANE_LEFT - 2 * BALL_R) / 2;
   if (phase === 'aim') ball.angle = Math.sin(slider * 2.5) * 0.3;
   if (phase === 'power') ball.power = (1 - Math.cos(slider * 3)) / 2;
   if (phase !== 'rolling') return;
 
+  throwTimer += seconds;
+
   // Move the ball; in the gutter (outside the lane) it just rolls straight on.
   ball.x += ball.vx * seconds;
   ball.y += ball.vy * seconds;
-  if (ball.x < LANE_LEFT + BALL_R || ball.x > LANE_RIGHT - BALL_R) {
+  if (!ball.inGutter && (ball.x < LANE_LEFT + BALL_R || ball.x > LANE_RIGHT - BALL_R)) {
     ball.vx = 0;
     ball.x = ball.x < W / 2 ? LANE_LEFT - 8 : LANE_RIGHT + 8;
+    if (ball.vy > -180) ball.vy = -180;
     ball.inGutter = true;
+    Oyun.sfx('error');
   }
 
   pins.forEach((p) => {
     if (p.gone) return;
     p.x += p.vx * seconds;
     p.y += p.vy * seconds;
-    p.vx *= 1 - 2.5 * seconds;                         // pins slide and slow down
-    p.vy *= 1 - 2.5 * seconds;
+    const drag = Math.max(0, 1 - 2.5 * seconds);
+    p.vx *= drag;                                        // pins slide and slow down
+    p.vy *= drag;
+    if (p.down && p.fallProgress < 1) {
+      p.fallProgress = Math.min(1, p.fallProgress + seconds * 6);
+    }
     if (p.x < LANE_LEFT || p.x > LANE_RIGHT || p.y < 10) p.gone = true;   // fell into the pit
   });
 
@@ -123,13 +188,21 @@ function update(seconds) {
     }
   }
   pins.forEach((p, i) => {
-    if (Math.hypot(p.x - PIN_SPOTS[i].x, p.y - PIN_SPOTS[i].y) > 5) p.down = true;
+    if (!p.down && Math.hypot(p.x - PIN_SPOTS[i].x, p.y - PIN_SPOTS[i].y) > 5) {
+      p.down = true;
+      const spd = Math.hypot(p.vx, p.vy);
+      p.fallAngle = spd > 10
+        ? Math.atan2(p.vy, p.vx)
+        : Math.atan2(p.y - PIN_SPOTS[i].y, p.x - PIN_SPOTS[i].x);
+    }
   });
 
-  // The throw is over once the ball is past the pins and everything has (almost) stopped.
+  // The throw is over once the ball is past the pins (or stalled/bounced back) and everything has stopped.
+  const ballSpeed = Math.hypot(ball.vx, ball.vy);
+  const ballDone = ball.y < -20 || ball.y > H + 20 || (throwTimer > 0.4 && (ball.vy > -15 || ballSpeed < 25));
   const moving = pins.some((p) => !p.gone && Math.hypot(p.vx, p.vy) > 8);
-  if (ball.y < -20 && !moving) settleTimer += seconds;
-  if (settleTimer > 0.6) endThrow();
+  if (ballDone && !moving) settleTimer += seconds;
+  if (settleTimer > 0.55 || throwTimer > 4.2) endThrow();
 }
 
 // Two circles a and b that overlap: push them apart and exchange speed along the line between them.
@@ -152,6 +225,11 @@ function bump(a, b, distance, massA, massB) {
   a.vy -= push * massB * ny;
   b.vx += push * massA * nx;
   b.vy += push * massA * ny;
+  const now = performance.now();
+  if (closing > 25 && now - lastHitSfx > 45) {
+    lastHitSfx = now;
+    Oyun.sfx('hit');
+  }
 }
 
 /* ---------- Counting ---------- */
@@ -160,9 +238,22 @@ function endThrow() {
   const before = standing === undefined ? 10 : standing;
   pins.forEach((p) => { if (p.down) p.gone = true; });
   const left = pins.filter((p) => !p.gone).length;
-  const knocked = before - left;
+  const knocked = Math.max(0, before - left);
   rolls.push(knocked);
   standing = left;
+
+  // Callout banners and SFX for strike, spare, or gutter/miss
+  if (before === 10 && knocked === 10) {
+    showCallout('STRIKE!', '#ffe033', 1.5);
+    Oyun.sfx('strike');
+  } else if (left === 0 && knocked > 0) {
+    showCallout('SPARE!', '#66ff99', 1.5);
+    Oyun.sfx('win');
+  } else if (knocked === 0) {
+    showCallout(ball.inGutter ? Oyun.t('OLUK!', 'GUTTER!') : Oyun.t('ISKA!', 'MISS!'), '#ff6b57', 1.3);
+    if (!ball.inGutter) Oyun.sfx('error');
+  }
+
   drawSheet();
 
   const frames = splitFrames(rolls);
@@ -231,7 +322,11 @@ function gameOver() {
   phase = 'over';
   const total = frameScores(rolls).slice(-1)[0] || 0;
   document.getElementById('best').textContent = Oyun.best('bovling', total);
+  updateGoButton();
   drawSheet();
+  Oyun.sfx('win');
+  stopLoop();
+  draw();
 }
 
 // Write a frame's throws the bowling way: X = strike, / = spare, - = zero.
@@ -271,6 +366,62 @@ function isFrameOpen(frames, f) {
 
 /* ---------- Drawing ---------- */
 
+function drawPin(p) {
+  if (p.down) {
+    // Toppled pin lying angled on the lane
+    const len = 6 + p.fallProgress * 12;
+    pen.save();
+    pen.translate(p.x, p.y);
+    pen.rotate(p.fallAngle);
+    // shadow
+    pen.fillStyle = 'rgba(0,0,0,0.22)';
+    pen.beginPath();
+    pen.ellipse(2, 2, len * 0.65, PIN_R * 0.72, 0, 0, Math.PI * 2);
+    pen.fill();
+    // fallen pin body
+    pen.fillStyle = '#efefef';
+    pen.strokeStyle = '#777';
+    pen.lineWidth = 1;
+    pen.beginPath();
+    pen.ellipse(0, 0, len * 0.65, PIN_R * 0.68, 0, 0, Math.PI * 2);
+    pen.fill();
+    pen.stroke();
+    // red neck band near the top end
+    pen.fillStyle = '#d01818';
+    pen.fillRect(len * 0.16, -PIN_R * 0.56, 3, PIN_R * 1.12);
+    // pin head tip
+    pen.fillStyle = '#fff';
+    pen.beginPath();
+    pen.arc(len * 0.55, 0, PIN_R * 0.42, 0, Math.PI * 2);
+    pen.fill();
+    pen.stroke();
+    pen.restore();
+    return;
+  }
+
+  // Upright pin seen from above
+  pen.fillStyle = 'rgba(0,0,0,0.18)';
+  pen.beginPath();
+  pen.arc(p.x + 1.5, p.y + 2, PIN_R, 0, Math.PI * 2);
+  pen.fill();
+
+  pen.fillStyle = '#fff';
+  pen.beginPath();
+  pen.arc(p.x, p.y, PIN_R, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = '#888';
+  pen.lineWidth = 1;
+  pen.stroke();
+  pen.fillStyle = '#d01818';                            // the red neck stripe
+  pen.beginPath();
+  pen.arc(p.x, p.y, PIN_R - 2.6, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#fff';                               // top of the pin head
+  pen.beginPath();
+  pen.arc(p.x, p.y, PIN_R - 4.4, 0, Math.PI * 2);
+  pen.fill();
+}
+
 function draw() {
   pen.fillStyle = '#3a2a1e';                            // the dark sides and pit
   pen.fillRect(0, 0, W, H);
@@ -292,19 +443,9 @@ function draw() {
   pen.fillStyle = '#000';
   pen.fillRect(LANE_LEFT, H - 70, LANE_RIGHT - LANE_LEFT, 2);   // the foul line
 
-  pins.forEach((p) => {
-    if (p.gone) return;
-    pen.fillStyle = p.down ? '#ccc' : '#fff';
-    pen.beginPath();
-    pen.arc(p.x, p.y, PIN_R, 0, Math.PI * 2);
-    pen.fill();
-    pen.strokeStyle = '#999';
-    pen.stroke();
-    pen.fillStyle = '#d01818';                          // the red neck stripe
-    pen.beginPath();
-    pen.arc(p.x, p.y, PIN_R - 3, 0, Math.PI * 2);
-    pen.fill();
-  });
+  // Draw toppled pins first so standing pins stay crisp on top
+  pins.forEach((p) => { if (!p.gone && p.down) drawPin(p); });
+  pins.forEach((p) => { if (!p.gone && !p.down) drawPin(p); });
 
   pen.fillStyle = '#1d4e89';                            // the ball
   pen.beginPath();
@@ -336,6 +477,23 @@ function draw() {
     pen.textAlign = 'center';
     pen.fillText(hints[phase], W / 2, H - 8);
   }
+
+  if (callout && phase !== 'over') {
+    const alpha = Math.min(1, callout.timer / 0.35);
+    pen.save();
+    pen.globalAlpha = alpha;
+    pen.fillStyle = 'rgba(0,0,0,0.72)';
+    pen.fillRect(16, H / 2 - 28, W - 32, 48);
+    pen.strokeStyle = callout.color;
+    pen.lineWidth = 2;
+    pen.strokeRect(16, H / 2 - 28, W - 32, 48);
+    pen.fillStyle = callout.color;
+    pen.font = 'bold 24px "Courier New", monospace';
+    pen.textAlign = 'center';
+    pen.fillText(callout.text, W / 2, H / 2 + 4);
+    pen.restore();
+  }
+
   if (phase === 'over') {
     pen.fillStyle = 'rgba(0,0,0,.7)';
     pen.fillRect(0, H / 2 - 40, W, 80);
@@ -350,16 +508,33 @@ function draw() {
 }
 
 function frame(now) {
+  if (phase === 'over') {
+    rafId = null;
+    draw();
+    return;
+  }
   const seconds = Math.min(0.03, (now - lastTime) / 1000);
   lastTime = now;
   // Small steps make the collisions more accurate.
-  for (let i = 0; i < 4; i++) update(seconds / 4);
+  for (let i = 0; i < 4; i++) {
+    if (phase === 'over') break;
+    update(seconds / 4);
+  }
   draw();
-  requestAnimationFrame(frame);
+  if (phase !== 'over') {
+    rafId = requestAnimationFrame(frame);
+  } else {
+    rafId = null;
+  }
 }
 
 canvas.addEventListener('pointerdown', (event) => { event.preventDefault(); press(); });
-document.getElementById('go').addEventListener('click', press);
+goBtn.addEventListener('click', () => { goBtn.blur(); press(); });
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur();
+  Oyun.sfx('click');
+  newGame();
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === ' ' && event.target.tagName !== 'BUTTON') {
     event.preventDefault();
@@ -367,9 +542,8 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+document.getElementById('best').textContent = Oyun.best('bovling', 0);
 newGame();
-lastTime = performance.now();
-requestAnimationFrame(frame);
 </script>
 </body>
 </html>

@@ -39,13 +39,13 @@
   </header>
   <div class="game-body">
     <p class="score"><span><span data-en="Metres">Metre</span> <b id="score">0</b></span> <span><span data-en="Flips">Takla</span> <b id="flips">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
-    <canvas class="screen" id="screen" width="520" height="320"></canvas>
+    <canvas class="screen" id="screen" width="520" height="320" aria-label="Motor Tepeleri oyun ekranı" data-aria-en="Moto Hills game screen"></canvas>
     <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
     <div class="hold">
-      <button type="button" data-hold="back" data-en="↺ Back">↺ Geri</button>
-      <button type="button" data-hold="forward" data-en="↻ Forward">↻ İleri</button>
-      <button type="button" data-hold="brake" data-en="Brake">Fren</button>
-      <button type="button" data-hold="gas" data-en="Gas ▶">Gaz ▶</button>
+      <button type="button" data-hold="back" data-en="↺ Back" aria-label="Geriye yatır" data-aria-en="Lean back">↺ Geri</button>
+      <button type="button" data-hold="forward" data-en="↻ Forward" aria-label="Öne yatır" data-aria-en="Lean forward">↻ İleri</button>
+      <button type="button" data-hold="brake" data-en="Brake" aria-label="Fren" data-aria-en="Brake">Fren</button>
+      <button type="button" data-hold="gas" data-en="Gas ▶" aria-label="Gaz" data-aria-en="Gas">Gaz ▶</button>
     </div>
     <p class="help" data-en="Right arrow (or D) = gas, left arrow (or A) = brake. In the air: up arrow (W) leans back, down arrow (S) leans forward. Land on both wheels, roughly parallel to the ground, or you crash. A full flip in the air is worth extra metres. The hills get bigger as you go.">Sağ ok (ya da D) gaz, sol ok (ya da A) fren. Havadayken yukarı ok (W) geriye, aşağı ok (S) öne yatırır. Yere iki tekerle, yola paralel in, yoksa düşersin. Havada tam takla atarsan ekstra metre kazanırsın. İlerledikçe tepeler büyür.</p>
   </div>
@@ -67,11 +67,17 @@ const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
 const startButton = document.getElementById('start');
 
-const GRAVITY = 900;      // pixels per second per second
-const BIKE_X = 150;       // where the bike is drawn on the screen (the world moves past it)
+const GRAVITY = 900;               // pixels per second per second
+const BIKE_X = 150;                // where the bike is anchored on screen
+const BIKE_SCREEN_Y = 190;         // nominal vertical anchor on screen
+const FLIP_ALLOWANCE = (80 * Math.PI) / 180;  // requires >= 280 deg for a full flip
 const held = { gas: false, brake: false, back: false, forward: false };
+const holdButtons = Array.from(document.querySelectorAll('[data-hold]'));
+const activePointers = new Map();  // button -> Set of active pointerIds
 
-let bike, cameraY, state, lastTime, flips, airTurn, bonus, bonusText, bonusUntil;
+let bike, cameraY, cameraZoom, state, lastTime, flips, airTurn, airTime;
+let bonus, bonusText, bonusUntil, particles, emitTimer, lastJumpSfx;
+let bgmStarted = false;
 
 // The height of the ground at x. Several sine waves together make natural-looking hills;
 // "size" grows with the distance, so the hills get bigger. The start is flat.
@@ -89,15 +95,58 @@ function tidyAngle(a) {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
+function clearHeld() {
+  Object.keys(held).forEach((k) => { held[k] = false; });
+  activePointers.forEach((set) => set.clear());
+  holdButtons.forEach((btn) => btn.classList.remove('down'));
+}
+
+function spawnParticle(x, y, vx, vy, color, size, life, gravityScale) {
+  if (particles.length >= 70) particles.shift();
+  particles.push({
+    x, y, vx, vy, color, size, life, maxLife: life,
+    g: gravityScale !== undefined ? gravityScale : 1
+  });
+}
+
+function spawnSparks(x, y, count, colors) {
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI * (0.1 + Math.random() * 0.8);
+    const spd = 70 + Math.random() * 190;
+    const color = colors[i % colors.length];
+    spawnParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, color, 2 + Math.random() * 2, 0.25 + Math.random() * 0.28, 0.6);
+  }
+}
+
+function bikeLocalToWorld(lx, ly) {
+  const c = Math.cos(bike.angle);
+  const s = Math.sin(bike.angle);
+  return {
+    x: bike.x + lx * c - ly * s,
+    y: bike.y + lx * s + ly * c
+  };
+}
+
 function newGame() {
-  bike = { x: 0, y: groundY(0), vx: 0, vy: 0, angle: 0, spin: 0, onGround: true };
-  cameraY = bike.y - 200;
+  bike = { x: 0, y: groundY(0), vx: 0, vy: 0, angle: 0, spin: 0, onGround: true, wheelAngle: 0 };
+  cameraY = bike.y - BIKE_SCREEN_Y;
+  cameraZoom = 1;
   flips = 0;
   bonus = 0;
   airTurn = 0;
+  airTime = 0;
   bonusUntil = 0;
+  particles = [];
+  emitTimer = 0;
+  lastJumpSfx = 0;
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
+  if (!bgmStarted) {
+    bgmStarted = true;
+    Oyun.bgm('adventure');
+  } else {
+    Oyun.bgmPause(false);
+  }
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
@@ -105,16 +154,19 @@ function newGame() {
 function update(seconds) {
   if (bike.onGround) {
     const slope = slopeAngle(bike.x);
-    // Gas pushes, the brake slows, going uphill slows you down and downhill speeds you up.
-    bike.vx += ((held.gas ? 330 : 0) - (held.brake ? 420 : 0) + GRAVITY * 0.6 * -Math.sin(slope)) * seconds;
-    bike.vx *= 1 - 0.25 * seconds;                   // a bit of friction
-    bike.vx = Math.max(0, Math.min(430, bike.vx));
+    // Gas pushes, the brake slows, going uphill (slope < 0) slows you down and downhill (slope > 0) speeds you up.
+    bike.vx += ((held.gas ? 400 : 0) - (held.brake ? 440 : 0) + GRAVITY * 0.42 * Math.sin(slope)) * seconds;
+    bike.vx *= Math.max(0, 1 - 0.22 * seconds);        // a bit of rolling friction
+    bike.vx = Math.max(0, Math.min(450, bike.vx));
+    bike.wheelAngle += (bike.vx / 9) * seconds;
   } else {
     // In the air you can lean the bike back or forward.
-    bike.spin += ((held.forward ? 10 : 0) - (held.back ? 10 : 0)) * seconds;
-    bike.spin *= 1 - 0.8 * seconds;
+    bike.spin += ((held.forward ? 10.5 : 0) - (held.back ? 10.5 : 0)) * seconds;
+    bike.spin *= Math.max(0, 1 - 0.8 * seconds);
     bike.angle += bike.spin * seconds;
     airTurn += bike.spin * seconds;
+    airTime += seconds;
+    bike.wheelAngle += ((held.gas ? 24 : 8) + bike.vx / 14) * seconds;
   }
 
   bike.x += bike.vx * seconds;
@@ -128,27 +180,86 @@ function update(seconds) {
       // Landing: is the bike roughly parallel to the ground?
       const miss = tidyAngle(bike.angle - slope);
       if (Math.abs(miss) > 0.9) return crash();
-      bike.vx *= Math.cos(miss);                     // a crooked landing costs speed
-      const turns = Math.round(Math.abs(airTurn) / (Math.PI * 2));
+      bike.vx *= Math.cos(miss);                       // a crooked landing costs speed
+      const turns = Math.floor((Math.abs(airTurn) + FLIP_ALLOWANCE) / (Math.PI * 2));
       if (turns > 0) {
         flips += turns;
         bonus += turns * 50;
         bonusText = Oyun.t('TAKLA! +', 'FLIP! +') + turns * 50 + ' m';
         bonusUntil = performance.now() + 1500;
+        Oyun.sfx('flip');
+        spawnSparks(bike.x, ground - 2, 16, ['#ffeb3b', '#ff9800', '#fff']);
+      } else if (airTime > 0.25) {
+        spawnSparks(bike.x, ground - 2, 8, ['#ffeb3b', '#ff9800', '#d7ccc8']);
       }
     }
     bike.y = ground;
-    bike.vy = bike.vx * Math.tan(slope);             // keep moving along the ground
+    bike.vy = bike.vx * Math.tan(slope);               // keep moving along the ground
     bike.angle = slope;
     bike.spin = 0;
     airTurn = 0;
+    airTime = 0;
     bike.onGround = true;
-  } else if (bike.y < ground - 2) {
+  } else if (bike.y < ground - 3) {
+    if (bike.onGround) {
+      const now = performance.now();
+      if (bike.vx > 120 && now - lastJumpSfx > 380) {
+        lastJumpSfx = now;
+        Oyun.sfx('jump');
+      }
+    }
     bike.onGround = false;
   }
 
-  // The camera follows the bike up and down, smoothly.
-  cameraY += (bike.y - 190 - cameraY) * Math.min(1, seconds * 3);
+  // Emit exhaust puffs and grass/dirt dust
+  emitTimer += seconds;
+  if (emitTimer >= 0.035) {
+    emitTimer = 0;
+    if (held.gas) {
+      const tip = bikeLocalToWorld(-25, -16);
+      spawnParticle(
+        tip.x, tip.y,
+        bike.vx * 0.25 - 45 - Math.random() * 25,
+        -15 - Math.random() * 20,
+        'rgba(230,235,240,0.75)',
+        3 + Math.random() * 2.5,
+        0.38,
+        -0.08
+      );
+    }
+    if (bike.onGround && bike.vx > 80 && (held.gas || held.brake)) {
+      const wheel = bikeLocalToWorld(-18, -2);
+      spawnParticle(
+        wheel.x, wheel.y,
+        -40 - Math.random() * 60,
+        -30 - Math.random() * 55,
+        Math.random() < 0.55 ? '#4c9c38' : '#8b5e34',
+        2.2 + Math.random() * 1.8,
+        0.35 + Math.random() * 0.2,
+        0.7
+      );
+    }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= seconds;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    p.vy += GRAVITY * p.g * seconds;
+    p.x += p.vx * seconds;
+    p.y += p.vy * seconds;
+  }
+
+  // Smooth camera vertical follow and altitude zoom-out so landing slope stays visible.
+  const altitude = Math.max(0, ground - bike.y);
+  const targetZoom = Math.max(0.58, Math.min(1, 1 / (1 + Math.max(0, altitude - 45) / 260)));
+  cameraZoom += (targetZoom - cameraZoom) * Math.min(1, seconds * 3.5);
+  const targetCamY = bike.y - BIKE_SCREEN_Y + Math.min(55, altitude * 0.22);
+  cameraY += (targetCamY - cameraY) * Math.min(1, seconds * 3.5);
 
   document.getElementById('score').textContent = metres();
   document.getElementById('flips').textContent = flips;
@@ -172,6 +283,9 @@ function frame(now) {
 
 function crash() {
   state = 'over';
+  Oyun.sfx('crash');
+  Oyun.bgmPause(true);
+  spawnSparks(bike.x, bike.y - 6, 18, ['#ff5722', '#ffeb3b', '#ff9800']);
   document.getElementById('best').textContent = Oyun.best('motor', metres());
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
   draw(true);
@@ -181,7 +295,8 @@ function crash() {
 /* ---------- Drawing ---------- */
 
 function draw(crashed) {
-  const left = bike.x - BIKE_X;                       // the world x at the left edge of the screen
+  const left = bike.x - BIKE_X;                        // nominal world x at left edge at zoom = 1
+  const zoom = cameraZoom || 1;
 
   const sky = pen.createLinearGradient(0, 0, 0, canvas.height);
   sky.addColorStop(0, '#7ec8f0');
@@ -200,39 +315,89 @@ function draw(crashed) {
   pen.lineTo(canvas.width, canvas.height);
   pen.fill();
 
+  // World layer with smooth altitude zoom around the bike's screen anchor
+  pen.save();
+  pen.translate(BIKE_X, BIKE_SCREEN_Y);
+  pen.scale(zoom, zoom);
+  pen.translate(-BIKE_X, -BIKE_SCREEN_Y);
+
+  const viewLeft = BIKE_X - BIKE_X / zoom - 20;
+  const viewRight = BIKE_X + (canvas.width - BIKE_X) / zoom + 20;
+  const viewBottom = BIKE_SCREEN_Y + (canvas.height - BIKE_SCREEN_Y) / zoom + 40;
+
   // The ground
   pen.fillStyle = '#7a5230';
   pen.beginPath();
-  pen.moveTo(0, canvas.height);
-  for (let sx = 0; sx <= canvas.width; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
-  pen.lineTo(canvas.width, canvas.height);
+  pen.moveTo(viewLeft, viewBottom);
+  for (let sx = viewLeft; sx <= viewRight; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
+  pen.lineTo(viewRight, viewBottom);
   pen.fill();
-  pen.strokeStyle = '#3f8f2f';                       // grass on top
+  pen.strokeStyle = '#3f8f2f';                         // grass on top
   pen.lineWidth = 6;
   pen.beginPath();
-  for (let sx = 0; sx <= canvas.width; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
+  for (let sx = viewLeft; sx <= viewRight; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
   pen.stroke();
 
   // A marker every 100 metres
   pen.fillStyle = '#fff';
   pen.font = 'bold 11px Verdana, sans-serif';
   pen.textAlign = 'center';
-  for (let m = Math.ceil(left / 1000) * 1000; m < left + canvas.width; m += 1000) {
+  const startMark = Math.max(0, Math.ceil((left + viewLeft) / 1000) * 1000);
+  const endMark = left + viewRight;
+  for (let m = startMark; m < endMark; m += 1000) {
     const sx = m - left;
     const gy = groundY(m) - cameraY;
     pen.fillRect(sx - 1, gy - 30, 2, 30);
     pen.fillText(m / 10 + ' m', sx, gy - 34);
   }
 
+  // Particles (exhaust, dust, sparks)
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    pen.save();
+    pen.globalAlpha = Math.max(0, p.life / p.maxLife);
+    pen.fillStyle = p.color;
+    pen.beginPath();
+    pen.arc(p.x - left, p.y - cameraY, p.size, 0, Math.PI * 2);
+    pen.fill();
+    pen.restore();
+  }
+
   drawBike(BIKE_X, bike.y - cameraY, bike.angle, crashed);
+  pen.restore();
+
+  // Live speed HUD (top-left)
+  const kmh = Math.round(bike.vx * 0.22);
+  pen.fillStyle = 'rgba(0,0,0,0.45)';
+  pen.fillRect(8, 8, 82, 22);
+  pen.fillStyle = '#fff';
+  pen.font = 'bold 12px "Courier New", monospace';
+  pen.textAlign = 'left';
+  pen.fillText(kmh + ' km/h', 14, 23);
+
+  // Live airborne flip progress feedback
+  if (!bike.onGround && state === 'playing') {
+    const deg = Math.round((Math.abs(airTurn) * 180) / Math.PI);
+    if (deg >= 45) {
+      const ready = Math.floor((Math.abs(airTurn) + FLIP_ALLOWANCE) / (Math.PI * 2)) > 0;
+      const dir = airTurn < 0 ? '↺ ' : '↻ ';
+      pen.textAlign = 'right';
+      pen.font = 'bold 14px "Courier New", monospace';
+      pen.fillStyle = 'rgba(0,0,0,0.5)';
+      pen.fillRect(canvas.width - 96, 8, 88, 22);
+      pen.fillStyle = ready ? '#ffeb3b' : '#fff';
+      pen.fillText(dir + deg + '°' + (ready ? '!' : ''), canvas.width - 14, 23);
+    }
+  }
 
   if (performance.now() < bonusUntil) {
+    pen.textAlign = 'center';
     pen.fillStyle = '#ff0';
     pen.strokeStyle = '#000';
     pen.lineWidth = 3;
     pen.font = 'bold 22px "Courier New", monospace';
-    pen.strokeText(bonusText, canvas.width / 2, 40);
-    pen.fillText(bonusText, canvas.width / 2, 40);
+    pen.strokeText(bonusText, canvas.width / 2, 42);
+    pen.fillText(bonusText, canvas.width / 2, 42);
   }
 }
 
@@ -242,13 +407,30 @@ function drawBike(x, y, angle, crashed) {
   pen.translate(x, y);
   pen.rotate(angle);
   pen.lineCap = 'round';
-  // wheels
-  pen.strokeStyle = '#111';
-  pen.lineWidth = 4;
+  // wheels with spinning spokes
   [-18, 18].forEach((wx) => {
+    pen.strokeStyle = '#111';
+    pen.lineWidth = 4;
     pen.beginPath();
     pen.arc(wx, -10, 9, 0, Math.PI * 2);
     pen.stroke();
+
+    // spinning spokes
+    pen.strokeStyle = '#bbb';
+    pen.lineWidth = 1.4;
+    for (let s = 0; s < 2; s++) {
+      const a = bike.wheelAngle + (s * Math.PI) / 2;
+      const dx = Math.cos(a) * 7;
+      const dy = Math.sin(a) * 7;
+      pen.beginPath();
+      pen.moveTo(wx - dx, -10 - dy);
+      pen.lineTo(wx + dx, -10 + dy);
+      pen.stroke();
+    }
+    pen.fillStyle = '#555';
+    pen.beginPath();
+    pen.arc(wx, -10, 2, 0, Math.PI * 2);
+    pen.fill();
   });
   // frame and seat
   pen.strokeStyle = '#d01818';
@@ -259,11 +441,11 @@ function drawBike(x, y, angle, crashed) {
   pen.lineTo(12, -20);
   pen.lineTo(18, -10);
   pen.stroke();
-  pen.fillStyle = '#555';                             // engine
+  pen.fillStyle = '#555';                              // engine
   pen.fillRect(-6, -18, 14, 9);
-  pen.fillStyle = '#d01818';                          // fuel tank
+  pen.fillStyle = '#d01818';                           // fuel tank
   pen.fillRect(2, -26, 12, 6);
-  pen.strokeStyle = '#999';                           // exhaust pipe
+  pen.strokeStyle = '#999';                            // exhaust pipe
   pen.lineWidth = 3;
   pen.beginPath();
   pen.moveTo(-6, -12);
@@ -273,7 +455,7 @@ function drawBike(x, y, angle, crashed) {
   pen.lineWidth = 4;
   pen.beginPath();
   pen.moveTo(12, -20);
-  pen.lineTo(10, -30);                                // handlebar
+  pen.lineTo(10, -30);                                 // handlebar
   pen.stroke();
   if (!crashed) {
     // rider: body, arm, leg and a helmet
@@ -292,7 +474,7 @@ function drawBike(x, y, angle, crashed) {
     pen.fill();
   }
   pen.restore();
-  if (crashed) {                                     // the rider flies off
+  if (crashed) {                                       // the rider flies off
     pen.fillStyle = '#ffcc00';
     pen.beginPath();
     pen.arc(x + 30, y - 12, 6, 0, Math.PI * 2);
@@ -337,28 +519,46 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('keyup', (event) => {
   if (keyNames[event.key]) held[keyNames[event.key]] = false;
 });
+window.addEventListener('blur', clearHeld);
 
-document.querySelectorAll('[data-hold]').forEach((button) => {
-  const press = (down) => (event) => {
+holdButtons.forEach((button) => {
+  const action = button.dataset.hold;
+  const pointers = new Set();
+  activePointers.set(button, pointers);
+
+  const release = (event) => {
     event.preventDefault();
-    held[button.dataset.hold] = down;
-    button.classList.toggle('down', down);
-    if (down && button.dataset.hold === 'gas' && (state === 'ready' || state === 'over')) newGame();
+    pointers.delete(event.pointerId);
+    if (pointers.size === 0) {
+      held[action] = false;
+      button.classList.remove('down');
+    }
   };
-  button.addEventListener('pointerdown', press(true));
-  button.addEventListener('pointerup', press(false));
-  button.addEventListener('pointercancel', press(false));
-  button.addEventListener('pointerleave', press(false));
+
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    pointers.add(event.pointerId);
+    try { button.setPointerCapture(event.pointerId); } catch {}
+    held[action] = true;
+    button.classList.add('down');
+    if (action === 'gas' && (state === 'ready' || state === 'over')) newGame();
+  });
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
   button.addEventListener('contextmenu', (event) => event.preventDefault());
 });
 
 function startOrPause() {
+  Oyun.sfx('click');
   if (state === 'playing') {
     state = 'paused';
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
     message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşu ya da Boşluk', 'Resume or Space'));
   } else if (state === 'paused') {
     state = 'playing';
+    Oyun.bgmPause(false);
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
     requestAnimationFrame(frame);
@@ -367,14 +567,22 @@ function startOrPause() {
   }
 }
 
-startButton.addEventListener('click', startOrPause);
+startButton.addEventListener('click', () => {
+  startButton.blur();
+  startOrPause();
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'playing') startOrPause();
+  if (document.hidden) {
+    clearHeld();
+    if (state === 'playing') startOrPause();
+  }
 });
 
 // The first screen
-bike = { x: 0, y: groundY(0), vx: 0, vy: 0, angle: 0, spin: 0, onGround: true };
-cameraY = bike.y - 200;
+bike = { x: 0, y: groundY(0), vx: 0, vy: 0, angle: 0, spin: 0, onGround: true, wheelAngle: 0 };
+cameraY = bike.y - BIKE_SCREEN_Y;
+cameraZoom = 1;
+particles = [];
 state = 'ready';
 startButton.textContent = Oyun.t('Başla', 'Start');
 document.getElementById('best').textContent = Oyun.best('motor', 0);

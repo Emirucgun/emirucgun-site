@@ -63,13 +63,17 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  .field button.open {
+  .field button.open,
+  .field button.pressed {
     border: 1px solid #999;
+  }
+  .field button.open {
     cursor: default;
   }
   .field button.boom {
     background: #f00;
   }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
   /* The colours of the numbers 1 to 8, as in the classic game */
   .n1 { color: #00f; } .n2 { color: #080; } .n3 { color: #f00; } .n4 { color: #008; }
   .n5 { color: #800; } .n6 { color: #088; } .n7 { color: #000; } .n8 { color: #888; }
@@ -82,7 +86,7 @@
     <h1 data-en="Minesweeper">Mayın Tarlası</h1>
   </header>
   <div class="game-body">
-    <div class="game-btns" role="group" aria-label="Zorluk">
+    <div class="game-btns" role="group" aria-label="Zorluk" data-aria-en="Difficulty">
       <button class="btn" type="button" data-level="easy" data-en="Easy">Kolay</button>
       <button class="btn" type="button" data-level="medium" data-en="Medium">Orta</button>
       <button class="btn" type="button" data-level="hard" data-en="Hard">Zor</button>
@@ -92,13 +96,14 @@
     <div class="field-wrap">
       <div class="panel">
         <div class="panel-top">
-          <span class="lcd" id="minesLeft">010</span>
-          <button class="face" id="face" type="button" aria-label="Yeni oyun">🙂</button>
-          <span class="lcd" id="clock">000</span>
+          <span class="lcd" id="minesLeft" aria-label="Kalan mayın" data-aria-en="Mines left">010</span>
+          <button class="face" id="face" type="button" aria-label="Yeni oyun" data-aria-en="New game">🙂</button>
+          <span class="lcd" id="clock" aria-label="Süre" data-aria-en="Time">000</span>
         </div>
         <div class="field" id="field"></div>
       </div>
     </div>
+    <p class="turn" id="status" role="status"></p>
     <p class="help" data-en="Click a square to open it, right click (or long press, or Flag mode) to put a flag. A number tells how many mines touch that square. Click a number whose flags are all placed to open its neighbours.">Açmak için kareye tıkla, bayrak koymak için sağ tıkla (ya da basılı tut, ya da Bayrak modunu aç). Sayı, o kareye değen mayın sayısıdır. Bayrakları tamam olan bir sayıya tıklarsan çevresi açılır.</p>
     <p class="help"><span data-en="Best times:">En iyi süreler:</span> <span id="bestTimes"></span></p>
   </div>
@@ -124,11 +129,20 @@ const face = document.getElementById('face');
 const minesLeftText = document.getElementById('minesLeft');
 const clockText = document.getElementById('clock');
 const flagModeButton = document.getElementById('flagMode');
+const statusText = document.getElementById('status');
 
 let level = 'easy';
 let squares = [];       // squares[row][column]
 let started, finished, flagsPlaced, openedCount, seconds, clockTimer;
 let flagMode = false;
+let pressedButtons = [];
+
+function clearPressed() {
+  for (let i = 0; i < pressedButtons.length; i++) {
+    pressedButtons[i].classList.remove('pressed');
+  }
+  pressedButtons = [];
+}
 
 function newGame(newLevel) {
   if (newLevel) level = newLevel;
@@ -139,7 +153,10 @@ function newGame(newLevel) {
   openedCount = 0;
   seconds = 0;
   clearInterval(clockTimer);
+  clearTimeout(pressTimer);
+  clearPressed();
   face.textContent = '🙂';
+  statusText.textContent = '';
 
   document.querySelectorAll('[data-level]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.level === level));
@@ -217,6 +234,7 @@ function toggleFlag(square) {
   square.button.textContent = square.flag ? '🚩' : '';
   flagsPlaced += square.flag ? 1 : -1;
   updateCounters();
+  Oyun.sfx('place');
 }
 
 // Clicking an open number whose flags are all placed opens the other neighbours.
@@ -235,17 +253,22 @@ function click(row, column, wantsFlag) {
     toggleFlag(square);
     return;
   }
+  if (square.flag) return;
   if (!started) {
     started = true;
     placeMines(row, column);
     clockTimer = setInterval(() => {
-      seconds = Math.min(999, seconds + 1);
-      updateCounters();
+      if (!document.hidden) {
+        seconds = Math.min(999, seconds + 1);
+        updateCounters();
+      }
     }, 1000);
   }
+  const before = openedCount;
   if (square.open) chord(row, column);
   else openSquare(row, column);
   checkWin();
+  if (!finished && openedCount > before) Oyun.sfx('click');
 }
 
 function checkWin() {
@@ -259,7 +282,11 @@ function checkWin() {
     });
     flagsPlaced = mines;
     updateCounters();
-    saveBestTime();
+    const isRecord = saveBestTime();
+    statusText.textContent = isRecord
+      ? Oyun.t(`Tebrikler! ${seconds} sn — yeni rekor!`, `Well done! ${seconds} s — new record!`)
+      : Oyun.t(`Tebrikler! ${seconds} saniyede çözdün.`, `Well done! Cleared in ${seconds} seconds.`);
+    Oyun.sfx('win');
   }
 }
 
@@ -271,11 +298,14 @@ function lose() {
     if (square.mine && !square.flag) square.button.textContent = '💣';
     if (!square.mine && square.flag) square.button.textContent = '❌';
   });
+  Oyun.sfx('explode');
 }
 
-// Three digits, like 007
+// Three digits, like 007 or -05 (clamped to [-99, 999])
 function threeDigits(number) {
-  return String(Math.max(-99, number)).padStart(3, '0');
+  const clamped = Math.max(-99, Math.min(999, number));
+  if (clamped < 0) return '-' + String(-clamped).padStart(2, '0');
+  return String(clamped).padStart(3, '0');
 }
 
 function updateCounters() {
@@ -286,15 +316,20 @@ function updateCounters() {
 // The best time of each level is kept in this browser (smaller is better).
 function saveBestTime() {
   const key = 'oyun-mayin-' + level;
-  const old = Number(localStorage.getItem(key));
-  if (!old || seconds < old) localStorage.setItem(key, String(seconds));
+  const raw = localStorage.getItem(key);
+  const isRecord = raw === null || seconds < Number(raw);
+  if (isRecord) localStorage.setItem(key, String(seconds));
   showBestTimes();
+  return isRecord;
 }
 
 function showBestTimes() {
   const names = { easy: Oyun.t('Kolay', 'Easy'), medium: Oyun.t('Orta', 'Medium'), hard: Oyun.t('Zor', 'Hard') };
   document.getElementById('bestTimes').textContent = Object.keys(levels)
-    .map((name) => names[name] + ' ' + (localStorage.getItem('oyun-mayin-' + name) ? localStorage.getItem('oyun-mayin-' + name) + ' s' : '—'))
+    .map((name) => {
+      const saved = localStorage.getItem('oyun-mayin-' + name);
+      return names[name] + ' ' + (saved !== null ? saved + ' s' : '—');
+    })
     .join(' · ');
 }
 
@@ -308,30 +343,91 @@ function squareOf(event) {
 // Long press on a phone = put a flag. pressTimer waits 400 ms.
 let pressTimer = null;
 let longPressDone = false;
+let pointerActive = false;
+let pointerMoved = false;
+let downPointerId = null;
+let downX = 0;
+let downY = 0;
+
+function cancelPointerInteraction() {
+  clearTimeout(pressTimer);
+  clearPressed();
+  pointerActive = false;
+  if (!finished) face.textContent = '🙂';
+}
 
 fieldBox.addEventListener('pointerdown', (event) => {
   const where = squareOf(event);
   if (!where || event.button !== 0) return;
-  if (!finished) face.textContent = '😮';
+  pointerActive = true;
+  pointerMoved = false;
   longPressDone = false;
+  downPointerId = event.pointerId;
+  downX = event.clientX;
+  downY = event.clientY;
+
+  if (!finished) {
+    face.textContent = '😮';
+    const [r, c] = where;
+    const sq = squares[r][c];
+    clearPressed();
+    if (!flagMode) {
+      if (sq.open && sq.count) {
+        neighbours(r, c).forEach((n) => {
+          if (!n.open && !n.flag) {
+            n.button.classList.add('pressed');
+            pressedButtons.push(n.button);
+          }
+        });
+      } else if (!sq.open && !sq.flag) {
+        sq.button.classList.add('pressed');
+        pressedButtons.push(sq.button);
+      }
+    }
+  }
+
   if (event.pointerType === 'touch') {
     pressTimer = setTimeout(() => {
+      if (!pointerActive || pointerMoved) return;
       longPressDone = true;
+      clearPressed();
       click(where[0], where[1], true);
+      if (!finished) face.textContent = '🙂';
       if (navigator.vibrate) navigator.vibrate(30);
     }, 400);
   }
 });
 
+fieldBox.addEventListener('pointermove', (event) => {
+  if (!pointerActive || event.pointerId !== downPointerId || pointerMoved) return;
+  if (Math.hypot(event.clientX - downX, event.clientY - downY) > 8) {
+    pointerMoved = true;
+    clearTimeout(pressTimer);
+    clearPressed();
+    if (!finished) face.textContent = '🙂';
+  }
+});
+
 fieldBox.addEventListener('pointerup', (event) => {
   clearTimeout(pressTimer);
+  clearPressed();
   if (!finished) face.textContent = '🙂';
+  if (!pointerActive || event.pointerId !== downPointerId) return;
+  pointerActive = false;
   const where = squareOf(event);
-  if (!where || event.button !== 0 || longPressDone) return;
+  if (!where || event.button !== 0 || longPressDone || pointerMoved) return;
   click(where[0], where[1], flagMode);
 });
 
-fieldBox.addEventListener('pointerleave', () => clearTimeout(pressTimer));
+fieldBox.addEventListener('pointercancel', () => {
+  pointerMoved = false;
+  longPressDone = false;
+  cancelPointerInteraction();
+});
+
+fieldBox.addEventListener('pointerleave', () => {
+  cancelPointerInteraction();
+});
 
 // Right click = flag (and no browser menu)
 fieldBox.addEventListener('contextmenu', (event) => {
@@ -346,13 +442,23 @@ fieldBox.addEventListener('click', (event) => {
   if (where && event.detail === 0) click(where[0], where[1], flagMode);
 });
 
-face.addEventListener('click', () => newGame());
+face.addEventListener('click', () => {
+  Oyun.sfx('click');
+  newGame();
+  face.blur();
+});
 document.querySelectorAll('[data-level]').forEach((button) => {
-  button.addEventListener('click', () => newGame(button.dataset.level));
+  button.addEventListener('click', () => {
+    Oyun.sfx('click');
+    newGame(button.dataset.level);
+    button.blur();
+  });
 });
 flagModeButton.addEventListener('click', () => {
   flagMode = !flagMode;
   flagModeButton.setAttribute('aria-pressed', String(flagMode));
+  Oyun.sfx('click');
+  flagModeButton.blur();
 });
 
 newGame('easy');

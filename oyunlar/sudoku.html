@@ -19,22 +19,42 @@
     -webkit-user-select: none;
   }
   .sudoku button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     aspect-ratio: 1;
     padding: 0;
     border: 1px solid #aaa;
     background: #fff;
-    font: 20px var(--verdana);
+    font: 20px/1 var(--verdana);
     color: #1d4e89;
     cursor: pointer;
     touch-action: manipulation;
+    overflow: hidden;
   }
   /* Thick lines around each 3 × 3 box */
   .sudoku button:nth-child(9n+3), .sudoku button:nth-child(9n+6) { border-right: 2px solid #000; }
   .sudoku button:nth-child(n+19):nth-child(-n+27), .sudoku button:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #000; }
   .sudoku .given { color: #000; font-weight: bold; background: #f2f2f2; cursor: default; }
-  .sudoku .same { background: #e3ecf7; }
+  .sudoku .peer { background: #f3f7fc; }
+  .sudoku .given.peer { background: #e6ecf3; }
+  .sudoku .same { background: #dce8f8; }
   .sudoku .picked { background: #ffe680; }
   .sudoku .wrong { color: #d01818; }
+  .sudoku .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 100%;
+    height: 100%;
+    padding: 1px;
+    font: 9px/1 var(--verdana);
+    color: #555;
+    align-items: center;
+    justify-items: center;
+    pointer-events: none;
+  }
   .numbers {
     display: grid;
     grid-template-columns: repeat(10, 1fr);
@@ -49,8 +69,16 @@
     background: #e8e8e8;
     cursor: pointer;
     padding: 0;
+    touch-action: manipulation;
+  }
+  .numbers button.done {
+    opacity: .4;
   }
   .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  @media (max-width: 420px) {
+    .sudoku button { font-size: 17px; }
+    .sudoku .notes-grid { font-size: 8px; }
+  }
 </style>
 </head>
 <body data-title-en="Sudoku — Games — Emir Uçgun">
@@ -60,17 +88,19 @@
     <h1>Sudoku</h1>
   </header>
   <div class="game-body">
-    <div class="game-btns" role="group" aria-label="Zorluk">
+    <div class="game-btns" role="group" aria-label="Zorluk" data-aria-en="Difficulty">
       <button class="btn" type="button" data-level="easy" data-en="Easy">Kolay</button>
       <button class="btn" type="button" data-level="medium" data-en="Medium">Orta</button>
       <button class="btn" type="button" data-level="hard" data-en="Hard">Zor</button>
+      <button class="btn" type="button" id="notesBtn" aria-pressed="false" data-en="✎ Notes">✎ Notlar</button>
+      <button class="btn" type="button" id="undoBtn" disabled data-en="↶ Undo">↶ Geri al</button>
       <button class="btn" type="button" id="check" aria-pressed="false" data-en="Show mistakes">Hataları göster</button>
     </div>
-    <p class="score"><span><span data-en="Time">Süre</span> <b id="time">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
-    <div class="sudoku" id="grid"></div>
-    <div class="numbers" id="numbers"></div>
+    <p class="score"><span><span data-en="Time">Süre</span> <b id="time">0:00</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
+    <div class="sudoku" id="grid" role="grid" aria-label="Sudoku tablosu" data-aria-en="Sudoku grid"></div>
+    <div class="numbers" id="numbers" role="group" aria-label="Sayılar" data-aria-en="Numbers"></div>
     <p class="turn" id="note" role="status"></p>
-    <p class="help" data-en="Fill the grid so that every row, every column and every 3 × 3 box has each number from 1 to 9 exactly once. Click a square, then a number (or type it). Delete or 0 clears a square; the arrow keys move around.">Her satırda, her sütunda ve her 3 × 3 kutuda 1'den 9'a kadar her sayı bir kez olacak şekilde tabloyu doldur. Bir kareye, sonra bir sayıya tıkla (ya da sayıyı yaz). Sil ya da 0 kareyi boşaltır, ok tuşlarıyla gezersin.</p>
+    <p class="help" data-en="Fill the grid so that every row, every column and every 3 × 3 box has each number from 1 to 9 exactly once. Click a square, then a number (or type it). Press N for pencil notes, Z (or Ctrl+Z) to undo, Delete or 0 to clear, and arrow keys to move.">Her satırda, her sütunda ve her 3 × 3 kutuda 1'den 9'a kadar her sayı bir kez olacak şekilde tabloyu doldur. Bir kareye, sonra bir sayıya tıkla (ya da sayıyı yaz). Not modu için N, geri almak için Z (ya da Ctrl+Z), silmek için Sil veya 0, gezmek için ok tuşlarını kullan.</p>
   </div>
 </div>
 
@@ -86,20 +116,54 @@
 
 const HOLES = { easy: 36, medium: 46, hard: 54 };   // how many squares are empty at the start
 const gridBox = document.getElementById('grid');
+const numbersBox = document.getElementById('numbers');
 const note = document.getElementById('note');
+const notesButton = document.getElementById('notesBtn');
+const undoButton = document.getElementById('undoBtn');
+const checkButton = document.getElementById('check');
 
-let level = 'easy', solution, given, grid, picked = null, showMistakes = false, seconds, timer, done;
+let level = 'easy', solution, given, grid, notes, history = [];
+let picked = null, showMistakes = false, notesMode = false;
+let seconds = 0, timer = null, started = false, done = false;
+let pendingLevel = null, pendingTimer = null;
 
-const rowOf = (i) => Math.floor(i / 9);
+const rowOf = (i) => (i / 9) | 0;
 const colOf = (i) => i % 9;
-const boxOf = (i) => Math.floor(rowOf(i) / 3) * 3 + Math.floor(colOf(i) / 3);
+const boxOf = (i) => ((i / 27) | 0) * 3 + (((i % 9) / 3) | 0);
 
-// Can number n go in square i? (not already in its row, column or box)
+// Can number n go in empty square i? (checks only its row, column and 3x3 box)
 function allowed(g, i, n) {
-  for (let j = 0; j < 81; j++) {
-    if (g[j] === n && j !== i && (rowOf(j) === rowOf(i) || colOf(j) === colOf(i) || boxOf(j) === boxOf(i))) return false;
+  const r = (i / 9) | 0;
+  const c = i % 9;
+  const r0 = r * 9;
+  for (let k = 0; k < 9; k++) {
+    if (g[r0 + k] === n || g[k * 9 + c] === n) return false;
+  }
+  const br = ((r / 3) | 0) * 3;
+  const bc = ((c / 3) | 0) * 3;
+  for (let dr = 0; dr < 3; dr++) {
+    const rowStart = (br + dr) * 9 + bc;
+    if (g[rowStart] === n || g[rowStart + 1] === n || g[rowStart + 2] === n) return false;
   }
   return true;
+}
+
+// Bitmask of legal digits (bits 1..9) for empty square i.
+function candidatesMask(g, i) {
+  const r = (i / 9) | 0;
+  const c = i % 9;
+  const r0 = r * 9;
+  let used = 0;
+  for (let k = 0; k < 9; k++) {
+    used |= (1 << g[r0 + k]) | (1 << g[k * 9 + c]);
+  }
+  const br = ((r / 3) | 0) * 3;
+  const bc = ((c / 3) | 0) * 3;
+  for (let dr = 0; dr < 3; dr++) {
+    const rowStart = (br + dr) * 9 + bc;
+    used |= (1 << g[rowStart]) | (1 << g[rowStart + 1]) | (1 << g[rowStart + 2]);
+  }
+  return (~used) & 0x3FE;
 }
 
 function shuffled(list) {
@@ -125,22 +189,110 @@ function fill(g) {
   return false;
 }
 
-// How many solutions? We stop counting at 2, because 2 already means "not unique".
+// How many solutions? Picks the empty cell with fewest legal candidates (MRV)
+// and stops counting at 2, because 2 already means "not unique".
 function countSolutions(g) {
-  const i = g.indexOf(0);
-  if (i < 0) return 1;
+  let bestIdx = -1;
+  let bestMask = 0;
+  let bestCount = 10;
+  for (let i = 0; i < 81; i++) {
+    if (g[i] !== 0) continue;
+    const mask = candidatesMask(g, i);
+    if (mask === 0) return 0;
+    // Count set bits in mask
+    let cnt = 0;
+    for (let m = mask; m; m &= m - 1) cnt++;
+    if (cnt < bestCount) {
+      bestCount = cnt;
+      bestIdx = i;
+      bestMask = mask;
+      if (cnt === 1) break;
+    }
+  }
+  if (bestIdx < 0) return 1;
   let count = 0;
   for (let n = 1; n <= 9 && count < 2; n++) {
-    if (allowed(g, i, n)) {
-      g[i] = n;
+    if (bestMask & (1 << n)) {
+      g[bestIdx] = n;
       count += countSolutions(g);
     }
   }
-  g[i] = 0;
+  g[bestIdx] = 0;
   return count;
 }
 
+function formatTime(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+function startTimer() {
+  if (started || done) return;
+  started = true;
+  resumeTimer();
+}
+
+function resumeTimer() {
+  if (!started || done || timer || document.hidden) return;
+  timer = setInterval(() => {
+    if (!done && !document.hidden) {
+      seconds++;
+      updateTime();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+function hasProgress() {
+  if (done) return false;
+  for (let i = 0; i < 81; i++) {
+    if (!given[i] && (grid[i] !== 0 || notes[i] !== 0)) return true;
+  }
+  return false;
+}
+
+function clearPendingConfirm() {
+  if (pendingTimer) {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+  }
+  if (pendingLevel !== null) {
+    pendingLevel = null;
+    if (!done) note.textContent = '';
+  }
+}
+
+function requestNewPuzzle(targetLevel) {
+  if (hasProgress()) {
+    if (pendingLevel === targetLevel) {
+      clearPendingConfirm();
+      Oyun.sfx('click');
+      newPuzzle(targetLevel);
+      return;
+    }
+    clearPendingConfirm();
+    pendingLevel = targetLevel;
+    note.textContent = Oyun.t(
+      'Mevcut oyun silinecek — onaylamak için tekrar tıkla.',
+      'Current puzzle will be lost — click again to confirm.'
+    );
+    Oyun.sfx('click');
+    pendingTimer = setTimeout(clearPendingConfirm, 4000);
+    return;
+  }
+  Oyun.sfx('click');
+  newPuzzle(targetLevel);
+}
+
 function newPuzzle(newLevel) {
+  clearPendingConfirm();
   if (newLevel) level = newLevel;
   solution = new Array(81).fill(0);
   fill(solution);
@@ -150,50 +302,173 @@ function newPuzzle(newLevel) {
     if (holes >= HOLES[level]) break;
     const keep = puzzle[i];
     puzzle[i] = 0;
-    if (countSolutions(puzzle.slice()) === 1) holes++;
+    if (countSolutions(puzzle) === 1) holes++;
     else puzzle[i] = keep;                     // removing it would allow two answers: put it back
   }
   given = puzzle.map((n) => n !== 0);
   grid = puzzle;
+  notes = new Array(81).fill(0);
+  history = [];
   picked = null;
+  started = false;
   done = false;
   seconds = 0;
-  clearInterval(timer);
-  timer = setInterval(() => { if (!done) { seconds++; updateTime(); } }, 1000);
+  stopTimer();
   note.textContent = '';
   document.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+  updateUndo();
   updateTime();
   draw();
 }
 
+function pushHistory() {
+  history.push({ grid: grid.slice(), notes: notes.slice(), picked });
+  if (history.length > 200) history.shift();
+  updateUndo();
+}
+
+function updateUndo() {
+  undoButton.disabled = done || history.length === 0;
+}
+
+function undo() {
+  if (done || history.length === 0) return;
+  clearPendingConfirm();
+  const prev = history.pop();
+  grid = prev.grid;
+  notes = prev.notes;
+  picked = prev.picked;
+  Oyun.sfx('click');
+  updateUndo();
+  draw();
+}
+
+function clearPeerNotes(index, n) {
+  const bit = ~(1 << n);
+  const r = rowOf(index);
+  const c = colOf(index);
+  const r0 = r * 9;
+  for (let k = 0; k < 9; k++) {
+    notes[r0 + k] &= bit;
+    notes[k * 9 + c] &= bit;
+  }
+  const br = ((r / 3) | 0) * 3;
+  const bc = ((c / 3) | 0) * 3;
+  for (let dr = 0; dr < 3; dr++) {
+    const rowStart = (br + dr) * 9 + bc;
+    notes[rowStart] &= bit;
+    notes[rowStart + 1] &= bit;
+    notes[rowStart + 2] &= bit;
+  }
+}
+
 function put(n) {
   if (picked === null || given[picked] || done) return;
+  clearPendingConfirm();
+
+  if (n === 0) {
+    if (grid[picked] === 0 && notes[picked] === 0) return;
+    startTimer();
+    pushHistory();
+    grid[picked] = 0;
+    notes[picked] = 0;
+    Oyun.sfx('click');
+    draw();
+    return;
+  }
+
+  if (notesMode) {
+    startTimer();
+    pushHistory();
+    if (grid[picked] !== 0) {
+      grid[picked] = 0;
+      notes[picked] = (1 << n);
+    } else {
+      notes[picked] ^= (1 << n);
+    }
+    Oyun.sfx('place');
+    draw();
+    return;
+  }
+
+  if (grid[picked] === n && notes[picked] === 0) return;
+  startTimer();
+  pushHistory();
   grid[picked] = n;
+  notes[picked] = 0;
+  clearPeerNotes(picked, n);
   draw();
+
   if (grid.every((v, i) => v === solution[i])) {
     done = true;
+    stopTimer();
+    updateUndo();
     const key = 'oyun-sudoku-' + level;
-    const old = Number(localStorage.getItem(key));
-    if (!old || seconds < old) localStorage.setItem(key, String(seconds));
-    note.textContent = Oyun.t(`Tebrikler! ${seconds} saniyede çözdün.`, `Well done! Solved in ${seconds} seconds.`);
+    const raw = localStorage.getItem(key);
+    const isRecord = raw === null || seconds < Number(raw);
+    if (isRecord) localStorage.setItem(key, String(seconds));
+    const tStr = formatTime(seconds);
+    note.textContent = isRecord
+      ? Oyun.t(`Tebrikler! ${tStr} — yeni rekor!`, `Well done! ${tStr} — new record!`)
+      : Oyun.t(`Tebrikler! ${tStr} sürede çözdün.`, `Well done! Solved in ${tStr}.`);
+    Oyun.sfx('win');
     updateTime();
+  } else if (showMistakes && n !== solution[picked]) {
+    Oyun.sfx('error');
+  } else {
+    Oyun.sfx('place');
   }
 }
 
 function updateTime() {
-  document.getElementById('time').textContent = seconds;
+  document.getElementById('time').textContent = formatTime(seconds);
   const best = localStorage.getItem('oyun-sudoku-' + level);
-  document.getElementById('best').textContent = best ? best + ' s' : '—';
+  document.getElementById('best').textContent = best !== null ? formatTime(Number(best)) : '—';
+}
+
+function setNotesMode(on) {
+  notesMode = on;
+  notesButton.setAttribute('aria-pressed', String(notesMode));
+  Oyun.sfx('click');
 }
 
 function draw() {
+  const counts = new Array(10).fill(0);
+  for (let i = 0; i < 81; i++) {
+    if (grid[i]) counts[grid[i]]++;
+  }
+
+  const pr = picked !== null ? rowOf(picked) : -1;
+  const pc = picked !== null ? colOf(picked) : -1;
+  const pb = picked !== null ? boxOf(picked) : -1;
+  const pickedVal = picked !== null ? grid[picked] : 0;
+
   gridBox.querySelectorAll('button').forEach((square, i) => {
     const n = grid[i];
-    square.textContent = n || '';
+    if (n) {
+      square.textContent = n;
+    } else if (notes[i]) {
+      let html = '<span class="notes-grid">';
+      for (let d = 1; d <= 9; d++) {
+        html += '<span>' + ((notes[i] & (1 << d)) ? d : '') + '</span>';
+      }
+      html += '</span>';
+      square.innerHTML = html;
+    } else {
+      square.textContent = '';
+    }
+
     square.className = given[i] ? 'given' : '';
-    if (picked !== null && n && n === grid[picked]) square.classList.add('same');
+    if (picked !== null && i !== picked && (rowOf(i) === pr || colOf(i) === pc || boxOf(i) === pb)) {
+      square.classList.add('peer');
+    }
+    if (pickedVal && n === pickedVal) square.classList.add('same');
     if (i === picked) square.classList.add('picked');
     if (showMistakes && n && !given[i] && n !== solution[i]) square.classList.add('wrong');
+  });
+
+  numbersBox.querySelectorAll('button').forEach((button, idx) => {
+    if (idx < 9) button.classList.toggle('done', counts[idx + 1] >= 9);
   });
 }
 
@@ -202,36 +477,86 @@ for (let i = 0; i < 81; i++) {
   const square = document.createElement('button');
   square.type = 'button';
   square.setAttribute('aria-label', Oyun.t('Satır ', 'Row ') + (rowOf(i) + 1) + ', ' + Oyun.t('sütun ', 'column ') + (colOf(i) + 1));
-  square.addEventListener('click', () => { picked = i; draw(); });
+  square.addEventListener('click', () => {
+    clearPendingConfirm();
+    picked = i;
+    Oyun.sfx('click');
+    draw();
+  });
   gridBox.appendChild(square);
 }
-const numbers = document.getElementById('numbers');
+
 for (let n = 1; n <= 10; n++) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = n === 10 ? '⌫' : n;
   button.setAttribute('aria-label', n === 10 ? Oyun.t('Sil', 'Clear') : String(n));
-  button.addEventListener('click', () => put(n === 10 ? 0 : n));
-  numbers.appendChild(button);
+  button.addEventListener('click', () => {
+    put(n === 10 ? 0 : n);
+    button.blur();
+  });
+  numbersBox.appendChild(button);
 }
 
 document.addEventListener('keydown', (event) => {
-  if (/^[1-9]$/.test(event.key)) put(Number(event.key));
-  if (['0', 'Backspace', 'Delete'].includes(event.key)) put(0);
-  const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
-  if (moves[event.key] !== undefined) {
+  if (event.altKey) return;
+  const key = event.key;
+  if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'z') {
     event.preventDefault();
-    picked = picked === null ? 0 : (picked + moves[event.key] + 81) % 81;
-    draw();
+    undo();
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) return;
+  if (/^[1-9]$/.test(key)) {
+    put(Number(key));
+  } else if (['0', 'Backspace', 'Delete'].includes(key)) {
+    put(0);
+  } else if (key.toLowerCase() === 'n') {
+    setNotesMode(!notesMode);
+  } else if (key.toLowerCase() === 'z') {
+    undo();
+  } else {
+    const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
+    if (moves[key] !== undefined) {
+      event.preventDefault();
+      picked = picked === null ? 0 : (picked + moves[key] + 81) % 81;
+      draw();
+    }
   }
 });
 
-document.querySelectorAll('[data-level]').forEach((b) => b.addEventListener('click', () => newPuzzle(b.dataset.level)));
-const checkButton = document.getElementById('check');
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopTimer();
+  else resumeTimer();
+});
+
+document.querySelectorAll('[data-level]').forEach((b) => {
+  b.addEventListener('click', () => {
+    requestNewPuzzle(b.dataset.level);
+    b.blur();
+  });
+});
+
+notesButton.addEventListener('click', () => {
+  setNotesMode(!notesMode);
+  notesButton.blur();
+});
+
+undoButton.addEventListener('click', () => {
+  undo();
+  undoButton.blur();
+});
+
 checkButton.addEventListener('click', () => {
   showMistakes = !showMistakes;
   checkButton.setAttribute('aria-pressed', String(showMistakes));
   draw();
+  if (showMistakes && grid.some((v, i) => v && !given[i] && v !== solution[i])) {
+    Oyun.sfx('error');
+  } else {
+    Oyun.sfx('click');
+  }
+  checkButton.blur();
 });
 
 newPuzzle('easy');

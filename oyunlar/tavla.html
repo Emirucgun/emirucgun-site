@@ -11,6 +11,16 @@
 <style>
   canvas.screen { background: #6b3e1f; cursor: pointer; image-rendering: auto; }
   .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .score-reset {
+    font: bold 11px var(--verdana);
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    background: #eee;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .score-reset:disabled { opacity: 0.4; cursor: default; }
 </style>
 </head>
 <body data-title-en="Backgammon (Tavla) — Games — Emir Uçgun">
@@ -20,8 +30,13 @@
     <h1 data-en="Backgammon (Tavla)">Tavla</h1>
   </header>
   <div class="game-body">
-    <p class="score"><span><span data-en="You">Sen</span> <b id="you">0</b></span> <span><span data-en="Computer">Bilgisayar</span> <b id="cpu">0</b></span></p>
-    <canvas class="screen" id="screen" width="520" height="400"></canvas>
+    <p class="score">
+      <span><span data-en="You">Sen</span> <b id="you">0</b></span>
+      <span><span data-en="Computer">Bilgisayar</span> <b id="cpu">0</b></span>
+      <span><span data-en="Pips">Pip</span> <span data-en="W">B</span>:<b id="pipW">167</b> <span data-en="B">S</span>:<b id="pipB">167</b></span>
+      <button class="score-reset" id="resetScore" type="button" data-en="Reset" aria-label="Maç skorunu sıfırla" data-aria-en="Reset match score">Sıfırla</button>
+    </p>
+    <canvas class="screen" id="screen" width="520" height="400" role="img" aria-label="Tavla tahtası" data-aria-en="Backgammon board"></canvas>
     <p class="turn" id="status" role="status"></p>
     <div class="game-btns">
       <button class="btn" id="roll" type="button" data-en="Roll the dice">Zar at</button>
@@ -49,6 +64,14 @@ const pen = canvas.getContext('2d');
 const statusText = document.getElementById('status');
 const rollButton = document.getElementById('roll');
 const undoButton = document.getElementById('undo');
+const newGameButton = document.getElementById('newGame');
+const resetScoreButton = document.getElementById('resetScore');
+const youScoreEl = document.getElementById('you');
+const cpuScoreEl = document.getElementById('cpu');
+const pipWEl = document.getElementById('pipW');
+const pipBEl = document.getElementById('pipB');
+
+const SCORE_KEY = 'oyun-tavla-score';
 
 let game;              // { points, bar: {w, b}, off: {w, b} }
 let dice = [];         // the dice still to be played, e.g. [3, 5] or [4, 4, 4, 4]
@@ -56,9 +79,46 @@ let rolled = [];       // the two dice as they were rolled (for drawing)
 let state;             // 'roll' | 'move' | 'computer' | 'over'
 let picked = null;     // the point (or 'bar') you clicked
 let turnStart = null;  // the game and dice at the start of your turn (for undo)
-let wins = { w: 0, b: 0 };
+let cpuMoves = [];     // computer's steps from its current/last turn: [{ from, to }]
+let cpuTimer = null;   // pending timeout for computer's turn
+let gameStarted = false;
+let wins = loadWins();
+
+function loadWins() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SCORE_KEY) || 'null');
+    if (saved && typeof saved.w === 'number' && typeof saved.b === 'number') {
+      return { w: Math.max(0, Math.floor(saved.w)), b: Math.max(0, Math.floor(saved.b)) };
+    }
+  } catch {}
+  return { w: 0, b: 0 };
+}
+
+function saveWins() {
+  try { localStorage.setItem(SCORE_KEY, JSON.stringify(wins)); } catch {}
+}
+
+function clearCpuTimer() {
+  if (cpuTimer !== null) {
+    clearTimeout(cpuTimer);
+    cpuTimer = null;
+  }
+}
+
+function updateScoreDisplay() {
+  youScoreEl.textContent = wins.w;
+  cpuScoreEl.textContent = wins.b;
+  resetScoreButton.disabled = wins.w === 0 && wins.b === 0;
+}
+
+function updateButtons() {
+  rollButton.disabled = state !== 'roll' && state !== 'over';
+  undoButton.disabled = state !== 'move' || !turnStart || dice.length >= turnStart.dice.length;
+  newGameButton.disabled = !gameStarted;
+}
 
 function newGame() {
+  clearCpuTimer();
   const points = new Array(24).fill(0);
   points[23] = 2; points[12] = 5; points[7] = 3; points[5] = 5;          // white
   points[0] = -2; points[11] = -5; points[16] = -3; points[18] = -5;     // black
@@ -66,7 +126,12 @@ function newGame() {
   dice = [];
   rolled = [];
   picked = null;
+  turnStart = null;
+  cpuMoves = [];
+  gameStarted = false;
   state = 'roll';
+  updateScoreDisplay();
+  updateButtons();
   say(Oyun.t('Zar at ve başla.', 'Roll the dice to start.'));
   draw();
 }
@@ -76,6 +141,14 @@ function newGame() {
 const mine = (g, i, side) => (side === 'w' ? Math.max(g.points[i], 0) : Math.max(-g.points[i], 0));
 const theirs = (g, i, side) => mine(g, i, side === 'w' ? 'b' : 'w');
 const copy = (g) => ({ points: g.points.slice(), bar: { ...g.bar }, off: { ...g.off } });
+
+function pipCount(g, side) {
+  let total = g.bar[side] * 25;
+  for (let i = 0; i < 24; i++) {
+    total += mine(g, i, side) * (side === 'w' ? i + 1 : 24 - i);
+  }
+  return total;
+}
 
 // All checkers at home (and none on the bar)? Then you may take checkers off.
 function allHome(g, side) {
@@ -169,6 +242,35 @@ function allowedSteps(g, side, diceLeft) {
   return steps;
 }
 
+// Unambiguous 2-die combined moves for a single picked checker: returns Map(target -> [step1, step2]).
+// Only included when target isn't already reachable in 1 die and all legal 2-die orders produce the exact same board state.
+function comboStepsFor(g, from, diceLeft, firstSteps) {
+  const combos = new Map();
+  if (from === null || diceLeft.length < 2) return combos;
+  const singleTargets = new Set(firstSteps.filter((s) => s.from === from).map((s) => s.to));
+  const byTarget = new Map();
+  for (const s1 of firstSteps) {
+    if (s1.from !== from || s1.to === 'off') continue;
+    const g1 = apply(g, s1, 'w');
+    const d1 = without(diceLeft, s1.die);
+    for (const s2 of allowedSteps(g1, 'w', d1)) {
+      if (s2.from !== s1.to || singleTargets.has(s2.to)) continue;
+      const g2 = apply(g1, s2, 'w');
+      const d2 = without(d1, s2.die).sort((a, b) => a - b);
+      const stateKey = g2.points.join(',') + '|' + g2.bar.w + ',' + g2.bar.b + '|' + g2.off.w + ',' + g2.off.b + '|' + d2.join(',');
+      if (!byTarget.has(s2.to)) byTarget.set(s2.to, []);
+      byTarget.get(s2.to).push({ pair: [s1, s2], stateKey });
+    }
+  }
+  for (const [to, list] of byTarget.entries()) {
+    const firstKey = list[0].stateKey;
+    if (list.every((item) => item.stateKey === firstKey)) {
+      combos.set(to, list[0].pair);
+    }
+  }
+  return combos;
+}
+
 function rollDice() {
   const a = 1 + Math.floor(Math.random() * 6);
   const b = 1 + Math.floor(Math.random() * 6);
@@ -176,21 +278,48 @@ function rollDice() {
   return a === b ? [a, a, a, a] : [a, b];
 }
 
+function playMoveSfx(prevGame, step, side) {
+  const isHit = step.to !== 'off' && theirs(prevGame, step.to, side) === 1;
+  Oyun.sfx(isHit ? 'hit' : 'place');
+}
+
 /* ---------- Your turn ---------- */
 
+function autoPickBar() {
+  if (game.bar.w > 0) {
+    picked = 'bar';
+    return true;
+  }
+  picked = null;
+  return false;
+}
+
 function startMyTurn() {
+  clearCpuTimer();
+  gameStarted = true;
+  cpuMoves = [];
   dice = rollDice();
+  Oyun.sfx('dice');
   turnStart = { game: copy(game), dice: dice.slice() };
   picked = null;
   if (!allowedSteps(game, 'w', dice).length) {
     state = 'computer';
-    say(Oyun.t('Oynayacak hamlen yok. Sıra bilgisayarda.', 'You have no move. The computer plays.'));
+    dice = [];
+    updateButtons();
+    say(Oyun.t(
+      `${rolled[0]}-${rolled[1]} attın, oynayacak hamlen yok. Sıra bilgisayarda.`,
+      `You rolled ${rolled[0]}-${rolled[1]} and have no move. Computer's turn.`
+    ));
     draw();
-    setTimeout(computerTurn, 1400);
+    cpuTimer = setTimeout(computerTurn, 1400);
     return;
   }
   state = 'move';
-  say(Oyun.t('Bir pula tıkla.', 'Click a checker.'));
+  const onBar = autoPickBar();
+  updateButtons();
+  say(onBar
+    ? Oyun.t('Barda pulun var. Yeşil noktaya tıkla.', 'You have a checker on the bar. Click a green dot.')
+    : Oyun.t('Bir pula tıkla.', 'Click a checker.'));
   draw();
 }
 
@@ -199,11 +328,17 @@ function afterMyStep() {
   if (!dice.length || !allowedSteps(game, 'w', dice).length) {
     state = 'computer';
     dice = [];
+    picked = null;
+    updateButtons();
     say(Oyun.t('Bilgisayar oynuyor...', 'The computer is playing...'));
     draw();
-    setTimeout(computerTurn, 700);
+    cpuTimer = setTimeout(computerTurn, 700);
   } else {
-    say(Oyun.t('Sıradaki pula tıkla.', 'Click the next checker.'));
+    const onBar = autoPickBar();
+    updateButtons();
+    say(onBar
+      ? Oyun.t('Barda pulun var. Yeşil noktaya tıkla.', 'Checker on the bar. Click a green dot.')
+      : Oyun.t('Sıradaki pula tıkla.', 'Click the next checker.'));
     draw();
   }
 }
@@ -212,15 +347,36 @@ function clickAt(target) {
   if (state !== 'move') return;
   const steps = allowedSteps(game, 'w', dice);
   if (picked !== null) {
-    // The smallest die that takes the picked checker to this place
+    // 1. Single-die move (smallest die that takes the picked checker to this place)
     const step = steps.filter((s) => s.from === picked && s.to === target).sort((a, b) => a.die - b.die)[0];
     if (step) {
+      playMoveSfx(game, step, 'w');
       game = apply(game, step, 'w');
       dice = without(dice, step.die);
       picked = null;
       afterMyStep();
       return;
     }
+    // 2. Unambiguous 2-die combined move
+    const combos = comboStepsFor(game, picked, dice, steps);
+    const pair = combos.get(target);
+    if (pair) {
+      const hit1 = pair[0].to !== 'off' && theirs(game, pair[0].to, 'w') === 1;
+      const g1 = apply(game, pair[0], 'w');
+      const hit2 = pair[1].to !== 'off' && theirs(g1, pair[1].to, 'w') === 1;
+      Oyun.sfx(hit1 || hit2 ? 'hit' : 'place');
+      game = apply(g1, pair[1], 'w');
+      dice = without(without(dice, pair[0].die), pair[1].die);
+      picked = null;
+      afterMyStep();
+      return;
+    }
+  }
+  if (game.bar.w > 0) {
+    picked = 'bar';
+    say(Oyun.t('Önce bardaki pulunu oyna (yeşil nokta).', 'Re-enter your checker from the bar first (green dot).'));
+    draw();
+    return;
   }
   picked = steps.some((s) => s.from === target) ? target : null;
   say(picked === null ? Oyun.t('Bu pul oynayamaz. Başka bir pula tıkla.', 'That checker can\'t move. Click another one.')
@@ -283,13 +439,20 @@ function bestPlay(g, diceLeft) {
 }
 
 function computerTurn() {
+  cpuTimer = null;
   if (state !== 'computer') return;
+  cpuMoves = [];
   dice = rollDice();
+  Oyun.sfx('dice');
   const path = bestPlay(game, dice);
   if (!path.length) {
-    say(Oyun.t('Bilgisayarın hamlesi yok. Sıra sende: zar at.', 'The computer can\'t move. Your turn: roll.'));
+    say(Oyun.t(
+      `Bilgisayar ${rolled[0]}-${rolled[1]} attı, hamlesi yok. Sıra sende: zar at.`,
+      `Computer rolled ${rolled[0]}-${rolled[1]} and has no move. Your turn: roll.`
+    ));
     dice = [];
     state = 'roll';
+    updateButtons();
     draw();
     return;
   }
@@ -297,29 +460,40 @@ function computerTurn() {
   // Play the moves one by one, so you can follow them.
   let i = 0;
   const next = () => {
-    game = apply(game, path[i], 'b');
-    dice = without(dice, path[i].die);
+    cpuTimer = null;
+    if (state !== 'computer') return;
+    const step = path[i];
+    playMoveSfx(game, step, 'b');
+    game = apply(game, step, 'b');
+    dice = without(dice, step.die);
+    cpuMoves.push({ from: step.from, to: step.to });
     i++;
     draw();
     if (game.off.b === 15) return finish('b');
-    if (i < path.length) setTimeout(next, 450);
-    else {
+    if (i < path.length) {
+      cpuTimer = setTimeout(next, 480);
+    } else {
       state = 'roll';
+      updateButtons();
       say(Oyun.t('Sıra sende: zar at.', 'Your turn: roll the dice.'));
       draw();
     }
   };
-  setTimeout(next, 600);
+  cpuTimer = setTimeout(next, 600);
 }
 
 function finish(winner) {
+  clearCpuTimer();
   const loser = winner === 'w' ? 'b' : 'w';
   const mars = game.off[loser] === 0;
   wins[winner] += mars ? 2 : 1;
-  document.getElementById('you').textContent = wins.w;
-  document.getElementById('cpu').textContent = wins.b;
+  saveWins();
+  updateScoreDisplay();
   state = 'over';
   dice = [];
+  picked = null;
+  updateButtons();
+  Oyun.sfx(winner === 'w' ? 'win' : 'lose');
   say((winner === 'w' ? Oyun.t('Kazandın!', 'You win!') : Oyun.t('Bilgisayar kazandı.', 'The computer wins.')) +
       (mars ? Oyun.t(' Mars! (2 sayı)', ' Mars! (2 points)') : '') + Oyun.t(' Yeni oyun için Zar at.', ' Roll for a new game.'));
   draw();
@@ -356,12 +530,66 @@ function stackY(i, n, total) {
   return isTop(i) ? 10 + R + n * gap : H - 10 - R - n * gap;
 }
 
-function drawChecker(x, y, side, ring) {
+function movePointXY(pos, isOrigin) {
+  if (pos === 'bar') return { x: BAR_X + 15, y: H / 2 - 30 };
+  if (pos === 'off') return { x: TRAY_X + (W - TRAY_X - 6) / 2, y: 14 + Math.max(0, game.off.b - 1) * 9 + 4 };
+  const total = Math.abs(game.points[pos]);
+  const n = isOrigin ? Math.min(total, 4) : Math.max(0, total - 1);
+  return { x: pointX(pos), y: stackY(pos, n, Math.max(total, isOrigin ? 5 : 1)) };
+}
+
+function drawMoveArrow(from, to, alpha) {
+  const a = movePointXY(from, true);
+  const b = movePointXY(to, false);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 4) return;
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const startX = a.x + ux * 8;
+  const startY = a.y + uy * 8;
+  const endX = b.x - ux * (to === 'off' ? 8 : R + 2);
+  const endY = b.y - uy * (to === 'off' ? 8 : R + 2);
+
+  pen.save();
+  pen.strokeStyle = `rgba(255, 145, 0, ${alpha})`;
+  pen.fillStyle = `rgba(255, 145, 0, ${alpha})`;
+  pen.lineWidth = 2.5;
+
+  // Origin ring
+  pen.beginPath();
+  pen.arc(a.x, a.y, 6, 0, Math.PI * 2);
+  pen.stroke();
+
+  // Line
+  if (Math.hypot(endX - startX, endY - startY) > 6) {
+    pen.setLineDash([5, 4]);
+    pen.beginPath();
+    pen.moveTo(startX, startY);
+    pen.lineTo(endX, endY);
+    pen.stroke();
+    pen.setLineDash([]);
+
+    // Arrowhead
+    const head = 8;
+    const angle = Math.atan2(dy, dx);
+    pen.beginPath();
+    pen.moveTo(endX, endY);
+    pen.lineTo(endX - head * Math.cos(angle - 0.5), endY - head * Math.sin(angle - 0.5));
+    pen.lineTo(endX - head * Math.cos(angle + 0.5), endY - head * Math.sin(angle + 0.5));
+    pen.closePath();
+    pen.fill();
+  }
+  pen.restore();
+}
+
+function drawChecker(x, y, side, ring, ringWidth) {
   pen.beginPath();
   pen.arc(x, y, R - 1, 0, Math.PI * 2);
   pen.fillStyle = side === 'w' ? '#f4eee0' : '#2b1a12';
   pen.fill();
-  pen.lineWidth = 2;
+  pen.lineWidth = ringWidth || 2;
   pen.strokeStyle = ring || (side === 'w' ? '#998' : '#000');
   pen.stroke();
   pen.beginPath();
@@ -388,6 +616,9 @@ function drawDie(x, y, value, used) {
 }
 
 function draw() {
+  pipWEl.textContent = pipCount(game, 'w');
+  pipBEl.textContent = pipCount(game, 'b');
+
   pen.fillStyle = '#6b3e1f';                         // the wooden box
   pen.fillRect(0, 0, W, H);
   pen.fillStyle = '#d9b77e';                         // the felt inside
@@ -398,7 +629,10 @@ function draw() {
   pen.fillRect(TRAY_X, 10, W - TRAY_X - 6, H - 20);
 
   const steps = state === 'move' ? allowedSteps(game, 'w', dice) : [];
+  const movableFrom = new Set(steps.map((s) => s.from));
   const targets = steps.filter((s) => s.from === picked).map((s) => s.to);
+  const combos = state === 'move' ? comboStepsFor(game, picked, dice, steps) : new Map();
+  const cpuToPoints = new Set(cpuMoves.map((m) => m.to));
 
   for (let i = 0; i < 24; i++) {
     const x = pointX(i);
@@ -415,18 +649,46 @@ function draw() {
     const side = game.points[i] > 0 ? 'w' : 'b';
     const total = Math.abs(game.points[i]);
     for (let n = 0; n < total; n++) {
-      drawChecker(x, stackY(i, n, total), side, picked === i && n === total - 1 ? '#ff0' : null);
+      let ring = null;
+      let ringWidth = 2;
+      if (n === total - 1) {
+        if (side === 'w' && state === 'move') {
+          if (picked === i) { ring = '#ff0'; ringWidth = 2.8; }
+          else if (movableFrom.has(i)) { ring = '#2ecc40'; ringWidth = 2.2; }
+        } else if (side === 'b' && cpuToPoints.has(i)) {
+          ring = '#ff9100';
+          ringWidth = 2.6;
+        }
+      }
+      drawChecker(x, stackY(i, n, total), side, ring, ringWidth);
     }
     if (targets.includes(i)) {                       // a green dot where the picked checker can go
       pen.beginPath();
       pen.arc(x, stackY(i, Math.min(total, 4), 5), 7, 0, Math.PI * 2);
       pen.fillStyle = '#1db31d';
       pen.fill();
+    } else if (combos.has(i)) {                      // a ringed green dot for unambiguous 2-die moves
+      const dotY = stackY(i, Math.min(total, 4), 5);
+      pen.beginPath();
+      pen.arc(x, dotY, 7, 0, Math.PI * 2);
+      pen.fillStyle = '#9bf09b';
+      pen.fill();
+      pen.lineWidth = 2;
+      pen.strokeStyle = '#148a14';
+      pen.stroke();
     }
   }
 
   // Checkers on the bar: white in the bottom half, black in the top half.
-  for (let n = 0; n < game.bar.w; n++) drawChecker(BAR_X + 15, H / 2 + 30 + n * 12, 'w', picked === 'bar' ? '#ff0' : null);
+  for (let n = 0; n < game.bar.w; n++) {
+    let ring = null;
+    let ringWidth = 2;
+    if (n === game.bar.w - 1 && state === 'move') {
+      if (picked === 'bar') { ring = '#ff0'; ringWidth = 2.8; }
+      else if (movableFrom.has('bar')) { ring = '#2ecc40'; ringWidth = 2.2; }
+    }
+    drawChecker(BAR_X + 15, H / 2 + 30 + n * 12, 'w', ring, ringWidth);
+  }
   for (let n = 0; n < game.bar.b; n++) drawChecker(BAR_X + 15, H / 2 - 30 - n * 12, 'b');
 
   // Checkers taken off: thin slices in the tray.
@@ -438,14 +700,28 @@ function draw() {
     pen.fillStyle = '#2b1a12';
     pen.fillRect(TRAY_X + 4, 14 + n * 9, W - TRAY_X - 14, 7);
   }
-  if (targets.includes('off')) {
+  if (targets.includes('off') || combos.has('off')) {
     pen.strokeStyle = '#1db31d';
     pen.lineWidth = 3;
     pen.strokeRect(TRAY_X + 1, H / 2, W - TRAY_X - 8, H / 2 - 12);
   }
+  if (cpuToPoints.has('off')) {
+    pen.strokeStyle = '#ff9100';
+    pen.lineWidth = 2.5;
+    pen.strokeRect(TRAY_X + 1, 11, W - TRAY_X - 8, H / 2 - 14);
+  }
+
+  // Highlight computer's last move(s) (from -> to) during and right after its turn.
+  if (cpuMoves.length) {
+    cpuMoves.forEach((m, idx) => {
+      const alpha = idx === cpuMoves.length - 1 ? 0.92 : 0.48;
+      drawMoveArrow(m.from, m.to, alpha);
+    });
+  }
 
   // The dice, in the middle of the right half. A double shows four dice; used ones turn grey.
-  if (rolled.length && (state === 'move' || state === 'computer')) {
+  // Stays visible after the computer's turn (including passes) until the player rolls again.
+  if (rolled.length) {
     const shown = rolled[0] === rolled[1] ? [rolled[0], rolled[0], rolled[0], rolled[0]] : rolled;
     const left = dice.slice();
     const x = RIGHT + 3 * COL - shown.length * 18;
@@ -476,17 +752,29 @@ rollButton.addEventListener('click', () => {
 });
 
 undoButton.addEventListener('click', () => {
-  if (state !== 'move' || !turnStart) return;
+  if (state !== 'move' || !turnStart || dice.length >= turnStart.dice.length) return;
+  Oyun.sfx('click');
   game = copy(turnStart.game);
   dice = turnStart.dice.slice();
-  picked = null;
-  say(Oyun.t('Geri alındı. Bir pula tıkla.', 'Undone. Click a checker.'));
+  const onBar = autoPickBar();
+  updateButtons();
+  say(onBar
+    ? Oyun.t('Geri alındı. Barda pulun var, yeşil noktaya tıkla.', 'Undone. Checker on the bar, click a green dot.')
+    : Oyun.t('Geri alındı. Bir pula tıkla.', 'Undone. Click a checker.'));
   draw();
 });
 
-document.getElementById('newGame').addEventListener('click', () => {
-  if (state === 'computer') return;      // wait until the computer has finished its move
+newGameButton.addEventListener('click', () => {
+  Oyun.sfx('click');
   newGame();
+});
+
+resetScoreButton.addEventListener('click', () => {
+  if (wins.w === 0 && wins.b === 0) return;
+  Oyun.sfx('click');
+  wins = { w: 0, b: 0 };
+  saveWins();
+  updateScoreDisplay();
 });
 
 newGame();

@@ -20,9 +20,9 @@
   </header>
   <div class="game-body">
     <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Shields">Kalkan</span> <b id="lives">3</b></span> <span><span data-en="Wave">Dalga</span> <b id="wave">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
-    <canvas class="screen" id="screen" width="360" height="480"></canvas>
+    <canvas class="screen" id="screen" width="360" height="480" aria-label="Uzay Nöbeti oyun alanı" data-aria-en="Space Watch game area"></canvas>
     <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
-    <p class="help" data-en="Guard the station from meteors and the little saucers. Arrow keys or WASD move your ship, Space fires. On a phone, keep your finger on the screen: the ship follows it and fires on its own. Big meteors break into smaller ones.">İstasyonu meteorlardan ve küçük uçan dairelerden koru. Ok tuşları ya da WASD gemiyi hareket ettirir, Boşluk ateş eder. Telefonda parmağını ekranda tut: gemi parmağını izler ve kendisi ateş eder. Büyük meteorlar küçük parçalara bölünür.</p>
+    <p class="help" data-en="Guard the station from meteors and the little saucers. Arrow keys or WASD move your ship, Space fires, P pauses. On a phone, keep your finger on the screen: the ship follows it and fires on its own. Destroyed saucers can drop power-ups.">İstasyonu meteorlardan ve küçük uçan dairelerden koru. Ok tuşları ya da WASD gemiyi hareket ettirir, Boşluk ateş eder, P duraklatır. Telefonda parmağını ekranda tut: gemi parmağını izler ve kendisi ateş eder. Yıkılan uçan dairelerden güçlendirme düşebilir.</p>
   </div>
 </div>
 
@@ -30,20 +30,63 @@
 <script>
 /* ==========================================================================
    Space Watch (Uzay Nöbeti) — a space shooter
-   Lists of things that fly: shots (yours), meteors, saucers and their bolts.
+   Lists of things that fly: shots (yours), meteors, saucers, bolts, power-ups.
    Every frame each thing moves, and we check which ones touch each other.
    ========================================================================== */
 
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
 const startButton = document.getElementById('start');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const waveEl = document.getElementById('wave');
+const bestEl = document.getElementById('best');
 const W = canvas.width;
 const H = canvas.height;
 const keys = {};
 
-let ship, shots, meteors, saucers, bolts, sparks, stars, score, lives, wave, waveLeft, spawnTimer, reload, state, lastTime, finger;
+let ship, shots, meteors, saucers, bolts, sparks, powerups, popups, stars;
+let score, lives, wave, waveLeft, spawnTimer, reload, state, lastTime, finger;
+let shakeTime, shakeMag, waveBanner, twinTimer, rapidTimer;
+let shownScore = -1, shownLives = -1, shownWave = -1, shownBest = -1;
 
 stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, speed: 20 + Math.random() * 60 }));
+
+function clearKeys() {
+  Object.keys(keys).forEach((k) => { keys[k] = false; });
+}
+
+function updateHud() {
+  if (score !== shownScore) {
+    shownScore = score;
+    scoreEl.textContent = score;
+  }
+  if (lives !== shownLives) {
+    shownLives = lives;
+    livesEl.textContent = lives;
+  }
+  if (wave !== shownWave) {
+    shownWave = wave;
+    waveEl.textContent = wave;
+  }
+  if (score > shownBest) {
+    shownBest = Oyun.best('uzay', score);
+    bestEl.textContent = shownBest;
+  }
+}
+
+function triggerShake(magnitude, duration) {
+  shakeMag = Math.max(shakeMag, magnitude);
+  shakeTime = Math.max(shakeTime, duration);
+}
+
+function showWaveBanner(n) {
+  waveBanner = {
+    text: Oyun.t('DALGA ' + n, 'WAVE ' + n),
+    timer: 1.8,
+    duration: 1.8
+  };
+}
 
 function newGame() {
   ship = { x: W / 2, y: H - 50, safeUntil: 0 };
@@ -52,33 +95,52 @@ function newGame() {
   saucers = [];
   bolts = [];
   sparks = [];
+  powerups = [];
+  popups = [];
   score = 0;
   lives = 3;
   wave = 1;
   waveLeft = 10;
-  spawnTimer = 0;
+  spawnTimer = 0.4;
   reload = 0;
   finger = null;
+  shakeTime = 0;
+  shakeMag = 0;
+  twinTimer = 0;
+  rapidTimer = 0;
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
-  updateScore();
+  showWaveBanner(1);
+  updateHud();
+  Oyun.bgm('space');
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
 
-function updateScore() {
-  document.getElementById('score').textContent = score;
-  document.getElementById('lives').textContent = lives;
-  document.getElementById('wave').textContent = wave;
-}
-
 const touching = (a, b, distance) => Math.hypot(a.x - b.x, a.y - b.y) < distance;
 
-function addSparks(x, y, colour) {
-  for (let i = 0; i < 10; i++) {
+function addSparks(x, y, colour, count) {
+  const n = count || 10;
+  for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    sparks.push({ x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.4, colour });
+    const spd = 60 + Math.random() * 110;
+    sparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.25 + Math.random() * 0.25, colour });
   }
+}
+
+function addPopup(x, y, text, colour) {
+  popups.push({ x, y, text, colour, life: 1.1 });
+}
+
+function maybeDropPowerup(x, y) {
+  if (Math.random() > 0.6) return;
+  const roll = Math.random();
+  let kind;
+  if (lives < 3 && roll < 0.34) kind = 'shield';
+  else if (roll < 0.5) kind = 'twin';
+  else if (roll < 0.85) kind = 'rapid';
+  else kind = 'shield';
+  powerups.push({ x, y, kind, phase: Math.random() * 6 });
 }
 
 function update(seconds) {
@@ -88,18 +150,39 @@ function update(seconds) {
     ship.x += Math.max(-speed * seconds, Math.min(speed * seconds, finger.x - ship.x)) * 1.6;
     ship.y += Math.max(-speed * seconds, Math.min(speed * seconds, finger.y - 60 - ship.y)) * 1.6;
   } else {
-    const dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
-    const dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    let dx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0);
+    let dy = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    if (dx !== 0 && dy !== 0) {
+      dx *= 1 / Math.SQRT2;
+      dy *= 1 / Math.SQRT2;
+    }
     ship.x += dx * speed * seconds;
     ship.y += dy * speed * seconds;
   }
   ship.x = Math.max(14, Math.min(W - 14, ship.x));
   ship.y = Math.max(H / 2, Math.min(H - 20, ship.y));
 
+  if (twinTimer > 0) twinTimer = Math.max(0, twinTimer - seconds);
+  if (rapidTimer > 0) rapidTimer = Math.max(0, rapidTimer - seconds);
+  if (shakeTime > 0) {
+    shakeTime = Math.max(0, shakeTime - seconds);
+    if (shakeTime === 0) shakeMag = 0;
+  }
+  if (waveBanner) {
+    waveBanner.timer -= seconds;
+    if (waveBanner.timer <= 0) waveBanner = null;
+  }
+
   reload -= seconds;
   if ((keys[' '] || finger) && reload <= 0) {
-    shots.push({ x: ship.x, y: ship.y - 16 });
-    reload = 0.22;
+    if (twinTimer > 0) {
+      shots.push({ x: ship.x - 7, y: ship.y - 12 });
+      shots.push({ x: ship.x + 7, y: ship.y - 12 });
+    } else {
+      shots.push({ x: ship.x, y: ship.y - 16 });
+    }
+    reload = rapidTimer > 0 ? 0.11 : 0.22;
+    Oyun.sfx('shoot');
   }
   shots.forEach((s) => { s.y -= 480 * seconds; });
   shots = shots.filter((s) => s.y > -10);
@@ -110,23 +193,25 @@ function update(seconds) {
     waveLeft--;
     spawnTimer = Math.max(0.35, 1.2 - wave * 0.08);
     if (wave >= 2 && Math.random() < 0.3) {
-      saucers.push({ x: Math.random() * (W - 60) + 30, y: -20, phase: Math.random() * 6, fireTimer: 1 + Math.random(), hp: 3 });
+      saucers.push({ x: Math.random() * (W - 60) + 30, y: -20, phase: Math.random() * 6, fireTimer: 1 + Math.random(), hp: 3, maxHp: 3, flash: 0 });
     } else {
-      meteors.push({ x: Math.random() * W, y: -30, vx: (Math.random() - 0.5) * 60, vy: 50 + wave * 8 + Math.random() * 50, size: 3, spin: Math.random() * 6 });
+      meteors.push({ x: Math.random() * (W - 40) + 20, y: -30, vx: (Math.random() - 0.5) * 60, vy: 50 + wave * 8 + Math.random() * 50, size: 3, spin: Math.random() * 6 });
     }
   }
   if (waveLeft === 0 && !meteors.length && !saucers.length) {     // wave cleared
     wave++;
     waveLeft = 10 + wave * 3;
     score += 50;
-    updateScore();
+    showWaveBanner(wave);
+    Oyun.sfx('powerup');
   }
 
   meteors.forEach((m) => { m.x += m.vx * seconds; m.y += m.vy * seconds; m.spin += seconds; });
   saucers.forEach((s) => {
     s.phase += seconds * 2;
     s.y += 40 * seconds;
-    s.x += Math.cos(s.phase) * 90 * seconds;          // a zig-zag path
+    s.x = Math.max(20, Math.min(W - 20, s.x + Math.cos(s.phase) * 90 * seconds));
+    if (s.flash > 0) s.flash = Math.max(0, s.flash - seconds);
     s.fireTimer -= seconds;
     if (s.fireTimer <= 0) {
       s.fireTimer = 1.6;
@@ -134,8 +219,11 @@ function update(seconds) {
     }
   });
   bolts.forEach((b) => { b.y += 220 * seconds; });
+  powerups.forEach((p) => { p.y += 78 * seconds; p.phase += seconds * 5; });
   sparks.forEach((p) => { p.x += p.vx * seconds; p.y += p.vy * seconds; p.life -= seconds; });
   sparks = sparks.filter((p) => p.life > 0);
+  popups.forEach((p) => { p.y -= 28 * seconds; p.life -= seconds; });
+  popups = popups.filter((p) => p.life > 0);
 
   // Your shots hit meteors (which split) and saucers
   shots.forEach((s) => {
@@ -143,22 +231,57 @@ function update(seconds) {
       if (s.hit || m.gone || !touching(s, m, m.size * 7)) return;
       s.hit = m.gone = true;
       score += 10 * (4 - m.size);
-      addSparks(m.x, m.y, '#c9a26b');
+      addSparks(m.x, m.y, '#c9a26b', m.size === 3 ? 12 : 8);
       if (m.size > 1) {
+        Oyun.sfx('hit');
+        triggerShake(2, 0.08);
         for (const side of [-1, 1]) meteors.push({ x: m.x, y: m.y, vx: side * 70 + m.vx, vy: m.vy * 0.8, size: m.size - 1, spin: 0 });
+      } else {
+        Oyun.sfx('explode');
+        triggerShake(2.5, 0.1);
       }
     });
     saucers.forEach((u) => {
       if (s.hit || u.gone || !touching(s, u, 16)) return;
       s.hit = true;
+      u.flash = 0.11;
       if (--u.hp <= 0) {
         u.gone = true;
         score += 50;
-        addSparks(u.x, u.y, '#7fe0ff');
+        addSparks(u.x, u.y, '#7fe0ff', 16);
+        addSparks(u.x, u.y, '#ffffff', 8);
+        triggerShake(4.5, 0.18);
+        Oyun.sfx('explode');
+        maybeDropPowerup(u.x, u.y);
+      } else {
+        addSparks(s.x, s.y, '#ffffff', 6);
+        triggerShake(1.8, 0.07);
+        Oyun.sfx('hit');
       }
     });
   });
   shots = shots.filter((s) => !s.hit);
+
+  // Collect power-ups
+  powerups.forEach((p) => {
+    if (p.gone || !touching(p, ship, 20)) return;
+    p.gone = true;
+    Oyun.sfx('powerup');
+    if (p.kind === 'twin') {
+      twinTimer = 9;
+      addSparks(p.x, p.y, '#40e0ff', 12);
+      addPopup(p.x, p.y - 8, Oyun.t('ÇİFT ATIŞ', 'TWIN SHOT'), '#40e0ff');
+    } else if (p.kind === 'rapid') {
+      rapidTimer = 9;
+      addSparks(p.x, p.y, '#ffb830', 12);
+      addPopup(p.x, p.y - 8, Oyun.t('SERİ ATIŞ', 'RAPID FIRE'), '#ffb830');
+    } else {
+      lives = Math.min(5, lives + 1);
+      addSparks(p.x, p.y, '#50e878', 12);
+      addPopup(p.x, p.y - 8, Oyun.t('+KALKAN', '+SHIELD'), '#50e878');
+    }
+  });
+  powerups = powerups.filter((p) => !p.gone && p.y < H + 20);
 
   // Things that touch your ship cost a shield (then you blink and are safe for a moment)
   const now = performance.now();
@@ -170,8 +293,10 @@ function update(seconds) {
       hit.gone = true;
       lives--;
       ship.safeUntil = now + 1500;
-      addSparks(ship.x, ship.y, '#ff6b4a');
+      addSparks(ship.x, ship.y, '#ff6b4a', 16);
+      triggerShake(6, 0.24);
       if (lives <= 0) return gameOver();
+      Oyun.sfx('explode');
     }
   }
 
@@ -179,14 +304,19 @@ function update(seconds) {
   saucers = saucers.filter((u) => !u.gone && u.y < H + 30);
   bolts = bolts.filter((b) => !b.gone && b.y < H + 10);
   stars.forEach((s) => { s.y = (s.y + s.speed * seconds) % H; });
-  updateScore();
+  updateHud();
 }
 
 function gameOver() {
   state = 'over';
-  updateScore();
-  document.getElementById('best').textContent = Oyun.best('uzay', score);
+  finger = null;
+  clearKeys();
+  updateHud();
+  shownBest = Oyun.best('uzay', score);
+  bestEl.textContent = shownBest;
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+  Oyun.bgmPause(true);
+  Oyun.sfx('lose');
   draw();
   message(Oyun.t('İSTASYON DÜŞTÜ', 'THE STATION FELL'), Oyun.t('Puan: ', 'Score: ') + score);
 }
@@ -204,8 +334,15 @@ function frame(now) {
 /* ---------- Drawing ---------- */
 
 function draw() {
+  pen.save();
+  if (shakeTime > 0 && shakeMag > 0) {
+    const ox = (Math.random() * 2 - 1) * shakeMag;
+    const oy = (Math.random() * 2 - 1) * shakeMag;
+    pen.translate(ox, oy);
+  }
+
   pen.fillStyle = '#05060f';
-  pen.fillRect(0, 0, W, H);
+  pen.fillRect(-10, -10, W + 20, H + 20);
   pen.fillStyle = '#fff';
   stars.forEach((s) => pen.fillRect(s.x, s.y, s.speed > 60 ? 2 : 1, s.speed > 60 ? 2 : 1));
 
@@ -226,19 +363,52 @@ function draw() {
   });
 
   saucers.forEach((u) => {
-    pen.fillStyle = '#7fe0ff';
+    const flashing = u.flash > 0;
+    pen.fillStyle = flashing ? '#ffffff' : '#7fe0ff';
     pen.beginPath();
     pen.ellipse(u.x, u.y - 4, 7, 6, 0, Math.PI, 0);
     pen.fill();
-    pen.fillStyle = '#b0b8c8';
+    pen.fillStyle = flashing ? '#ffffff' : '#b0b8c8';
     pen.beginPath();
     pen.ellipse(u.x, u.y, 16, 5, 0, 0, Math.PI * 2);
     pen.fill();
+    // Mini health pips above saucer
+    const maxHp = u.maxHp || 3;
+    const pipW = 6;
+    const gap = 2;
+    const totalW = maxHp * pipW + (maxHp - 1) * gap;
+    const startX = u.x - totalW / 2;
+    for (let i = 0; i < maxHp; i++) {
+      pen.fillStyle = i < u.hp ? '#7fe0ff' : 'rgba(255,255,255,0.22)';
+      pen.fillRect(startX + i * (pipW + gap), u.y - 15, pipW, 3);
+    }
+  });
+
+  // Power-ups
+  powerups.forEach((p) => {
+    const pulse = 0.85 + 0.15 * Math.sin(p.phase);
+    const col = p.kind === 'twin' ? '#40e0ff' : p.kind === 'rapid' ? '#ffb830' : '#50e878';
+    const glyph = p.kind === 'twin' ? '2' : p.kind === 'rapid' ? 'R' : '+';
+    pen.save();
+    pen.translate(p.x, p.y);
+    pen.fillStyle = 'rgba(5, 6, 15, 0.85)';
+    pen.beginPath();
+    pen.arc(0, 0, 10 * pulse, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = col;
+    pen.lineWidth = 2;
+    pen.stroke();
+    pen.fillStyle = col;
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.font = 'bold 12px "Courier New", monospace';
+    pen.fillText(glyph, 0, 1);
+    pen.restore();
   });
 
   pen.fillStyle = '#ff4fa3';
   bolts.forEach((b) => pen.fillRect(b.x - 2, b.y - 5, 4, 10));
-  pen.fillStyle = '#ffe14f';
+  pen.fillStyle = twinTimer > 0 ? '#6ef0ff' : '#ffe14f';
   shots.forEach((s) => pen.fillRect(s.x - 1.5, s.y - 6, 3, 12));
   sparks.forEach((p) => {
     pen.fillStyle = p.colour;
@@ -267,6 +437,53 @@ function draw() {
     pen.fillStyle = '#ff9f1a';                          // engine flame
     pen.fillRect(ship.x - 2, ship.y + 7, 4, 4 + Math.random() * 4);
   }
+
+  // Floating pickup popups
+  popups.forEach((p) => {
+    pen.save();
+    pen.globalAlpha = Math.min(1, p.life * 1.4);
+    pen.textAlign = 'center';
+    pen.fillStyle = p.colour;
+    pen.font = 'bold 12px "Courier New", monospace';
+    pen.fillText(p.text, p.x, p.y);
+    pen.restore();
+  });
+
+  pen.restore();
+
+  // Active timed buff indicators (unshaken HUD overlay)
+  let buffY = 10;
+  const activeBuffs = [];
+  if (twinTimer > 0) activeBuffs.push({ label: Oyun.t('ÇİFT', 'TWIN'), ratio: twinTimer / 9, col: '#40e0ff' });
+  if (rapidTimer > 0) activeBuffs.push({ label: Oyun.t('SERİ', 'RAPID'), ratio: rapidTimer / 9, col: '#ffb830' });
+  activeBuffs.forEach((b) => {
+    pen.fillStyle = 'rgba(0,0,0,0.55)';
+    pen.fillRect(8, buffY, 102, 16);
+    pen.fillStyle = b.col;
+    pen.textAlign = 'left';
+    pen.font = 'bold 10px "Courier New", monospace';
+    pen.fillText(b.label, 12, buffY + 11);
+    pen.fillStyle = 'rgba(255,255,255,0.2)';
+    pen.fillRect(50, buffY + 5, 54, 6);
+    pen.fillStyle = b.col;
+    pen.fillRect(50, buffY + 5, 54 * Math.max(0, Math.min(1, b.ratio)), 6);
+    buffY += 20;
+  });
+
+  // Brief wave banner
+  if (waveBanner && state === 'playing') {
+    const t = waveBanner.timer / waveBanner.duration;
+    const alpha = t < 0.25 ? t / 0.25 : (t > 0.85 ? (1 - t) / 0.15 : 1);
+    pen.save();
+    pen.globalAlpha = Math.max(0, Math.min(1, alpha));
+    pen.fillStyle = 'rgba(0,0,0,0.55)';
+    pen.fillRect(W / 2 - 86, 110, 172, 34);
+    pen.textAlign = 'center';
+    pen.fillStyle = '#ff0';
+    pen.font = 'bold 18px "Courier New", monospace';
+    pen.fillText(waveBanner.text, W / 2, 133);
+    pen.restore();
+  }
 }
 
 function message(big, small) {
@@ -289,22 +506,34 @@ document.addEventListener('keydown', (event) => {
     if (key === ' ' && event.target.tagName === 'BUTTON') return;
     event.preventDefault();
   }
+  if ((key === 'p' || key === 'Escape') && !event.repeat && (state === 'playing' || state === 'paused')) {
+    startOrPause();
+    return;
+  }
   keys[key] = true;
-  if ((key === ' ' || key.startsWith('Arrow')) && (state === 'ready' || state === 'over')) newGame();
+  if (!event.repeat) {
+    const moveStart = key === ' ' || key.startsWith('Arrow') || (state === 'ready' && ['w', 'a', 's', 'd'].includes(key));
+    if (moveStart && (state === 'ready' || state === 'over')) newGame();
+  }
 });
 document.addEventListener('keyup', (event) => {
   keys[event.key.length === 1 ? event.key.toLowerCase() : event.key] = false;
 });
-window.addEventListener('blur', () => Object.keys(keys).forEach((k) => { keys[k] = false; }));
+window.addEventListener('blur', clearKeys);
 
 function fingerAt(event) {
   const box = canvas.getBoundingClientRect();
   return { x: (event.clientX - box.left) * (W / box.width), y: (event.clientY - box.top) * (H / box.height) };
 }
 canvas.addEventListener('pointerdown', (event) => {
-  if (event.pointerType === 'mouse') return;          // with a mouse, use the keys
+  if (event.pointerType === 'mouse') {
+    if (state === 'ready' || state === 'over') newGame();
+    else if (state === 'paused') startOrPause();
+    return;
+  }
   canvas.setPointerCapture(event.pointerId);
   if (state === 'ready' || state === 'over') newGame();
+  else if (state === 'paused') startOrPause();
   finger = fingerAt(event);
 });
 canvas.addEventListener('pointermove', (event) => { if (finger) finger = fingerAt(event); });
@@ -313,11 +542,15 @@ canvas.addEventListener('pointermove', (event) => { if (finger) finger = fingerA
 function startOrPause() {
   if (state === 'playing') {
     state = 'paused';
+    finger = null;
+    clearKeys();
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
-    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam için P ya da tuşa bas', 'Press P or Resume'));
   } else if (state === 'paused') {
     state = 'playing';
     startButton.textContent = Oyun.t('Durdur', 'Pause');
+    Oyun.bgmPause(false);
     lastTime = performance.now();
     requestAnimationFrame(frame);
   } else {
@@ -334,12 +567,18 @@ document.addEventListener('visibilitychange', () => {
 
 // The first screen
 ship = { x: W / 2, y: H - 50, safeUntil: 0 };
-meteors = []; saucers = []; bolts = []; shots = []; sparks = [];
+meteors = []; saucers = []; bolts = []; shots = []; sparks = []; powerups = []; popups = [];
+score = 0; lives = 3; wave = 1;
+shakeTime = 0; shakeMag = 0; twinTimer = 0; rapidTimer = 0; waveBanner = null;
 state = 'ready';
 startButton.textContent = Oyun.t('Başla', 'Start');
-document.getElementById('best').textContent = Oyun.best('uzay', 0);
+shownBest = Oyun.best('uzay', 0);
+bestEl.textContent = shownBest;
+updateHud();
+Oyun.bgm('space');
+Oyun.bgmPause(true);
 draw();
-message(Oyun.t('UZAY NÖBETİ', 'SPACE WATCH'), Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
+message(Oyun.t('UZAY NÖBETİ', 'SPACE WATCH'), Oyun.t('Başlamak için tıkla ya da Boşluk', 'Click or press Space to start'));
 </script>
 </body>
 </html>

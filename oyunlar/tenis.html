@@ -19,9 +19,14 @@
     <h1 data-en="Table Tennis">Masa Tenisi</h1>
   </header>
   <div class="game-body">
-    <div class="game-btns" role="group" aria-label="Oyun türü">
+    <div class="game-btns" role="group" aria-label="Oyun türü" data-aria-en="Game mode">
       <button class="btn" type="button" data-mode="computer" data-en="Against the computer">Bilgisayara karşı</button>
       <button class="btn" type="button" data-mode="two" data-en="Two players">İki kişilik</button>
+    </div>
+    <div class="game-btns" id="diff-group" role="group" aria-label="Zorluk" data-aria-en="Difficulty">
+      <button class="btn" type="button" data-diff="easy" data-en="Easy">Kolay</button>
+      <button class="btn" type="button" data-diff="normal" data-en="Normal">Normal</button>
+      <button class="btn" type="button" data-diff="hard" data-en="Hard">Zor</button>
     </div>
     <p></p>
     <canvas class="screen" id="screen" width="480" height="320"></canvas>
@@ -41,31 +46,51 @@
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
 const startButton = document.getElementById('start');
+const diffGroup = document.getElementById('diff-group');
 const W = canvas.width;
 const H = canvas.height;
 const BAT_H = 60;
 const BAT_W = 10;
 const WIN = 7;
+const AI_LEVELS = {
+  easy: { speed: 165, miss: 46 },
+  normal: { speed: 230, miss: 34 },
+  hard: { speed: 305, miss: 18 }
+};
 const keys = {};
+const pointers = new Map();
 
-let mode = 'computer', left, right, ball, state, lastTime, serveWait;
+let mode = 'computer', diff = 'normal';
+let left, right, ball, state, lastTime, serveWait, rafId = 0, overUntil = 0;
+let trail = [], rally = 0, bestRally = 0;
+
+function syncButtons() {
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.diff === diff)));
+  diffGroup.style.display = mode === 'computer' ? '' : 'none';
+}
 
 function newGame(newMode) {
   if (newMode) mode = newMode;
+  cancelAnimationFrame(rafId);
+  pointers.clear();
   left = { x: 20, y: H / 2, score: 0 };
   right = { x: W - 20 - BAT_W, y: H / 2, score: 0 };
+  bestRally = 0;
   serve(Math.random() < 0.5 ? 1 : -1);
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  syncButtons();
   lastTime = performance.now();
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
 }
 
 // The ball starts in the middle and goes towards `direction` (1 = right, -1 = left) after a short wait.
 function serve(direction) {
   ball = { x: W / 2, y: H / 2, vx: 260 * direction, vy: (Math.random() * 2 - 1) * 140, r: 6, miss: 0 };
   serveWait = 0.8;
+  trail = [];
+  rally = 0;
 }
 
 function moveBat(bat, up, down, seconds) {
@@ -78,12 +103,15 @@ function bounceOff(bat, side) {
   const touchingX = side === 'left' ? ball.x - ball.r <= bat.x + BAT_W && ball.x > bat.x : ball.x + ball.r >= bat.x && ball.x < bat.x + BAT_W;
   if (!touchingX || Math.abs(ball.y - bat.y) > BAT_H / 2 + ball.r) return;
   if ((side === 'left' && ball.vx > 0) || (side === 'right' && ball.vx < 0)) return;
-  const where = (ball.y - bat.y) / (BAT_H / 2);          // -1 top edge ... +1 bottom edge
-  const speed = Math.min(620, Math.hypot(ball.vx, ball.vy) * 1.05);   // a bit faster every hit
+  const where = Math.max(-1, Math.min(1, (ball.y - bat.y) / (BAT_H / 2)));   // -1 top edge ... +1 bottom edge
+  const speed = Math.min(620, Math.hypot(ball.vx, ball.vy) * 1.05);          // a bit faster every hit
   const angle = where * 0.9;
   ball.vx = speed * Math.cos(angle) * (side === 'left' ? 1 : -1);
   ball.vy = speed * Math.sin(angle);
-  ball.miss = (Math.random() * 2 - 1) * 34;
+  ball.miss = (Math.random() * 2 - 1) * AI_LEVELS[diff].miss;
+  rally++;
+  if (rally > bestRally) bestRally = rally;
+  Oyun.sfx('hit');
 }
 
 function update(seconds) {
@@ -91,10 +119,10 @@ function update(seconds) {
   if (mode === 'two') {
     moveBat(right, keys.ArrowUp, keys.ArrowDown, seconds);
   } else {
-    // The computer only reacts when the ball comes its way, and moves at most 230 px a second.
-    // It also aims a little off (ball.miss, a new guess for every hit), like a real player.
+    // The computer only reacts when the ball comes its way, and aims slightly off depending on difficulty.
+    const ai = AI_LEVELS[diff];
     const target = ball.vx > 0 ? ball.y + ball.miss : H / 2;
-    const step = Math.max(-230 * seconds, Math.min(230 * seconds, target - right.y));
+    const step = Math.max(-ai.speed * seconds, Math.min(ai.speed * seconds, target - right.y));
     right.y = Math.max(BAT_H / 2, Math.min(H - BAT_H / 2, right.y + step));
   }
 
@@ -104,8 +132,16 @@ function update(seconds) {
   }
   ball.x += ball.vx * seconds;
   ball.y += ball.vy * seconds;
-  if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
-  if (ball.y > H - ball.r) { ball.y = H - ball.r; ball.vy = -Math.abs(ball.vy); }
+  if (ball.y < ball.r) {
+    ball.y = ball.r;
+    ball.vy = Math.abs(ball.vy);
+    Oyun.beep(520, 0.04, 'triangle', 0.05);
+  }
+  if (ball.y > H - ball.r) {
+    ball.y = H - ball.r;
+    ball.vy = -Math.abs(ball.vy);
+    Oyun.beep(520, 0.04, 'triangle', 0.05);
+  }
   bounceOff(left, 'left');
   bounceOff(right, 'right');
 
@@ -117,14 +153,19 @@ function point(winner, direction) {
   winner.score++;
   if (winner.score >= WIN) {
     state = 'over';
+    overUntil = performance.now() + 600;
     startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
+    if (mode === 'computer') Oyun.sfx(winner === left ? 'win' : 'lose');
+    else Oyun.sfx('win');
     draw();
     const who = mode === 'computer'
       ? (winner === left ? Oyun.t('KAZANDIN!', 'YOU WIN!') : Oyun.t('BİLGİSAYAR KAZANDI', 'THE COMPUTER WINS'))
       : (winner === left ? Oyun.t('SOLDAKİ KAZANDI', 'LEFT PLAYER WINS') : Oyun.t('SAĞDAKİ KAZANDI', 'RIGHT PLAYER WINS'));
-    message(who, left.score + ' – ' + right.score);
+    const extra = bestRally > 1 ? Oyun.t(` · En uzun ralli: ${bestRally}`, ` · Best rally: ${bestRally}`) : '';
+    message(who, left.score + ' – ' + right.score + extra);
     return;
   }
+  Oyun.sfx('coin');
   serve(direction);
 }
 
@@ -135,8 +176,12 @@ function frame(now) {
   update(seconds / 2);
   if (state === 'playing') update(seconds / 2);
   if (state !== 'playing') return;
+  if (serveWait <= 0) {
+    trail.push({ x: ball.x, y: ball.y });
+    if (trail.length > 7) trail.shift();
+  }
   draw();
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
 }
 
 function draw() {
@@ -158,6 +203,42 @@ function draw() {
   pen.textAlign = 'center';
   pen.fillText(left.score, W / 2 - 50, 44);
   pen.fillText(right.score, W / 2 + 50, 44);
+
+  if (rally > 0 && state !== 'ready') {
+    pen.fillStyle = 'rgba(255,255,255,.72)';
+    pen.font = 'bold 12px "Courier New", monospace';
+    pen.fillText(Oyun.t('RALLİ ', 'RALLY ') + rally, W / 2, H - 10);
+  }
+
+  // Short retro ball trail
+  for (let i = 0; i < trail.length; i++) {
+    const t = (i + 1) / (trail.length + 1);
+    pen.fillStyle = `rgba(255, 159, 26, ${(t * 0.38).toFixed(2)})`;
+    pen.beginPath();
+    pen.arc(trail[i].x, trail[i].y, ball.r * (0.45 + 0.5 * t), 0, Math.PI * 2);
+    pen.fill();
+  }
+
+  // Directional serve arrow during serveWait
+  if (state === 'playing' && serveWait > 0) {
+    const dir = ball.vx >= 0 ? 1 : -1;
+    const x1 = W / 2 + dir * 15;
+    const x2 = W / 2 + dir * 40;
+    const cy = H / 2;
+    pen.strokeStyle = '#ffe066';
+    pen.fillStyle = '#ffe066';
+    pen.lineWidth = 2.5;
+    pen.beginPath();
+    pen.moveTo(x1, cy);
+    pen.lineTo(x2, cy);
+    pen.stroke();
+    pen.beginPath();
+    pen.moveTo(x2 + dir * 6, cy);
+    pen.lineTo(x2 - dir * 3, cy - 5);
+    pen.lineTo(x2 - dir * 3, cy + 5);
+    pen.closePath();
+    pen.fill();
+  }
 
   pen.fillStyle = '#d01818';                          // red and black bats
   pen.fillRect(left.x, left.y - BAT_H / 2, BAT_W, BAT_H);
@@ -192,35 +273,56 @@ document.addEventListener('keydown', (event) => {
   }
 });
 document.addEventListener('keyup', (event) => { keys[event.key] = false; });
-window.addEventListener('blur', () => Object.keys(keys).forEach((k) => { keys[k] = false; }));
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach((k) => { keys[k] = false; });
+  pointers.clear();
+});
 
-// A finger (or mouse button held down) on the left half moves the left bat, on the right half the right bat.
-function drag(event) {
-  if (state !== 'playing' || (event.pointerType === 'mouse' && !event.buttons)) return;
+// Lock each pointerId to 'left' or 'right' on pointerdown so crossing the midline never hijacks the other bat.
+function movePointerBat(event, side) {
+  if (state !== 'playing') return;
   const box = canvas.getBoundingClientRect();
-  const x = (event.clientX - box.left) * (W / box.width);
   const y = (event.clientY - box.top) * (H / box.height);
-  const bat = x < W / 2 || mode === 'computer' ? left : right;
+  const bat = side === 'left' || mode === 'computer' ? left : right;
   bat.y = Math.max(BAT_H / 2, Math.min(H - BAT_H / 2, y));
 }
 canvas.addEventListener('pointerdown', (event) => {
+  if (state === 'over' && performance.now() < overUntil) return;
   canvas.setPointerCapture(event.pointerId);
   if (state === 'ready' || state === 'over') newGame();
-  drag(event);
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left) * (W / box.width);
+  const side = x < W / 2 || mode === 'computer' ? 'left' : 'right';
+  pointers.set(event.pointerId, side);
+  movePointerBat(event, side);
 });
-canvas.addEventListener('pointermove', drag);
+canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'mouse' && !event.buttons) {
+    pointers.delete(event.pointerId);
+    return;
+  }
+  const side = pointers.get(event.pointerId);
+  if (side) movePointerBat(event, side);
+});
+function releasePointer(event) {
+  pointers.delete(event.pointerId);
+}
+canvas.addEventListener('pointerup', releasePointer);
+canvas.addEventListener('pointercancel', releasePointer);
+canvas.addEventListener('lostpointercapture', releasePointer);
 canvas.style.touchAction = 'none';
 
 function startOrPause() {
   if (state === 'playing') {
     state = 'paused';
+    cancelAnimationFrame(rafId);
     startButton.textContent = Oyun.t('Devam', 'Resume');
     message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam için Boşluk', 'Space to resume'));
   } else if (state === 'paused') {
     state = 'playing';
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   } else {
     newGame();
   }
@@ -230,7 +332,14 @@ startButton.addEventListener('click', () => {
   startButton.blur();
 });
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  Oyun.sfx('click');
   newGame(b.dataset.mode);
+  b.blur();
+}));
+document.querySelectorAll('[data-diff]').forEach((b) => b.addEventListener('click', () => {
+  diff = b.dataset.diff;
+  Oyun.sfx('click');
+  syncButtons();
   b.blur();
 }));
 document.addEventListener('visibilitychange', () => {
@@ -240,10 +349,11 @@ document.addEventListener('visibilitychange', () => {
 // The first screen
 left = { x: 20, y: H / 2, score: 0 };
 right = { x: W - 20 - BAT_W, y: H / 2, score: 0 };
-ball = { x: W / 2, y: H / 2, r: 6 };
+ball = { x: W / 2, y: H / 2, vx: 260, vy: 0, r: 6 };
+serveWait = 0;
 state = 'ready';
 startButton.textContent = Oyun.t('Başla', 'Start');
-document.querySelector('[data-mode="computer"]').setAttribute('aria-pressed', 'true');
+syncButtons();
 draw();
 message(Oyun.t('MASA TENİSİ', 'TABLE TENNIS'), Oyun.t('Başla tuşu ya da Boşluk', 'Press Start or Space'));
 </script>

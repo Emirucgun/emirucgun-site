@@ -20,8 +20,8 @@
   </header>
   <div class="game-body">
     <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
-    <canvas class="screen" id="screen" width="320" height="480"></canvas>
-    <p class="help" data-en="Fly the seagull between the old stone columns over the Bosphorus. Space, Up arrow, a click or a tap flaps its wings once. Every gap you pass is a point.">Martıyı Boğaz'ın üstündeki eski taş sütunların arasından uçur. Boşluk, yukarı ok, tıklama ya da dokunma kanat çırptırır. Geçtiğin her aralık bir puan.</p>
+    <canvas class="screen" id="screen" width="320" height="480" aria-label="Martı Uçuşu oyun alanı" data-aria-en="Seagull Flight game area"></canvas>
+    <p class="help" data-en="Fly the seagull between the old stone columns over the Bosphorus. Space, Up arrow, W, a click or a tap flaps its wings once; P pauses. Every gap you pass is a point.">Martıyı Boğaz'ın üstündeki eski taş sütunların arasından uçur. Boşluk, yukarı ok, W, tıklama ya da dokunma kanat çırptırır; P duraklatır. Geçtiğin her aralık bir puan.</p>
   </div>
 </div>
 
@@ -36,23 +36,75 @@
 
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
 const W = canvas.width;
 const H = canvas.height;
 const GAP = 130;          // the opening between the top and the bottom column
 const COLUMN_W = 52;
 const SEA = H - 50;       // where the water starts
 
-let gull, columns, score, state, lastTime, scroll;
+let gull, columns, score, bestScore, state, lastTime, scroll, idleTime, scoreFlash, plusPop, rafId;
+
+const clouds = [
+  { x: 40,  y: 58,  w: 48, speed: 12 },
+  { x: 165, y: 92,  w: 60, speed: 9 },
+  { x: 280, y: 46,  w: 42, speed: 14 },
+  { x: 220, y: 136, w: 36, speed: 11 }
+];
+
+const ferry = { x: W * 0.72, speed: 11, phase: 0 };
+
+function startLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  lastTime = performance.now();
+  rafId = requestAnimationFrame(frame);
+}
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+}
 
 function reset() {
-  gull = { x: 80, y: H / 2, vy: 0 };
+  gull = { x: 80, y: H / 2, vy: 0, flapTimer: 0 };
   columns = [];
   score = 0;
   scroll = 0;
-  document.getElementById('score').textContent = 0;
+  idleTime = 0;
+  scoreFlash = 0;
+  plusPop = null;
+  scoreEl.textContent = 0;
+}
+
+function pauseGame() {
+  if (state !== 'playing') return;
+  state = 'paused';
+  stopLoop();
+  Oyun.bgmPause(true);
+  draw();
+  message(Oyun.t('DURAKLATILDI', 'PAUSED'), Oyun.t('Devam için P ya da dokun', 'Press P or tap to resume'));
+}
+
+function resumeGame(doFlap) {
+  if (state !== 'paused') return;
+  state = 'playing';
+  Oyun.bgmPause(false);
+  if (doFlap) {
+    gull.vy = -290;
+    gull.flapTimer = 0.24;
+    Oyun.sfx('flip');
+  }
+  startLoop();
 }
 
 function flap() {
+  if (state === 'paused') {
+    resumeGame(true);
+    return;
+  }
   if (state === 'over') {
     if (performance.now() - lastTime < 400) return;   // a short pause, so a late tap doesn't restart at once
     reset();
@@ -60,16 +112,41 @@ function flap() {
   }
   if (state === 'ready') {
     state = 'playing';
-    lastTime = performance.now();
-    requestAnimationFrame(frame);
+    Oyun.bgm('adventure');
+    startLoop();
   }
   gull.vy = -290;
+  gull.flapTimer = 0.24;
+  Oyun.sfx('flip');
+}
+
+function updateEnvironment(seconds, speedScale) {
+  clouds.forEach((c) => {
+    c.x -= c.speed * seconds * speedScale;
+    if (c.x + c.w < -10) c.x = W + 20;
+  });
+  ferry.x -= ferry.speed * seconds * speedScale;
+  ferry.phase += seconds * 3;
+  if (ferry.x < -70) ferry.x = W + 40;
 }
 
 function update(seconds) {
   gull.vy += 900 * seconds;
   gull.y += gull.vy * seconds;
+  if (gull.y < 0) {
+    gull.y = 0;
+    if (gull.vy < 0) gull.vy = 0;
+  }
+  if (gull.flapTimer > 0) gull.flapTimer = Math.max(0, gull.flapTimer - seconds);
+  if (scoreFlash > 0) scoreFlash = Math.max(0, scoreFlash - seconds);
+  if (plusPop) {
+    plusPop.y -= 32 * seconds;
+    plusPop.life -= seconds;
+    if (plusPop.life <= 0) plusPop = null;
+  }
+
   scroll += 120 * seconds;
+  updateEnvironment(seconds, 1);
 
   columns.forEach((c) => { c.x -= 120 * seconds; });
   columns = columns.filter((c) => c.x > -COLUMN_W);
@@ -82,31 +159,105 @@ function update(seconds) {
     if (!c.passed && c.x + COLUMN_W < gull.x) {
       c.passed = true;
       score++;
-      document.getElementById('score').textContent = score;
+      scoreEl.textContent = score;
+      scoreFlash = 0.45;
+      plusPop = { x: gull.x + 12, y: gull.y - 16, life: 0.55 };
+      if (score > bestScore) {
+        bestScore = Oyun.best('marti', score);
+        bestEl.textContent = bestScore;
+      }
+      Oyun.sfx('coin');
     }
     // A circle (the gull, radius 11) against two rectangles (the columns)
     const insideX = gull.x + 11 > c.x && gull.x - 11 < c.x + COLUMN_W;
     if (insideX && (gull.y - 9 < c.gapTop || gull.y + 9 > c.gapTop + GAP)) return crash();
   }
-  if (gull.y + 9 > SEA || gull.y < -40) return crash();
+  if (gull.y + 9 > SEA) return crash();
+}
+
+function getMedal(pts) {
+  if (pts >= 30) return { label: Oyun.t('ALTIN', 'GOLD'), fill: '#f5c542', rim: '#b8860b', shine: '#fff3b0' };
+  if (pts >= 15) return { label: Oyun.t('GÜMÜŞ', 'SILVER'), fill: '#cfd8dc', rim: '#78909c', shine: '#ffffff' };
+  if (pts >= 5) return { label: Oyun.t('BRONZ', 'BRONZE'), fill: '#cd7f32', rim: '#8b4513', shine: '#f4c08a' };
+  return null;
 }
 
 function crash() {
   state = 'over';
+  stopLoop();
   lastTime = performance.now();
-  document.getElementById('best').textContent = Oyun.best('marti', score);
+  bestScore = Oyun.best('marti', score);
+  bestEl.textContent = bestScore;
+  Oyun.bgmPause(true);
+  Oyun.sfx('crash');
   draw();
-  message(Oyun.t('ŞAPŞAL MARTI!', 'CLUMSY GULL!'), Oyun.t('Puan: ', 'Score: ') + score + Oyun.t(' — tekrar için dokun', ' — tap to try again'));
+  drawGameOver();
 }
 
 function frame(now) {
-  if (state !== 'playing') return;
   const seconds = Math.min(0.033, (now - lastTime) / 1000);
   lastTime = now;
+  if (state === 'ready') {
+    idleTime += seconds;
+    scroll += 36 * seconds;
+    gull.y = H / 2 + Math.sin(idleTime * 4) * 7;
+    updateEnvironment(seconds, 0.55);
+    draw();
+    message(Oyun.t('MARTI UÇUŞU', 'SEAGULL FLIGHT'), Oyun.t('Başlamak için dokun ya da Boşluk', 'Tap or press Space to start'));
+    rafId = requestAnimationFrame(frame);
+    return;
+  }
+  if (state !== 'playing') {
+    rafId = 0;
+    return;
+  }
   update(seconds);
   if (state !== 'playing') return;
   draw();
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
+}
+
+function drawClouds() {
+  pen.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  clouds.forEach((c) => {
+    const h = Math.round(c.w * 0.34);
+    pen.fillRect(c.x, c.y, c.w, h);
+    pen.fillRect(c.x + c.w * 0.18, c.y - h * 0.45, c.w * 0.55, h * 0.55);
+  });
+}
+
+function drawFerry() {
+  const fx = ferry.x;
+  const fy = SEA;
+  // Smoke puffs from the funnel
+  pen.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  for (let i = 0; i < 3; i++) {
+    const t = (ferry.phase + i * 1.1) % 3;
+    pen.beginPath();
+    pen.arc(fx + 24 + t * 6, fy - 20 - t * 4, 2 + t * 0.9, 0, Math.PI * 2);
+    pen.fill();
+  }
+  // Funnel (classic Bosphorus yellow + black top)
+  pen.fillStyle = '#d9a426';
+  pen.fillRect(fx + 20, fy - 19, 6, 8);
+  pen.fillStyle = '#36414c';
+  pen.fillRect(fx + 20, fy - 19, 6, 3);
+  // Upper deck cabin
+  pen.fillStyle = '#eef4f8';
+  pen.fillRect(fx + 8, fy - 12, 26, 6);
+  pen.fillStyle = '#5c7388';
+  for (let wx = 11; wx <= 29; wx += 6) pen.fillRect(fx + wx, fy - 10, 3, 2);
+  // Hull
+  pen.fillStyle = '#d8e3ec';
+  pen.beginPath();
+  pen.moveTo(fx, fy - 6);
+  pen.lineTo(fx + 44, fy - 6);
+  pen.lineTo(fx + 39, fy);
+  pen.lineTo(fx + 5, fy);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#36414c';
+  pen.fillRect(fx + 4, fy - 2, 36, 2);
 }
 
 function draw() {
@@ -116,14 +267,18 @@ function draw() {
   pen.fillStyle = sky;
   pen.fillRect(0, 0, W, SEA);
 
+  drawClouds();
+
   // Far shore with small houses (moves slowly)
   pen.fillStyle = '#b9c7d3';
   const first = Math.floor(scroll * 0.25 / 44);
   for (let i = -1; i < 9; i++) {
     const x = i * 44 - (scroll * 0.25) % 44;
-    const height = 24 + ((i + first) * 7 % 3) * 9;       // each house keeps its own height
+    const height = 24 + ((((i + first) * 7) % 3 + 3) % 3) * 9;       // each house keeps its own height
     pen.fillRect(x, SEA - height, 30, height);
   }
+
+  drawFerry();
 
   // The columns: stone with darker rings
   columns.forEach((c) => {
@@ -143,11 +298,45 @@ function draw() {
   for (let i = -1; i < 12; i++) pen.fillRect(i * 32 - scroll % 32, SEA + 10 + (i % 2) * 14, 16, 3);
 
   drawGull();
+
+  // Subtle floating +1 & top score flash when clearing a column
+  if (plusPop) {
+    pen.save();
+    pen.globalAlpha = Math.min(1, plusPop.life * 2.2);
+    pen.textAlign = 'center';
+    pen.font = 'bold 14px "Courier New", monospace';
+    pen.fillStyle = '#1d3b52';
+    pen.fillText('+1', plusPop.x + 1, plusPop.y + 1);
+    pen.fillStyle = '#ffeb3b';
+    pen.fillText('+1', plusPop.x, plusPop.y);
+    pen.restore();
+  }
+  if (state === 'playing' || state === 'paused') {
+    pen.save();
+    const scale = scoreFlash > 0 ? 1 + (scoreFlash / 0.45) * 0.25 : 1;
+    pen.translate(W / 2, 34);
+    pen.scale(scale, scale);
+    pen.textAlign = 'center';
+    pen.font = 'bold 26px "Courier New", monospace';
+    pen.fillStyle = 'rgba(0,0,0,0.35)';
+    pen.fillText(String(score), 2, 2);
+    pen.fillStyle = scoreFlash > 0 ? '#ffef62' : '#ffffff';
+    pen.fillText(String(score), 0, 0);
+    pen.restore();
+  }
 }
 
 function drawGull() {
-  const tilt = Math.max(-0.5, Math.min(0.9, gull.vy / 500));
-  const wingUp = gull.vy < 0;
+  const tilt = state === 'ready' ? Math.sin(idleTime * 4) * 0.1 : Math.max(-0.5, Math.min(0.9, gull.vy / 500));
+  let wingY;
+  if (state === 'ready') {
+    wingY = Math.sin(idleTime * 6) * 11 - 2;
+  } else if (gull.flapTimer > 0) {
+    const p = 1 - gull.flapTimer / 0.24;
+    wingY = -14 + Math.sin(p * Math.PI) * 24;
+  } else {
+    wingY = gull.vy < 40 ? -8 : 7;
+  }
   pen.save();
   pen.translate(gull.x, gull.y);
   pen.rotate(tilt);
@@ -158,11 +347,11 @@ function drawGull() {
   pen.strokeStyle = '#999';
   pen.lineWidth = 1;
   pen.stroke();
-  pen.fillStyle = '#8a96a3';                               // wing, up or down
+  pen.fillStyle = '#8a96a3';                               // timed wing flap
   pen.beginPath();
   pen.moveTo(-4, -2);
   pen.lineTo(6, -2);
-  pen.lineTo(-2, wingUp ? -14 : 10);
+  pen.lineTo(-2, wingY);
   pen.fill();
   pen.fillStyle = '#f2b705';                               // beak
   pen.beginPath();
@@ -173,6 +362,43 @@ function drawGull() {
   pen.fillStyle = '#000';
   pen.fillRect(6, -4, 2, 2);
   pen.restore();
+}
+
+function drawGameOver() {
+  const medal = getMedal(score);
+  const boxH = medal ? 124 : 88;
+  const topY = H / 2 - boxH / 2;
+  pen.fillStyle = 'rgba(0,0,0,.68)';
+  pen.fillRect(0, topY, W, boxH);
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ff0';
+  pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillText(Oyun.t('ŞAPŞAL MARTI!', 'CLUMSY GULL!'), W / 2, topY + 34);
+  pen.fillStyle = '#fff';
+  pen.font = '12px "Courier New", monospace';
+  pen.fillText(Oyun.t('Puan: ', 'Score: ') + score + Oyun.t(' — tekrar için dokun', ' — tap to try again'), W / 2, topY + 58);
+
+  if (medal) {
+    const my = topY + 92;
+    const mx = W / 2 - 42;
+    // Retro medal badge
+    pen.fillStyle = '#c62828';
+    pen.fillRect(mx - 5, my - 18, 10, 8);
+    pen.fillStyle = medal.fill;
+    pen.beginPath();
+    pen.arc(mx, my, 13, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = medal.rim;
+    pen.lineWidth = 2;
+    pen.stroke();
+    pen.fillStyle = medal.shine;
+    pen.fillRect(mx - 5, my - 6, 4, 4);
+
+    pen.textAlign = 'left';
+    pen.fillStyle = medal.fill;
+    pen.font = 'bold 14px "Courier New", monospace';
+    pen.fillText(medal.label, mx + 22, my + 5);
+  }
 }
 
 function message(big, small) {
@@ -188,7 +414,17 @@ function message(big, small) {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'w') {
+  if ((event.key === 'p' || event.key === 'P' || event.key === 'Escape') && !event.repeat) {
+    if (state === 'playing') {
+      event.preventDefault();
+      pauseGame();
+    } else if (state === 'paused') {
+      event.preventDefault();
+      resumeGame(false);
+    }
+    return;
+  }
+  if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'w' || event.key === 'W') {
     event.preventDefault();
     if (!event.repeat) flap();
   }
@@ -198,15 +434,16 @@ canvas.addEventListener('pointerdown', (event) => {
   flap();
 });
 document.addEventListener('visibilitychange', () => {
-  // No pause button here: switching tabs simply stops the frames; continue where you were.
-  if (!document.hidden && state === 'playing') lastTime = performance.now();
+  if (document.hidden && state === 'playing') pauseGame();
 });
 
 reset();
 state = 'ready';
-document.getElementById('best').textContent = Oyun.best('marti', 0);
-draw();
-message(Oyun.t('MARTI UÇUŞU', 'SEAGULL FLIGHT'), Oyun.t('Başlamak için dokun ya da Boşluk', 'Tap or press Space to start'));
+bestScore = Oyun.best('marti', 0);
+bestEl.textContent = bestScore;
+Oyun.bgm('adventure');
+Oyun.bgmPause(true);
+startLoop();
 </script>
 </body>
 </html>

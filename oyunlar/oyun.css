@@ -26,11 +26,38 @@
 
 .game-bar h1 {
   font: bold 12px var(--verdana);
+  margin: 0 auto;
 }
 
 .game-bar a,
 .game-bar a:visited {
   color: #fff;
+  white-space: nowrap;
+}
+
+.game-audio {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.game-audio button {
+  font: bold 11px var(--verdana);
+  line-height: 1;
+  padding: 2px 5px;
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .45);
+  cursor: pointer;
+}
+
+.game-audio button:hover {
+  background: rgba(255, 255, 255, .26);
+}
+
+.game-audio button[aria-pressed="false"] {
+  opacity: .55;
+  text-decoration: line-through;
 }
 
 .game-body {

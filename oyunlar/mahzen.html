@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { width: 100%; max-width: 480px; }
+  canvas.screen { width: 100%; max-width: 480px; touch-action: none; }
   .hold {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -40,15 +40,18 @@
   <div class="game-body">
     <p class="score"><span><span data-en="Health">Sağlık</span> <b id="health">100</b></span> <span><span data-en="Ghosts">Cin</span> <b id="ghosts">0</b></span> <span><span data-en="Time">Süre</span> <b id="time">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">—</b></span></p>
     <canvas class="screen" id="screen" width="320" height="200"></canvas>
-    <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
-    <div class="hold">
-      <button type="button" data-hold="left" aria-label="Sola dön">↶</button>
-      <button type="button" data-hold="forward" aria-label="İleri">▲</button>
-      <button type="button" data-hold="back" aria-label="Geri">▼</button>
-      <button type="button" data-hold="right" aria-label="Sağa dön">↷</button>
-      <button type="button" data-hold="fire" data-en="Shoot">Sapan</button>
+    <div class="game-btns">
+      <button class="btn" id="start" type="button">Başla</button>
+      <button class="btn" id="mapBtn" type="button" data-en="Map (M)" aria-pressed="true">Harita (M)</button>
     </div>
-    <p class="help" data-en="Find the green door out of the old cellar. Up/Down (or W/S) to walk, Left/Right (or A/D) to turn, Space to fire your slingshot. The ghosts (cin) come at you when they see you: two pebbles send one away. Pieces of lokum heal you.">Eski mahzenden çıkan yeşil kapıyı bul. Yukarı/aşağı (ya da W/S) yürür, sol/sağ (ya da A/D) döner, Boşluk sapanla atar. Cinler seni görünce üstüne gelir: iki taş bir cini kaçırır. Lokumlar sağlığını yerine getirir.</p>
+    <div class="hold">
+      <button type="button" data-hold="left" aria-label="Sola dön" data-aria-en="Turn left">↶</button>
+      <button type="button" data-hold="forward" aria-label="İleri" data-aria-en="Forward">▲</button>
+      <button type="button" data-hold="back" aria-label="Geri" data-aria-en="Back">▼</button>
+      <button type="button" data-hold="right" aria-label="Sağa dön" data-aria-en="Turn right">↷</button>
+      <button type="button" data-hold="fire" data-en="Shoot" aria-label="Sapanla at" data-aria-en="Fire slingshot">Sapan</button>
+    </div>
+    <p class="help" data-en="Find the green door out of the old cellar. Up/Down (or W/S) to walk, Left/Right (or A/D, or drag on screen) to turn, Space to fire your slingshot, M for the map. Ghosts come at you when they see you: two pebbles send one away. Lokum heals you.">Eski mahzenden çıkan yeşil kapıyı bul. Yukarı/aşağı (ya da W/S) yürür, sol/sağ (ya da A/D, ya da ekranda sürükle) döner, Boşluk sapanla atar, M haritayı açar/kapatır. Cinler seni görünce üstüne gelir: iki taş bir cini kaçırır. Lokumlar sağlığını yerine getirir.</p>
   </div>
 </div>
 
@@ -86,12 +89,14 @@ const MAP = [
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
 const startButton = document.getElementById('start');
+const mapButton = document.getElementById('mapBtn');
 const W = canvas.width;
 const H = canvas.height;
 const FOV = 0.66;              // how wide you see (0.66 is about 66 degrees)
 const held = { forward: false, back: false, left: false, right: false, fire: false };
 
-let player, things, state, lastTime, clock, reload, flash, ghostsGone;
+let player, things, state, lastTime, clock, reload, flash, healFlash, hurtSoundCd, ghostsGone;
+let bobPhase, bobAmp, seen, showMap = true;
 const wallDistance = new Array(W);   // for every screen column: how far the wall is
 
 const isWall = (x, y) => MAP[Math.floor(y)] === undefined || MAP[Math.floor(y)][Math.floor(x)] === '#';
@@ -129,7 +134,7 @@ const ghostPicture = makePicture((p) => {
 const hurtGhostPicture = makePicture((p) => {
   p.drawImage(ghostPicture, 0, 0);
   p.globalCompositeOperation = 'source-atop';
-  p.fillStyle = 'rgba(255,255,255,.6)';
+  p.fillStyle = 'rgba(255,255,255,.65)';
   p.fillRect(0, 0, 32, 32);
 });
 
@@ -149,25 +154,66 @@ const doorPicture = makePicture((p) => {
   p.fillRect(22, 17, 3, 3);
   p.fillStyle = '#fff';
   p.font = 'bold 8px Verdana';
-  p.fillText('ÇIKIŞ', 5, 10);
+  p.textAlign = 'center';
+  p.fillText(Oyun.t('ÇIKIŞ', 'EXIT'), 16, 10);
 });
+
+/* ---------- Fog-of-war exploration ---------- */
+
+function revealAround(px, py) {
+  const cx = Math.floor(px);
+  const cy = Math.floor(py);
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (ty < 0 || ty >= MAP.length || tx < 0 || tx >= MAP[0].length) continue;
+      if (dx * dx + dy * dy > 10) continue;
+      if (MAP[ty][tx] !== '#' && canSee(px, py, tx + 0.5, ty + 0.5)) {
+        seen[ty][tx] = true;
+        // Reveal walls bordering a seen floor square so corridors have crisp edges.
+        for (let wy = -1; wy <= 1; wy++) {
+          for (let wx = -1; wx <= 1; wx++) {
+            const nx = tx + wx;
+            const ny = ty + wy;
+            if (ny >= 0 && ny < MAP.length && nx >= 0 && nx < MAP[0].length && MAP[ny][nx] === '#') {
+              seen[ny][nx] = true;
+            }
+          }
+        }
+      }
+    }
+  }
+}
 
 /* ---------- Starting ---------- */
 
-function newGame() {
+function resetWorld() {
   things = [];
+  seen = MAP.map((row) => Array(row.length).fill(false));
   MAP.forEach((row, y) => row.split('').forEach((t, x) => {
     if (t === 'P') player = { x: x + 0.5, y: y + 0.5, angle: 0, health: 100 };
-    if (t === 'g') things.push({ kind: 'ghost', x: x + 0.5, y: y + 0.5, hp: 2, hurtUntil: 0 });
+    if (t === 'g') things.push({ kind: 'ghost', x: x + 0.5, y: y + 0.5, hp: 2, hurtUntil: 0, kbX: 0, kbY: 0, kbTime: 0 });
     if (t === 'h') things.push({ kind: 'lokum', x: x + 0.5, y: y + 0.5 });
     if (t === 'E') things.push({ kind: 'door', x: x + 0.5, y: y + 0.5 });
   }));
   clock = 0;
   reload = 0;
   flash = 0;
+  healFlash = 0;
+  hurtSoundCd = 0;
+  bobPhase = 0;
+  bobAmp = 0;
   ghostsGone = 0;
+  revealAround(player.x, player.y);
+}
+
+function newGame() {
+  resetWorld();
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
+  Oyun.bgm('dungeon');
+  Oyun.bgmPause(false);
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
@@ -183,40 +229,73 @@ function canSee(ax, ay, bx, by) {
   return true;
 }
 
+// 4-corner wall check so neither the player nor ghosts can clip through wall corners.
+function blocked(x, y, r) {
+  return isWall(x - r, y - r) || isWall(x + r, y - r) || isWall(x - r, y + r) || isWall(x + r, y + r);
+}
+
 // Move something by (dx, dy) but not into a wall (it slides along walls).
 function slide(who, dx, dy, radius) {
-  if (!isWall(who.x + dx + Math.sign(dx) * radius, who.y)) who.x += dx;
-  if (!isWall(who.x, who.y + dy + Math.sign(dy) * radius)) who.y += dy;
+  if (!blocked(who.x + dx, who.y, radius)) who.x += dx;
+  if (!blocked(who.x, who.y + dy, radius)) who.y += dy;
 }
 
 function update(seconds) {
   clock += seconds;
   if (held.left) player.angle -= 2.4 * seconds;
   if (held.right) player.angle += 2.4 * seconds;
-  const walk = ((held.forward ? 1 : 0) - (held.back ? 1 : 0)) * 2.6 * seconds;
-  slide(player, Math.cos(player.angle) * walk, Math.sin(player.angle) * walk, 0.2);
+  const moveDir = (held.forward ? 1 : 0) - (held.back ? 1 : 0);
+  const walk = moveDir * 2.6 * seconds;
+  const oldX = player.x;
+  const oldY = player.y;
+  slide(player, Math.cos(player.angle) * walk, Math.sin(player.angle) * walk, 0.22);
+  const moved = Math.hypot(player.x - oldX, player.y - oldY);
+  if (moved > 0.001) {
+    bobPhase += moved * 7.5;
+    bobAmp = Math.min(1, bobAmp + seconds * 8);
+    revealAround(player.x, player.y);
+  } else {
+    bobAmp = Math.max(0, bobAmp - seconds * 7);
+  }
 
   reload -= seconds;
   if (held.fire && reload <= 0) shoot();
   flash = Math.max(0, flash - seconds);
+  healFlash = Math.max(0, healFlash - seconds);
+  hurtSoundCd = Math.max(0, hurtSoundCd - seconds);
 
+  let takingDamage = false;
   things.forEach((thing) => {
     const dx = player.x - thing.x;
     const dy = player.y - thing.y;
     const distance = Math.hypot(dx, dy);
     if (thing.kind === 'ghost' && thing.hp > 0) {
-      // A ghost that can see you floats towards you; close up, it hurts.
-      if (distance < 8 && canSee(thing.x, thing.y, player.x, player.y)) {
+      if (thing.kbTime > 0) {
+        const step = Math.min(seconds, thing.kbTime);
+        slide(thing, thing.kbX * step, thing.kbY * step, 0.25);
+        thing.kbTime -= step;
+      } else if (distance < 8 && canSee(thing.x, thing.y, player.x, player.y)) {
+        // A ghost that can see you floats towards you; close up, it hurts.
         if (distance > 0.5) slide(thing, dx / distance * 1.3 * seconds, dy / distance * 1.3 * seconds, 0.25);
-        else player.health -= 30 * seconds;
+        else {
+          player.health -= 30 * seconds;
+          takingDamage = true;
+        }
       }
     }
     if (thing.kind === 'lokum' && !thing.eaten && distance < 0.5 && player.health < 100) {
       thing.eaten = true;
       player.health = Math.min(100, player.health + 35);
+      healFlash = 0.35;
+      Oyun.sfx('eat');
     }
     if (thing.kind === 'door' && distance < 0.6) win();
   });
+
+  if (takingDamage && hurtSoundCd <= 0) {
+    Oyun.sfx('hit');
+    hurtSoundCd = 0.55;
+  }
 
   if (player.health <= 0) lose();
   document.getElementById('health').textContent = Math.max(0, Math.round(player.health));
@@ -228,6 +307,7 @@ function update(seconds) {
 function shoot() {
   reload = 0.45;
   flash = 0.12;
+  Oyun.sfx('shoot');
   let target = null;
   things.forEach((thing) => {
     if (thing.kind !== 'ghost' || thing.hp <= 0) return;
@@ -236,19 +316,30 @@ function shoot() {
     const distance = Math.hypot(dx, dy);
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - player.angle), Math.cos(Math.atan2(dy, dx) - player.angle)));
     if (off < Math.atan(0.35 / distance) && canSee(player.x, player.y, thing.x, thing.y) && (!target || distance < target.distance)) {
-      target = { thing, distance };
+      target = { thing, distance, dx, dy };
     }
   });
   if (target) {
     target.thing.hp--;
-    target.thing.hurtUntil = clock + 0.2;
-    if (target.thing.hp <= 0) ghostsGone++;
+    target.thing.hurtUntil = clock + 0.22;
+    const dist = Math.max(0.01, target.distance);
+    target.thing.kbX = (target.dx / dist) * 4.2;
+    target.thing.kbY = (target.dy / dist) * 4.2;
+    target.thing.kbTime = 0.14;
+    if (target.thing.hp <= 0) {
+      ghostsGone++;
+      Oyun.sfx('explode');
+    } else {
+      Oyun.sfx('hit');
+    }
   }
 }
 
 function win() {
   if (state !== 'playing') return;
   state = 'over';
+  Oyun.bgmPause(true);
+  Oyun.sfx('win');
   const time = Math.floor(clock);
   const old = Number(localStorage.getItem('oyun-mahzen'));
   if (!old || time < old) localStorage.setItem('oyun-mahzen', String(time));
@@ -259,7 +350,10 @@ function win() {
 }
 
 function lose() {
+  if (state !== 'playing') return;
   state = 'over';
+  Oyun.bgmPause(true);
+  Oyun.sfx('lose');
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
   draw();
   message(Oyun.t('CİNLER KAZANDI', 'THE GHOSTS WON'), Oyun.t('Tekrar dene', 'Try again'));
@@ -283,11 +377,14 @@ function frame(now) {
 /* ---------- Drawing the 3D view ---------- */
 
 function draw() {
+  const bobY = Math.sin(bobPhase) * 3.5 * bobAmp;
+  const horizon = H / 2 + bobY;
+
   // Ceiling and floor
   pen.fillStyle = '#1c1612';
-  pen.fillRect(0, 0, W, H / 2);
+  pen.fillRect(0, 0, W, Math.max(0, horizon));
   pen.fillStyle = '#3b2f25';
-  pen.fillRect(0, H / 2, W, H / 2);
+  pen.fillRect(0, horizon, W, H - horizon);
 
   const dirX = Math.cos(player.angle);
   const dirY = Math.sin(player.angle);
@@ -305,16 +402,17 @@ function draw() {
     let mapY = Math.floor(player.y);
     const stepX = rayX < 0 ? -1 : 1;
     const stepY = rayY < 0 ? -1 : 1;
-    const deltaX = Math.abs(1 / rayX);
-    const deltaY = Math.abs(1 / rayY);
+    const deltaX = rayX === 0 ? 1e30 : Math.abs(1 / rayX);
+    const deltaY = rayY === 0 ? 1e30 : Math.abs(1 / rayY);
     let sideX = (rayX < 0 ? player.x - mapX : mapX + 1 - player.x) * deltaX;
     let sideY = (rayY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaY;
     let side = 0;
-    while (!isWall(mapX, mapY)) {
+    let steps = 0;
+    while (!isWall(mapX, mapY) && steps++ < 64) {
       if (sideX < sideY) { sideX += deltaX; mapX += stepX; side = 0; }
       else { sideY += deltaY; mapY += stepY; side = 1; }
     }
-    const distance = side === 0 ? sideX - deltaX : sideY - deltaY;
+    const distance = Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY);
     wallDistance[column] = distance;
 
     // Where along the wall did it hit? (0..1) Used for the lines between the stones.
@@ -322,7 +420,7 @@ function draw() {
     along -= Math.floor(along);
 
     const height = Math.min(H * 4, H / distance);
-    const top = (H - height) / 2;
+    const top = horizon - height / 2;
     // Far walls are darker; one side of each wall is a bit darker too, which shows the corners.
     const light = Math.max(0.15, 1 - distance / 9) * (side ? 0.75 : 1);
     const joint = along < 0.04 || Math.abs(along - 0.5) < 0.02;
@@ -349,31 +447,34 @@ function draw() {
     const screenX = Math.floor(W / 2 * (1 + sideways / depth));
     const size = Math.floor(H / depth);
     const picture = t.kind === 'door' ? doorPicture : t.kind === 'lokum' ? lokumPicture : (clock < t.hurtUntil ? hurtGhostPicture : ghostPicture);
-    const top = (H - size) / 2;
-    for (let column = screenX - size / 2; column < screenX + size / 2; column++) {
-      const c = Math.floor(column);
-      if (c < 0 || c >= W || depth >= wallDistance[c]) continue;   // off screen, or a wall is in front
-      const sourceX = Math.floor((c - (screenX - size / 2)) / size * 32);
+    const top = horizon - size / 2;
+    const startCol = Math.max(0, Math.floor(screenX - size / 2));
+    const endCol = Math.min(W, Math.ceil(screenX + size / 2));
+    for (let c = startCol; c < endCol; c++) {
+      if (depth >= wallDistance[c]) continue;            // a wall is in front
+      const sourceX = Math.min(31, Math.max(0, Math.floor((c - (screenX - size / 2)) / size * 32)));
       pen.drawImage(picture, sourceX, 0, 1, 32, c, top, 1, size);
     }
   });
 
-  // The slingshot at the bottom of the screen
+  // The slingshot at the bottom of the screen (with subtle walking sway)
+  const sx = W / 2 + Math.cos(bobPhase * 0.5) * 3 * bobAmp;
+  const sy = H + Math.abs(Math.sin(bobPhase * 0.5)) * 3 * bobAmp;
   pen.strokeStyle = '#6b3e1f';
   pen.lineWidth = 6;
   pen.beginPath();
-  pen.moveTo(W / 2, H);
-  pen.lineTo(W / 2, H - 26);
-  pen.lineTo(W / 2 - 14, H - 46);
-  pen.moveTo(W / 2, H - 26);
-  pen.lineTo(W / 2 + 14, H - 46);
+  pen.moveTo(sx, sy);
+  pen.lineTo(sx, sy - 26);
+  pen.lineTo(sx - 14, sy - 46);
+  pen.moveTo(sx, sy - 26);
+  pen.lineTo(sx + 14, sy - 46);
   pen.stroke();
   pen.strokeStyle = '#c9a26b';
   pen.lineWidth = 2;
   pen.beginPath();
-  pen.moveTo(W / 2 - 14, H - 46);
-  pen.lineTo(W / 2, flash > 0 ? H - 60 : H - 34);
-  pen.lineTo(W / 2 + 14, H - 46);
+  pen.moveTo(sx - 14, sy - 46);
+  pen.lineTo(sx, flash > 0 ? sy - 60 : sy - 34);
+  pen.lineTo(sx + 14, sy - 46);
   pen.stroke();
   if (flash > 0) {                                       // the pebble flying away
     pen.fillStyle = '#ccc';
@@ -385,11 +486,58 @@ function draw() {
   pen.fillStyle = 'rgba(255,255,255,.6)';
   pen.fillRect(W / 2 - 4, H / 2, 9, 1);
   pen.fillRect(W / 2, H / 2 - 4, 1, 9);
+
   // Red at the edges when a ghost is hurting you
   if (player.health < 100 && things.some((t) => t.kind === 'ghost' && t.hp > 0 && Math.hypot(t.x - player.x, t.y - player.y) <= 0.5)) {
     pen.fillStyle = 'rgba(200,0,0,.25)';
     pen.fillRect(0, 0, W, H);
   }
+  // Green heal flash when eating lokum
+  if (healFlash > 0) {
+    pen.fillStyle = `rgba(60,220,100,${(healFlash * 0.65).toFixed(3)})`;
+    pen.fillRect(0, 0, W, H);
+  }
+
+  if (showMap) drawMinimap();
+}
+
+function drawMinimap() {
+  const cell = 4;
+  const mw = MAP[0].length * cell;
+  const mh = MAP.length * cell;
+  const ox = W - mw - 6;
+  const oy = 6;
+
+  pen.fillStyle = 'rgba(12, 10, 8, 0.72)';
+  pen.fillRect(ox - 2, oy - 2, mw + 4, mh + 4);
+  pen.strokeStyle = 'rgba(220, 200, 170, 0.45)';
+  pen.lineWidth = 1;
+  pen.strokeRect(ox - 1.5, oy - 1.5, mw + 3, mh + 3);
+
+  for (let y = 0; y < MAP.length; y++) {
+    for (let x = 0; x < MAP[y].length; x++) {
+      if (!seen[y][x]) continue;
+      const ch = MAP[y][x];
+      if (ch === '#') pen.fillStyle = '#7a6552';
+      else if (ch === 'E') pen.fillStyle = '#3cd05a';
+      else pen.fillStyle = '#2d241d';
+      pen.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+  }
+
+  // Player position and direction arrow
+  const px = ox + player.x * cell;
+  const py = oy + player.y * cell;
+  const ax = Math.cos(player.angle);
+  const ay = Math.sin(player.angle);
+  pen.strokeStyle = '#ffdf4d';
+  pen.lineWidth = 1.5;
+  pen.beginPath();
+  pen.moveTo(px, py);
+  pen.lineTo(px + ax * 5.5, py + ay * 5.5);
+  pen.stroke();
+  pen.fillStyle = '#fff';
+  pen.fillRect(px - 1, py - 1, 2.5, 2.5);
 }
 
 function message(big, small) {
@@ -404,7 +552,23 @@ function message(big, small) {
   pen.fillText(small, W / 2, H / 2 + 16);
 }
 
-/* ---------- Keys and phone buttons ---------- */
+/* ---------- Keys, touch-drag and phone buttons ---------- */
+
+function toggleMap() {
+  showMap = !showMap;
+  mapButton.setAttribute('aria-pressed', String(showMap));
+  Oyun.sfx('click');
+  if (state !== 'playing') {
+    draw();
+    if (state === 'paused') message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+    else if (state === 'ready') message(Oyun.t('KARANLIK MAHZEN', 'DARK CELLAR'), Oyun.t('Başla tuşu ya da bir yön', 'Press Start or an arrow'));
+  }
+}
+
+mapButton.addEventListener('click', () => {
+  toggleMap();
+  mapButton.blur();
+});
 
 const keyNames = {
   ArrowUp: 'forward', w: 'forward', W: 'forward',
@@ -414,6 +578,11 @@ const keyNames = {
   ' ': 'fire'
 };
 document.addEventListener('keydown', (event) => {
+  if ((event.key === 'm' || event.key === 'M') && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault();
+    toggleMap();
+    return;
+  }
   const name = keyNames[event.key];
   if (!name) return;
   if (event.key === ' ' && event.target.tagName === 'BUTTON') return;
@@ -425,6 +594,26 @@ document.addEventListener('keyup', (event) => {
   if (keyNames[event.key]) held[keyNames[event.key]] = false;
 });
 window.addEventListener('blur', () => Object.keys(held).forEach((k) => { held[k] = false; }));
+
+// Touch-drag (or mouse-drag) on canvas to turn smoothly
+let dragId = null;
+let dragX = 0;
+canvas.addEventListener('pointerdown', (event) => {
+  if (dragId !== null) return;
+  dragId = event.pointerId;
+  dragX = event.clientX;
+  try { canvas.setPointerCapture(event.pointerId); } catch {}
+  if (state === 'ready') newGame();
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== dragId || state !== 'playing') return;
+  const dx = event.clientX - dragX;
+  dragX = event.clientX;
+  player.angle += dx * 0.008;
+});
+const endDrag = (event) => { if (event.pointerId === dragId) dragId = null; };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
 
 document.querySelectorAll('[data-hold]').forEach((button) => {
   const press = (down) => (event) => {
@@ -443,10 +632,12 @@ document.querySelectorAll('[data-hold]').forEach((button) => {
 function startOrPause() {
   if (state === 'playing') {
     state = 'paused';
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
     message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
   } else if (state === 'paused') {
     state = 'playing';
+    Oyun.bgmPause(false);
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
     requestAnimationFrame(frame);
@@ -463,8 +654,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // The first screen
-newGame();
+resetWorld();
 state = 'ready';
+Oyun.bgm('dungeon');
+Oyun.bgmPause(true);
 startButton.textContent = Oyun.t('Başla', 'Start');
 showBest();
 draw();

@@ -10,18 +10,23 @@
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
   /* The board: 4 × 4 squares. Each number has its own colour (see .v2, .v4 ...). */
+  .board-wrap {
+    position: relative;
+    width: min(340px, 100%);
+    margin: 0 auto;
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
-    width: min(340px, 100%);
-    margin: 0 auto;
+    width: 100%;
     padding: 8px;
     background: #8a7358;
     border: 3px outset #b9a07f;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+    box-sizing: border-box;
   }
   .grid div {
     aspect-ratio: 1;
@@ -43,8 +48,78 @@
   .grid .v1024 { background: #8e1b4f; font-size: 18px; }
   .grid .v2048 { background: #e8c547; color: #000; font-size: 18px; }
   .grid .big { background: #000; color: #e8c547; font-size: 16px; }
-  .grid .new { outline: 3px solid #fff; outline-offset: -3px; }
+  .grid .new {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    animation: tile-spawn 140ms ease-out;
+  }
+  .grid .merged {
+    animation: tile-merge 170ms ease-out;
+  }
+  @keyframes tile-spawn {
+    0% { transform: scale(0.55); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes tile-merge {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+  .score-wrap {
+    position: relative;
+    display: inline-block;
+  }
+  .score-pop {
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    transform: translateX(-50%);
+    font: bold 12px var(--mono);
+    color: #1f7a1f;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: score-float 650ms ease-out forwards;
+  }
+  @keyframes score-float {
+    0% { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -22px); }
+  }
+  .board-overlay {
+    position: absolute;
+    inset: 3px;
+    background: rgba(34, 24, 14, 0.72);
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    z-index: 2;
+  }
+  .board-overlay[hidden] { display: none; }
+  .overlay-box {
+    background: #f3e7cf;
+    color: #3a2410;
+    border: 3px outset #b9a07f;
+    padding: 14px 16px;
+    max-width: 260px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .overlay-box h2 {
+    margin: 0 0 6px;
+    font: bold 20px var(--verdana);
+    color: #6b3e1f;
+  }
+  .overlay-box p {
+    margin: 0 0 12px;
+    font: 12px var(--verdana);
+  }
+  .overlay-btns {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .note-line { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>
 </head>
 <body data-title-en="Merge — Games — Emir Uçgun">
@@ -54,20 +129,36 @@
     <h1 data-en="Merge (2048 style)">Birleştir (2048 tarzı)</h1>
   </header>
   <div class="game-body">
-    <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
-    <div class="grid" id="grid" aria-live="polite"></div>
-    <p class="note-line" id="note"></p>
+    <p class="score">
+      <span class="score-wrap" id="score-wrap"><span data-en="Score">Puan</span> <b id="score">0</b></span>
+      <span><span data-en="Best">En iyi</span> <b id="best">0</b></span>
+    </p>
+    <div class="board-wrap">
+      <div class="grid" id="grid"></div>
+      <div class="board-overlay" id="overlay" hidden>
+        <div class="overlay-box">
+          <h2 id="overlay-title"></h2>
+          <p id="overlay-text"></p>
+          <div class="overlay-btns">
+            <button class="btn" id="overlay-continue" type="button" hidden data-en="Continue">Devam et</button>
+            <button class="btn" id="overlay-undo" type="button" hidden data-en="Undo (Z)">Geri al (Z)</button>
+            <button class="btn" id="overlay-new" type="button" data-en="New game">Yeni oyun</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note-line" id="note" aria-live="polite"></p>
     <div class="game-btns">
-      <button class="btn" id="undo" type="button" data-en="Undo">Geri al</button>
+      <button class="btn" id="undo" type="button" disabled data-en="Undo (Z)">Geri al (Z)</button>
       <button class="btn" id="restart" type="button" data-en="New game">Yeni oyun</button>
     </div>
-    <div class="pad" aria-label="Yön tuşları">
-      <button type="button" data-dir="up" aria-label="Yukarı">▲</button>
-      <button type="button" data-dir="left" aria-label="Sol">◀</button>
-      <button type="button" data-dir="down" aria-label="Aşağı">▼</button>
-      <button type="button" data-dir="right" aria-label="Sağ">▶</button>
+    <div class="pad" aria-label="Yön tuşları" data-aria-en="Direction buttons">
+      <button type="button" data-dir="up" aria-label="Yukarı" data-aria-en="Up">▲</button>
+      <button type="button" data-dir="left" aria-label="Sol" data-aria-en="Left">◀</button>
+      <button type="button" data-dir="down" aria-label="Aşağı" data-aria-en="Down">▼</button>
+      <button type="button" data-dir="right" aria-label="Sağ" data-aria-en="Right">▶</button>
     </div>
-    <p class="help" data-en="Arrow keys, WASD or swipe: every number slides as far as it can. Two equal numbers that meet become one (2 + 2 = 4, 4 + 4 = 8 ...). After every move a new 2 (sometimes a 4) appears. Can you make 2048?">Ok tuşları, WASD ya da kaydırma: bütün sayılar gidebildiği yere kadar kayar. Karşılaşan iki aynı sayı birleşir (2 + 2 = 4, 4 + 4 = 8 ...). Her hamleden sonra yeni bir 2 (bazen 4) çıkar. 2048'i yapabilir misin?</p>
+    <p class="help" data-en="Arrow keys, WASD or swipe: every number slides as far as it can. Two equal numbers that meet become one (2 + 2 = 4, 4 + 4 = 8 ...). Press Z to undo the last move. After every move a new 2 (sometimes a 4) appears. Can you make 2048?">Ok tuşları, WASD ya da kaydırma: bütün sayılar gidebildiği yere kadar kayar. Karşılaşan iki aynı sayı birleşir (2 + 2 = 4, 4 + 4 = 8 ...). Son hamleyi geri almak için Z tuşuna bas. Her hamleden sonra yeni bir 2 (bazen 4) çıkar. 2048'i yapabilir misin?</p>
   </div>
 </div>
 
@@ -80,21 +171,105 @@
    directions we turn or mirror the board first, slide left, and turn it back.
    ========================================================================== */
 
+const STATE_KEY = 'oyun-state-birlestir';
 const gridBox = document.getElementById('grid');
 const noteText = document.getElementById('note');
-let board, score, previous, won, newSpot;
+const scoreWrap = document.getElementById('score-wrap');
+const undoBtn = document.getElementById('undo');
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayText = document.getElementById('overlay-text');
+const overlayContinue = document.getElementById('overlay-continue');
+const overlayUndo = document.getElementById('overlay-undo');
+
+let board, score, previous, won, newSpot, overlayOpen;
+let mergedSpots = new Set();
 
 // 16 squares, made once
 for (let i = 0; i < 16; i++) gridBox.appendChild(document.createElement('div'));
+
+function saveState() {
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ board, score, won }));
+  } catch {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.board) || data.board.length !== 4) return false;
+    let hasTile = false;
+    for (let r = 0; r < 4; r++) {
+      if (!Array.isArray(data.board[r]) || data.board[r].length !== 4) return false;
+      for (let c = 0; c < 4; c++) {
+        const v = data.board[r][c];
+        if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) return false;
+        if (v > 0) hasTile = true;
+      }
+    }
+    if (!hasTile || typeof data.score !== 'number' || data.score < 0) return false;
+    board = data.board;
+    score = data.score;
+    won = !!data.won;
+    previous = null;
+    newSpot = -1;
+    mergedSpots.clear();
+    hideOverlay();
+    noteText.textContent = '';
+    draw();
+    if (!canMove()) showOverlay('lose');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function showOverlay(kind) {
+  overlayOpen = true;
+  overlay.hidden = false;
+  if (kind === 'win') {
+    overlayTitle.textContent = '2048!';
+    overlayText.textContent = Oyun.t('Harika! İstersen devam et.', 'Great! Keep going if you like.');
+    overlayContinue.hidden = false;
+    overlayUndo.hidden = true;
+  } else {
+    overlayTitle.textContent = Oyun.t('Oyun bitti!', 'Game over!');
+    overlayText.textContent = Oyun.t('Puan: ' + score, 'Score: ' + score);
+    overlayContinue.hidden = true;
+    overlayUndo.hidden = !previous;
+  }
+}
+
+function hideOverlay() {
+  overlayOpen = false;
+  overlay.hidden = true;
+}
+
+function showScorePop(delta) {
+  if (delta <= 0) return;
+  const pop = document.createElement('span');
+  pop.className = 'score-pop';
+  pop.textContent = '+' + delta;
+  scoreWrap.appendChild(pop);
+  const cleanup = () => { if (pop.parentNode) pop.parentNode.removeChild(pop); };
+  pop.addEventListener('animationend', cleanup, { once: true });
+  setTimeout(cleanup, 750);
+}
 
 function newGame() {
   board = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
   score = 0;
   won = false;
   previous = null;
+  newSpot = -1;
+  mergedSpots.clear();
+  hideOverlay();
   addNumber();
   addNumber();
   noteText.textContent = '';
+  saveState();
   draw();
 }
 
@@ -111,42 +286,98 @@ function addNumber() {
 // Slide one row to the left and join equal neighbours (each number joins only once per move).
 function slideRow(row) {
   const numbers = row.filter((v) => v);
+  const merged = [false, false, false, false];
+  let gained = 0;
+  let maxMerged = 0;
   for (let i = 0; i < numbers.length - 1; i++) {
     if (numbers[i] === numbers[i + 1]) {
       numbers[i] *= 2;
-      score += numbers[i];
+      gained += numbers[i];
+      if (numbers[i] > maxMerged) maxMerged = numbers[i];
+      merged[i] = true;
       numbers.splice(i + 1, 1);
     }
   }
   while (numbers.length < 4) numbers.push(0);
-  return numbers;
+  return { row: numbers, merged, gained, maxMerged };
 }
 
 const mirror = (b) => b.map((row) => row.slice().reverse());
 const flip = (b) => b[0].map((_, c) => b.map((row) => row[c]));   // rows become columns
 
 function move(direction) {
+  if (overlayOpen) return;
   const before = JSON.stringify(board);
-  const saved = { board: JSON.parse(before), score };
+  const saved = { board: JSON.parse(before), score, won };
   let b = board;
   if (direction === 'right') b = mirror(b);
   if (direction === 'up') b = flip(b);
   if (direction === 'down') b = mirror(flip(b));
-  b = b.map(slideRow);
-  if (direction === 'right') b = mirror(b);
-  if (direction === 'up') b = flip(b);
-  if (direction === 'down') b = flip(mirror(b));
+
+  let gained = 0;
+  let maxMerged = 0;
+  let mergedGrid = [];
+  b = b.map((row) => {
+    const res = slideRow(row);
+    gained += res.gained;
+    if (res.maxMerged > maxMerged) maxMerged = res.maxMerged;
+    mergedGrid.push(res.merged);
+    return res.row;
+  });
+
+  if (direction === 'right') { b = mirror(b); mergedGrid = mirror(mergedGrid); }
+  if (direction === 'up') { b = flip(b); mergedGrid = flip(mergedGrid); }
+  if (direction === 'down') { b = flip(mirror(b)); mergedGrid = flip(mirror(mergedGrid)); }
   if (JSON.stringify(b) === before) return;      // nothing moved: not a move
+
   previous = saved;
   board = b;
+  score += gained;
+  mergedSpots = new Set();
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (mergedGrid[r][c]) mergedSpots.add(r * 4 + c);
+    }
+  }
+
   addNumber();
-  draw();
-  if (!won && board.flat().includes(2048)) {
+  showScorePop(gained);
+
+  const justWon = !won && board.flat().includes(2048);
+  const gameOver = !justWon && !canMove();
+  if (justWon) {
     won = true;
     noteText.textContent = Oyun.t('2048! Harika. İstersen devam et.', '2048! Great. Keep going if you like.');
-  } else if (!canMove()) {
+    Oyun.sfx('win');
+    showOverlay('win');
+  } else if (gameOver) {
     noteText.textContent = Oyun.t('Hamle kalmadı. Oyun bitti!', 'No moves left. Game over!');
+    Oyun.sfx('lose');
+    showOverlay('lose');
+  } else {
+    noteText.textContent = '';
+    if (maxMerged >= 512) Oyun.sfx('powerup');
+    else if (mergedSpots.size > 0) Oyun.sfx('pop');
+    else Oyun.sfx('move');
   }
+
+  saveState();
+  draw(true);
+}
+
+function undo() {
+  if (!previous) return;
+  board = previous.board;
+  score = previous.score;
+  won = previous.won;
+  previous = null;          // only one step back
+  newSpot = -1;
+  mergedSpots.clear();
+  hideOverlay();
+  noteText.textContent = '';
+  Oyun.sfx('click');
+  saveState();
+  draw();
 }
 
 function canMove() {
@@ -160,29 +391,52 @@ function canMove() {
   return false;
 }
 
-function draw() {
-  gridBox.querySelectorAll('div').forEach((square, i) => {
+function draw(animate) {
+  const cells = gridBox.querySelectorAll('div');
+  if (animate) {
+    cells.forEach((sq) => sq.classList.remove('new', 'merged'));
+    void gridBox.offsetWidth;
+  }
+  cells.forEach((square, i) => {
     const value = board[Math.floor(i / 4)][i % 4];
     square.textContent = value || '';
-    square.className = (value ? (value > 2048 ? 'big' : 'v' + value) : '') + (i === newSpot ? ' new' : '');
+    const classes = [];
+    if (value) classes.push(value > 2048 ? 'big' : 'v' + value);
+    if (i === newSpot) classes.push('new');
+    if (mergedSpots.has(i)) classes.push('merged');
+    square.className = classes.join(' ');
   });
   document.getElementById('score').textContent = score;
   document.getElementById('best').textContent = Oyun.best('birlestir', score);
+  undoBtn.disabled = !previous;
 }
 
 Oyun.controls(move, gridBox);
-document.getElementById('restart').addEventListener('click', newGame);
-document.getElementById('undo').addEventListener('click', () => {
-  if (!previous) return;
-  board = previous.board;
-  score = previous.score;
-  previous = null;          // only one step back
-  newSpot = -1;
-  noteText.textContent = '';
-  draw();
+document.getElementById('restart').addEventListener('click', () => {
+  Oyun.sfx('click');
+  newGame();
+});
+undoBtn.addEventListener('click', undo);
+overlayContinue.addEventListener('click', () => {
+  Oyun.sfx('click');
+  hideOverlay();
+});
+overlayUndo.addEventListener('click', undo);
+document.getElementById('overlay-new').addEventListener('click', () => {
+  Oyun.sfx('click');
+  newGame();
 });
 
-newGame();
+document.addEventListener('keydown', (event) => {
+  if ((event.key === 'z' || event.key === 'Z') && !event.repeat && !event.altKey) {
+    if (previous) {
+      event.preventDefault();
+      undo();
+    }
+  }
+});
+
+if (!loadState()) newGame();
 </script>
 </body>
 </html>

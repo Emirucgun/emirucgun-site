@@ -10,6 +10,37 @@
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
   canvas.screen { image-rendering: auto; }
+  .score .done { color: #ff0; }
+  .score .all-badge {
+    background: #2f8f2f;
+    color: #fff;
+    padding: 0 5px;
+    border: 1px solid #1b5c1b;
+    font-size: 11px;
+  }
+  .levels {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 6px;
+  }
+  .levels button {
+    min-width: 26px;
+    padding: 2px 6px;
+    font: bold 12px var(--mono);
+    border: 2px outset #ddd;
+    background: #e8e8e8;
+    cursor: pointer;
+  }
+  .levels button.active {
+    border-style: inset;
+    background: #336699;
+    color: #fff;
+  }
+  .levels button.cleared:not(.active) {
+    background: #dff0d8;
+    color: #1f5c1f;
+  }
   .hold {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -38,18 +69,24 @@
     <h1 data-en="Lale and Nazar (two players)">Lale ve Nazar (iki kişilik)</h1>
   </header>
   <div class="game-body">
-    <p class="score"><span><span data-en="Level">Bölüm</span> <b id="level">1</b></span> <span><span data-en="Tulips">Lale</span> <b id="red">0</b></span> <span><span data-en="Beads">Nazar</span> <b id="blue">0</b></span></p>
+    <p class="score">
+      <span><span data-en="Level">Bölüm</span> <b id="level">1/5</b></span>
+      <span><span data-en="Tulips">Lale</span> <b id="red">0/0</b></span>
+      <span><span data-en="Beads">Nazar</span> <b id="blue">0/0</b></span>
+      <span class="all-badge" id="all-badge" hidden data-en="★ All collected">★ Tümü toplandı</span>
+    </p>
     <canvas class="screen" id="screen" width="640" height="400"></canvas>
     <div class="game-btns">
-      <button class="btn" id="restart" type="button" data-en="Restart level">Bölümü baştan al</button>
+      <button class="btn" id="restart" type="button" data-en="Restart (R)">Baştan al (R)</button>
+      <span class="levels" id="levels" role="group" aria-label="Bölüm seçimi" data-aria-en="Level select"></span>
     </div>
     <div class="hold">
-      <button type="button" data-hold="left" aria-label="Sol">◀</button>
-      <button type="button" data-hold="jump" aria-label="Zıpla">▲</button>
-      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
-      <button type="button" id="who">Lale ⇄</button>
+      <button type="button" data-hold="left" aria-label="Sol" data-aria-en="Left">◀</button>
+      <button type="button" data-hold="jump" aria-label="Zıpla" data-aria-en="Jump">▲</button>
+      <button type="button" data-hold="right" aria-label="Sağ" data-aria-en="Right">▶</button>
+      <button type="button" id="who" aria-label="Karakter değiştir" data-aria-en="Switch character">Lale ⇄</button>
     </div>
-    <p class="help" data-en="Two players on one keyboard. Lale (red): A and D to walk, W to jump. Nazar (blue): arrow keys. Lale can walk through red pools, Nazar through blue ones; green pools stop you both. Collect your own colour, stand on a yellow plate to open the grey gate for your friend, and both reach your own doors. On a phone, the ⇄ button switches between them.">İki kişi aynı klavyede. Lale (kırmızı): A ve D ile yürü, W ile zıpla. Nazar (mavi): ok tuşları. Lale kırmızı havuzlardan, Nazar mavi havuzlardan geçebilir; yeşil havuz ikisini de yakar. Kendi rengindeki şeyleri topla, sarı düğmeye basıp arkadaşına gri kapıyı aç, ikiniz de kendi kapınıza ulaşın. Telefonda ⇄ tuşu ikisi arasında geçiş yapar.</p>
+    <p class="help" data-en="Two players on one keyboard. Lale (red): A and D to walk, W to jump. Nazar (blue): arrow keys. Press R to restart. Lale can walk through red pools, Nazar through blue ones; green pools stop you both. Collect your own colour, stand on a yellow plate to open the grey gate for your friend, and both reach your own doors. On a phone, the ⇄ button switches between them.">İki kişi aynı klavyede. Lale (kırmızı): A ve D ile yürü, W ile zıpla. Nazar (mavi): ok tuşları. R ile bölümü baştan alabilirsin. Lale kırmızı havuzlardan, Nazar mavi havuzlardan geçebilir; yeşil havuz ikisini de yakar. Kendi rengindeki şeyleri topla, sarı düğmeye basıp arkadaşına gri kapıyı aç, ikiniz de kendi kapınıza ulaşın. Telefonda ⇄ tuşu ikisi arasında geçiş yapar.</p>
   </div>
 </div>
 
@@ -135,22 +172,99 @@ const LEVELS = [
     '#.L.N..........................#',
     '#############GGG################',
     '################################'
+  ],
+  [
+    '################################',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X...D...E......#',
+    '#...............X..#######.....#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '#...............X.........######',
+    '#...............X..............#',
+    '#.......b.....P.X.....b........#',
+    '#....#BBBBBB#########BB#####...#',
+    '#...............X..............#',
+    '#...............X..............#',
+    '######..........X...........####',
+    '#...............X..............#',
+    '#.L.N....r......X...P....r.....#',
+    '#######RRRRRR###########RRR#####',
+    '################################'
+  ],
+  [
+    '################################',
+    '#........X............X........#',
+    '#........X............X........#',
+    '#........X............X........#',
+    '#........X............X........#',
+    '#........X.r.D.P..E.b.X........#',
+    '#....######################....#',
+    '#..............................#',
+    '#..............................#',
+    '#######..................#######',
+    '#..............................#',
+    '#........r...P....P...b........#',
+    '#......##RR####..####BB##......#',
+    '#..............................#',
+    '#..............................#',
+    '#..######..............######..#',
+    '#..............................#',
+    '#.L..r....................b..N.#',
+    '####RRRR####GGGGGGGG####BBBB####',
+    '################################'
   ]
 ];
 
 const canvas = document.getElementById('screen');
 const pen = canvas.getContext('2d');
+const levelsEl = document.getElementById('levels');
+const redEl = document.getElementById('red');
+const blueEl = document.getElementById('blue');
+const allBadgeEl = document.getElementById('all-badge');
+
 const T = 20;                 // size of one square in pixels
 const GRAVITY = 1500;
 const JUMP = 500;
 const WALK = 150;
+const COYOTE_TIME = 0.09;     // seconds after leaving a ledge you can still jump
+const JUMP_BUFFER = 0.09;     // seconds before landing a jump press is remembered
 
 const keys = {};              // which keys are held down right now
 const touch = { left: false, right: false, jump: false };
 let touchPlayer = 0;          // the character the phone buttons control (0 = Lale, 1 = Nazar)
+let showTouchArrow = false;   // only draw the phone control arrow after touch input
 
 let levelNumber = 0;
+let clearedLevels = new Set();
 let map, players, gatesOpen, state, lastTime, doneAt;
+let totalRed = 0;
+let totalBlue = 0;
+
+// Build compact level selector buttons (1..5)
+LEVELS.forEach((_, idx) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = String(idx + 1);
+  btn.addEventListener('click', () => {
+    levelNumber = idx;
+    Oyun.sfx('click');
+    startLevel();
+    btn.blur();
+  });
+  levelsEl.appendChild(btn);
+});
+
+function updateLevelButtons() {
+  levelsEl.querySelectorAll('button').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === levelNumber);
+    btn.classList.toggle('cleared', clearedLevels.has(idx));
+    btn.setAttribute('aria-current', idx === levelNumber ? 'true' : 'false');
+  });
+}
 
 function tileAt(col, row) {
   if (row < 0 || row >= map.length || col < 0 || col >= 32) return '#';
@@ -165,12 +279,17 @@ function isSolid(col, row) {
 function startLevel() {
   map = LEVELS[levelNumber].map((row) => row.split(''));
   players = [];
+  totalRed = 0;
+  totalBlue = 0;
   map.forEach((row, r) => row.forEach((t, c) => {
-    if (t === 'L' || t === 'N') {
+    if (t === 'r') totalRed++;
+    else if (t === 'b') totalBlue++;
+    else if (t === 'L' || t === 'N') {
       const lale = t === 'L';
       players[lale ? 0 : 1] = {
         name: lale ? 'lale' : 'nazar',
         x: c * T + 3, y: r * T, w: 14, h: 20, vx: 0, vy: 0, onGround: false,
+        coyote: 0, jumpBuffer: 0, jumpWasDown: false,
         safePool: lale ? 'R' : 'B', gem: lale ? 'r' : 'b', door: lale ? 'D' : 'E',
         keyLeft: lale ? 'a' : 'ArrowLeft', keyRight: lale ? 'd' : 'ArrowRight', keyJump: lale ? 'w' : 'ArrowUp',
         collected: 0, atDoor: false
@@ -180,22 +299,29 @@ function startLevel() {
   }));
   gatesOpen = false;
   state = 'playing';
-  document.getElementById('level').textContent = levelNumber + 1;
+  Oyun.bgmPause(false);
+  document.getElementById('level').textContent = (levelNumber + 1) + '/' + LEVELS.length;
+  updateLevelButtons();
   updateGems();
 }
 
 function updateGems() {
-  document.getElementById('red').textContent = players[0].collected;
-  document.getElementById('blue').textContent = players[1].collected;
+  const rDone = totalRed > 0 && players[0].collected >= totalRed;
+  const bDone = totalBlue > 0 && players[1].collected >= totalBlue;
+  redEl.textContent = players[0].collected + '/' + totalRed;
+  blueEl.textContent = players[1].collected + '/' + totalBlue;
+  redEl.classList.toggle('done', rDone);
+  blueEl.classList.toggle('done', bDone);
+  allBadgeEl.hidden = !(rDone && bDone);
 }
 
 /* ---------- Moving and bumping into walls ---------- */
 
-// The squares a box (x, y, w, h) covers
+// The squares a box (x, y, w, h) covers (0.01px inset avoids 1px edge snagging)
 function squaresUnder(x, y, w, h) {
   const list = [];
-  for (let r = Math.floor(y / T); r <= Math.floor((y + h - 1) / T); r++) {
-    for (let c = Math.floor(x / T); c <= Math.floor((x + w - 1) / T); c++) list.push([c, r]);
+  for (let r = Math.floor(y / T); r <= Math.floor((y + h - 0.01) / T); r++) {
+    for (let c = Math.floor(x / T); c <= Math.floor((x + w - 0.01) / T); c++) list.push([c, r]);
   }
   return list;
 }
@@ -209,15 +335,29 @@ function updatePlayer(p, i, seconds) {
   const right = keys[p.keyRight] || keys[p.keyRight.toUpperCase()] || (touchPlayer === i && touch.right);
   const jump = keys[p.keyJump] || keys[p.keyJump.toUpperCase()] || (touchPlayer === i && touch.jump);
 
+  // Coyote time & jump buffering (rising edge prevents holding jump from auto-bouncing)
+  if (p.onGround) p.coyote = COYOTE_TIME;
+  else p.coyote = Math.max(0, p.coyote - seconds);
+
+  if (jump && !p.jumpWasDown) p.jumpBuffer = JUMP_BUFFER;
+  else p.jumpBuffer = Math.max(0, p.jumpBuffer - seconds);
+  p.jumpWasDown = !!jump;
+
   p.vx = ((right ? 1 : 0) - (left ? 1 : 0)) * WALK;
-  if (jump && p.onGround) p.vy = -JUMP;
+  if (p.jumpBuffer > 0 && p.coyote > 0) {
+    p.vy = -JUMP;
+    p.coyote = 0;
+    p.jumpBuffer = 0;
+    p.onGround = false;
+    Oyun.sfx('jump');
+  }
   p.vy = Math.min(p.vy + GRAVITY * seconds, 900);
 
-  // Move sideways, and step back if that went into a wall.
+  // Move sideways, and snap cleanly to the wall edge if blocked.
   const newX = p.x + p.vx * seconds;
   if (!hitsWall(newX, p.y, p.w, p.h)) p.x = newX;
-  else if (p.vx > 0) p.x = Math.floor((newX + p.w) / T) * T - p.w - 0.01;
-  else if (p.vx < 0) p.x = Math.floor(newX / T + 1) * T + 0.01;
+  else if (p.vx > 0) p.x = Math.floor((newX + p.w - 0.01) / T) * T - p.w;
+  else if (p.vx < 0) p.x = (Math.floor(newX / T) + 1) * T;
 
   // Move up or down the same way. Landing on something means you're on the ground.
   const newY = p.y + p.vy * seconds;
@@ -225,18 +365,18 @@ function updatePlayer(p, i, seconds) {
   if (!hitsWall(p.x, newY, p.w, p.h)) {
     p.y = newY;
   } else if (p.vy > 0) {
-    p.y = Math.floor((newY + p.h) / T) * T - p.h;
+    p.y = Math.floor((newY + p.h - 0.01) / T) * T - p.h;
     p.vy = 0;
     p.onGround = true;
   } else {
-    p.y = Math.floor(newY / T + 1) * T;
+    p.y = (Math.floor(newY / T) + 1) * T;
     p.vy = 0;
   }
 
   // Standing on a pool? Only your own colour is safe.
   if (p.onGround) {
     const row = Math.floor((p.y + p.h) / T);
-    for (const c of [Math.floor(p.x / T), Math.floor((p.x + p.w - 1) / T)]) {
+    for (const c of [Math.floor(p.x / T), Math.floor((p.x + p.w - 0.01) / T)]) {
       const t = tileAt(c, row);
       if ('RBG'.includes(t) && t !== p.safePool) return lose(p);
     }
@@ -249,6 +389,7 @@ function updatePlayer(p, i, seconds) {
     if (t === p.gem) {
       map[r][c] = '.';
       p.collected++;
+      Oyun.sfx('coin');
       updateGems();
     }
   });
@@ -257,17 +398,56 @@ function updatePlayer(p, i, seconds) {
 }
 
 function updateGates() {
+  const wasOpen = gatesOpen;
   // Open while someone stands on a plate, and also while someone is inside a gate (so nobody gets stuck).
   gatesOpen = players.some((p) =>
-    squaresUnder(p.x, p.y, p.w, p.h).some(([c, r]) => tileAt(c, r) === 'P' || (gatesOpen && tileAt(c, r) === 'X')));
+    squaresUnder(p.x, p.y, p.w, p.h).some(([c, r]) => tileAt(c, r) === 'P' || (wasOpen && tileAt(c, r) === 'X')));
+  if (!wasOpen && gatesOpen) Oyun.sfx('click');
 }
 
 function lose(p) {
   state = 'lost';
   doneAt = performance.now();
-  draw();
+  Oyun.sfx('lose');
+  draw(doneAt);
   message(p.name === 'lale' ? Oyun.t('Lale yandı!', 'Lale got burned!') : Oyun.t('Nazar yandı!', 'Nazar got burned!'),
           Oyun.t('Bölüm baştan başlıyor...', 'Restarting the level...'));
+}
+
+function drawVictory() {
+  pen.fillStyle = 'rgba(10, 14, 30, 0.82)';
+  pen.fillRect(48, 86, canvas.width - 96, 228);
+  pen.strokeStyle = '#ffd21f';
+  pen.lineWidth = 3;
+  pen.strokeRect(50, 88, canvas.width - 100, 224);
+
+  pen.textAlign = 'center';
+  pen.fillStyle = '#ffd21f';
+  pen.font = 'bold 28px "Courier New", monospace';
+  pen.fillText(Oyun.t('TÜM BÖLÜMLER TAMAM!', 'ALL LEVELS COMPLETE!'), canvas.width / 2, 142);
+
+  pen.fillStyle = '#fff';
+  pen.font = 'bold 15px "Courier New", monospace';
+  pen.fillText(Oyun.t('Tebrikler Lale ve Nazar!', 'Well done, Lale and Nazar!'), canvas.width / 2, 178);
+
+  const summary = Oyun.t(
+    'Tamamlanan bölüm: ' + clearedLevels.size + '/' + LEVELS.length,
+    'Levels cleared: ' + clearedLevels.size + '/' + LEVELS.length
+  );
+  pen.fillStyle = '#9fe89f';
+  pen.font = '14px "Courier New", monospace';
+  pen.fillText(summary, canvas.width / 2, 212);
+
+  drawTulip(canvas.width / 2 - 42, 250, 1.2);
+  drawBead(canvas.width / 2 + 42, 252, 9);
+
+  pen.fillStyle = '#ddd';
+  pen.font = '13px "Courier New", monospace';
+  pen.fillText(
+    Oyun.t('Baştan oynamak için Enter veya R tuşuna bas', 'Press Enter or R to play again from Level 1'),
+    canvas.width / 2,
+    294
+  );
 }
 
 function frame(now) {
@@ -277,26 +457,39 @@ function frame(now) {
     updateGates();
     for (let i = 0; i < 2 && state === 'playing'; i++) updatePlayer(players[i], i, seconds);
     if (state === 'playing') {
-      draw();
+      draw(now);
       if (players[0].atDoor && players[1].atDoor) {
-        state = 'won';
+        clearedLevels.add(levelNumber);
+        updateLevelButtons();
         doneAt = now;
+        Oyun.sfx('win');
         const last = levelNumber === LEVELS.length - 1;
-        message(last ? Oyun.t('HEPSİ BİTTİ!', 'ALL DONE!') : Oyun.t('BÖLÜM TAMAM!', 'LEVEL DONE!'),
-                last ? Oyun.t('Tebrikler ikinize de', 'Well done, both of you') : Oyun.t('Sıradaki bölüm geliyor...', 'Next level coming...'));
+        if (last) {
+          state = 'victory';
+          Oyun.bgmPause(true);
+          drawVictory();
+        } else {
+          state = 'won';
+          message(Oyun.t('BÖLÜM TAMAM!', 'LEVEL DONE!'),
+                  Oyun.t('Sıradaki bölüm geliyor...', 'Next level coming...'));
+        }
       }
     }
-  } else if (now - doneAt > 1600) {
-    if (state === 'won' && levelNumber < LEVELS.length - 1) levelNumber++;
-    else if (state === 'won') levelNumber = 0;
-    startLevel();
+  } else if (state === 'lost' || state === 'won') {
+    if (now - doneAt > 1600) {
+      if (state === 'won' && levelNumber < LEVELS.length - 1) levelNumber++;
+      startLevel();
+    }
   }
   requestAnimationFrame(frame);
 }
 
 /* ---------- Drawing ---------- */
 
-function draw() {
+function draw(now) {
+  const time = (now || performance.now()) / 1000;
+  const pulse = 0.55 + 0.45 * Math.sin(time * 5);
+
   pen.fillStyle = '#1b2240';                         // the night sky
   pen.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -313,18 +506,36 @@ function draw() {
       pen.fillRect(x, y, T, T);
       pen.fillStyle = { R: '#e8402a', B: '#2a7de8', G: '#3fbf3f' }[t];
       pen.fillRect(x, y, T, 8);
-      pen.fillStyle = 'rgba(255,255,255,.35)';
-      pen.fillRect(x + (c % 2) * 8 + 2, y + 2, 6, 2);
+      // Animated pool ripples
+      const waveOffset = Math.sin(time * 4 + c * 1.1) * 3;
+      const waveY = Math.round(Math.sin(time * 3.2 + c * 0.8));
+      pen.fillStyle = 'rgba(255,255,255,.42)';
+      pen.fillRect(x + 3 + waveOffset, y + 2 + Math.max(0, waveY), 6, 2);
+      pen.fillStyle = 'rgba(255,255,255,.22)';
+      pen.fillRect(x + 11 - waveOffset * 0.6, y + 5, 5, 1.5);
     } else if (t === 'X') {
-      pen.strokeStyle = gatesOpen ? 'rgba(200,200,200,.25)' : '#bbb';
+      if (gatesOpen) {
+        pen.fillStyle = 'rgba(255, 210, 31, ' + (0.08 + 0.08 * pulse) + ')';
+        pen.fillRect(x + 2, y, T - 4, T);
+      }
+      pen.strokeStyle = gatesOpen ? 'rgba(255, 224, 102, 0.35)' : '#bbb';
       pen.lineWidth = 3;
       pen.beginPath();
       pen.moveTo(x + 5, y); pen.lineTo(x + 5, y + T);
       pen.moveTo(x + 15, y); pen.lineTo(x + 15, y + T);
       pen.stroke();
+      // Subtle yellow link stud showing P <-> X connection
+      pen.fillStyle = gatesOpen ? 'rgba(255, 210, 31, ' + (0.55 + 0.45 * pulse) + ')' : 'rgba(255, 210, 31, 0.55)';
+      pen.fillRect(x + 8, y + 8, 4, 4);
     } else if (t === 'P') {
-      pen.fillStyle = gatesOpen ? '#a08000' : '#ffd21f';
+      if (gatesOpen) {
+        pen.fillStyle = 'rgba(255, 210, 31, ' + (0.18 + 0.14 * pulse) + ')';
+        pen.fillRect(x - 1, y + 10, T + 2, 10);
+      }
+      pen.fillStyle = gatesOpen ? '#ffea61' : '#ffd21f';
       pen.fillRect(x + 2, y + (gatesOpen ? 17 : 14), T - 4, gatesOpen ? 3 : 6);
+      pen.fillStyle = gatesOpen ? '#fff' : '#b88600';
+      pen.fillRect(x + 6, y + (gatesOpen ? 17 : 15), T - 12, 2);
     } else if (t === 'D' || t === 'E') {
       pen.fillStyle = t === 'D' ? '#8f1d14' : '#14408f';
       pen.fillRect(x, y - 10, T, 30);
@@ -344,14 +555,16 @@ function draw() {
   drawCharacter(lale, '#e8402a', () => drawTulip(lale.x + 7, lale.y + 1, 0.8));
   drawCharacter(nazar, '#2a7de8', () => drawBead(nazar.x + 7, nazar.y + 3, 6));
 
-  // A little arrow over the character the phone buttons control
-  const p = players[touchPlayer];
-  pen.fillStyle = '#fff';
-  pen.beginPath();
-  pen.moveTo(p.x + 7, p.y - 10);
-  pen.lineTo(p.x + 3, p.y - 16);
-  pen.lineTo(p.x + 11, p.y - 16);
-  pen.fill();
+  // Only show the mobile control arrow after touch input
+  if (showTouchArrow) {
+    const p = players[touchPlayer];
+    pen.fillStyle = '#fff';
+    pen.beginPath();
+    pen.moveTo(p.x + 7, p.y - 10);
+    pen.lineTo(p.x + 3, p.y - 16);
+    pen.lineTo(p.x + 11, p.y - 16);
+    pen.fill();
+  }
 }
 
 function drawCharacter(p, colour, drawHead) {
@@ -405,6 +618,21 @@ function message(big, small) {
 
 document.addEventListener('keydown', (event) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
+  if ((event.key === 'r' || event.key === 'R') && !event.repeat && !event.ctrlKey && !event.metaKey) {
+    if (state === 'victory') levelNumber = 0;
+    Oyun.sfx('click');
+    startLevel();
+    return;
+  }
+  if (state === 'victory' && (event.key === 'Enter' || event.key === ' ')) {
+    levelNumber = 0;
+    Oyun.sfx('click');
+    startLevel();
+    return;
+  }
+  if (['a', 'd', 'w', 'A', 'D', 'W', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(event.key)) {
+    showTouchArrow = false;
+  }
   keys[event.key] = true;
 });
 document.addEventListener('keyup', (event) => {
@@ -417,6 +645,7 @@ window.addEventListener('blur', () => {
 document.querySelectorAll('[data-hold]').forEach((button) => {
   const press = (down) => (event) => {
     event.preventDefault();
+    if (down) showTouchArrow = true;
     touch[button.dataset.hold] = down;
     button.classList.toggle('down', down);
   };
@@ -429,12 +658,19 @@ document.querySelectorAll('[data-hold]').forEach((button) => {
 
 const whoButton = document.getElementById('who');
 whoButton.addEventListener('click', () => {
+  showTouchArrow = true;
   touchPlayer = 1 - touchPlayer;
   whoButton.textContent = touchPlayer === 0 ? 'Lale ⇄' : 'Nazar ⇄';
+  Oyun.sfx('click');
 });
 
-document.getElementById('restart').addEventListener('click', () => startLevel());
+document.getElementById('restart').addEventListener('click', () => {
+  if (state === 'victory') levelNumber = 0;
+  Oyun.sfx('click');
+  startLevel();
+});
 
+Oyun.bgm('adventure');
 startLevel();
 lastTime = performance.now();
 requestAnimationFrame(frame);

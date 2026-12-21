@@ -41,9 +41,9 @@
     <canvas class="screen" id="screen" width="480" height="360"></canvas>
     <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
     <div class="hold">
-      <button type="button" data-hold="left" aria-label="Sol">◀</button>
-      <button type="button" data-hold="jump" aria-label="Zıpla">▲</button>
-      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
+      <button type="button" data-hold="left" aria-label="Sol" data-aria-en="Left">◀</button>
+      <button type="button" data-hold="jump" aria-label="Zıpla" data-aria-en="Jump">▲</button>
+      <button type="button" data-hold="right" aria-label="Sağ" data-aria-en="Right">▶</button>
     </div>
     <p class="help" data-en="You are an Istanbul street cat on its way to the fish stand at the end of the pier. Arrow keys or A/D to run, Up, W or Space to jump. Jump on the crabs to chase them off, don't fall into the sea, hit the ? boxes from below for fish. The yellow flag in the middle saves your place.">Sen İstanbul'un sokak kedisisin, iskelenin sonundaki balıkçıya gidiyorsun. Koşmak için ok tuşları ya da A/D, zıplamak için yukarı ok, W ya da Boşluk. Yengeçlerin üstüne zıplayıp onları kaçır, denize düşme, ? kutularına alttan vurursan balık çıkar. Ortadaki sarı bayrak yerini kaydeder.</p>
   </div>
@@ -86,7 +86,9 @@ const T = 24;
 const GRAVITY = 1500;
 const held = { left: false, right: false, jump: false };
 
-let map, cat, crabs, fish, lives, cameraX, checkpoint, state, lastTime, popups;
+let map, cat, crabs, fish, lives, cameraX, checkpoint, state, lastTime, popups, poofs;
+let gameTime = 0, coyoteTimer = 0, jumpBuffer = 0, overAt = 0;
+let startX = 0, finishX = 1, checkpointX = 0, checkpointReached = false;
 
 function tileAt(col, row) {
   if (col < 0) return '#';
@@ -99,8 +101,12 @@ function loadLevel() {
   map = LEVEL.map((row) => row.split(''));
   crabs = [];
   popups = [];
+  poofs = [];
+  checkpointReached = false;
   map.forEach((row, r) => row.forEach((t, c) => {
-    if (t === 'S') { checkpoint = { x: c * T + 4, y: r * T }; map[r][c] = '.'; }
+    if (t === 'S') { startX = c * T + 4; checkpoint = { x: startX, y: r * T }; map[r][c] = '.'; }
+    if (t === 'C') { checkpointX = c * T + 12; }
+    if (t === 'F') { finishX = c * T; }
     if (t === 'c') { crabs.push({ x: c * T + 2, y: r * T + 8, w: 20, h: 16, vx: -50, alive: true }); map[r][c] = '.'; }
   }));
 }
@@ -109,17 +115,25 @@ function newGame() {
   loadLevel();
   fish = 0;
   lives = 3;
+  gameTime = 0;
+  coyoteTimer = 0;
+  jumpBuffer = 0;
   popups = [];
+  poofs = [];
   respawn();
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
+  Oyun.bgm('adventure');
+  Oyun.bgmPause(false);
   updateScore();
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
 
 function respawn() {
-  cat = { x: checkpoint.x, y: checkpoint.y, w: 16, h: 22, vx: 0, vy: 0, onGround: false, facing: 1, safeUntil: performance.now() + 1500 };
+  cat = { x: checkpoint.x, y: checkpoint.y, w: 16, h: 22, vx: 0, vy: 0, onGround: false, facing: 1, safeUntil: gameTime + 1.5, runCycle: 0 };
+  coyoteTimer = 0;
+  jumpBuffer = 0;
   cameraX = Math.max(0, cat.x - 150);
 }
 
@@ -166,21 +180,60 @@ function moveBox(b, seconds) {
   return { bumpedSide, bumpedHead };
 }
 
+function spawnPoof(x, y) {
+  for (let i = 0; i < 7; i++) {
+    const angle = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.4;
+    const speed = 45 + Math.random() * 55;
+    poofs.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 20,
+      r: 3 + Math.random() * 3,
+      age: 0,
+      life: 0.32 + Math.random() * 0.1
+    });
+  }
+}
+
 function update(seconds) {
+  gameTime += seconds;
+
   // Run: speed up towards the wanted speed (a little slide feels nicer than an instant stop).
   const want = ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 180;
   cat.vx += Math.sign(want - cat.vx) * Math.min(Math.abs(want - cat.vx), 1100 * seconds);
   if (want) cat.facing = Math.sign(want);
-  if (held.jump && cat.onGround) cat.vy = -540;
+
+  // Coyote time (~100ms) and jump buffering (~100ms) for crisp platforming over 3-tile gaps.
+  if (cat.onGround) coyoteTimer = 0.1;
+  else coyoteTimer = Math.max(0, coyoteTimer - seconds);
+  jumpBuffer = Math.max(0, jumpBuffer - seconds);
+
+  if ((jumpBuffer > 0 && coyoteTimer > 0) || (held.jump && cat.onGround)) {
+    cat.vy = -540;
+    cat.onGround = false;
+    coyoteTimer = 0;
+    jumpBuffer = 0;
+    Oyun.sfx('jump');
+  }
   if (!held.jump && cat.vy < -200) cat.vy = -200;      // let go early = a smaller jump
 
-  const { bumpedHead } = moveBox(cat, seconds);
+  const prevBottom = cat.y + cat.h;
+  const { bumpedSide, bumpedHead } = moveBox(cat, seconds);
+  if (bumpedSide) cat.vx = 0;
+
+  if (cat.onGround && Math.abs(cat.vx) > 10) {
+    cat.runCycle += Math.abs(cat.vx) * seconds * 0.12;
+  } else if (cat.onGround) {
+    cat.runCycle = 0;
+  }
+
   if (bumpedHead) {
     bumpedHead.forEach(([c, r]) => {
       if (tileAt(c, r) === '?') {                       // a fish jumps out of the box
         map[r][c] = 'u';
         fish++;
-        popups.push({ x: c * T + 12, y: r * T - 6, until: performance.now() + 600 });
+        Oyun.sfx('coin');
+        popups.push({ x: c * T + 12, y: r * T - 6, start: gameTime, until: gameTime + 0.65, fish: true, text: '+1' });
         updateScore();
       }
     });
@@ -189,8 +242,18 @@ function update(seconds) {
   // Collect fish, reach the checkpoint or the fish stand
   squaresUnder(cat.x, cat.y, cat.w, cat.h).forEach(([c, r]) => {
     const t = tileAt(c, r);
-    if (t === 'f') { map[r][c] = '.'; fish++; updateScore(); }
-    if (t === 'C') { checkpoint = { x: c * T + 4, y: r * T }; map[r][c] = 'k'; }   // k = a checkpoint already reached
+    if (t === 'f') {
+      map[r][c] = '.';
+      fish++;
+      Oyun.sfx('coin');
+      updateScore();
+    }
+    if (t === 'C') {
+      checkpoint = { x: c * T + 4, y: r * T };
+      checkpointReached = true;
+      map[r][c] = 'k';                                  // k = a checkpoint already reached
+      Oyun.sfx('powerup');
+    }
     if (t === 'F') win();
   });
 
@@ -200,19 +263,35 @@ function update(seconds) {
     if (Math.abs(crab.x - cat.x) > 600) return;          // far away crabs wait
     const ahead = crab.vx > 0 ? crab.x + crab.w + 1 : crab.x - 1;
     const groundAhead = isSolid(Math.floor(ahead / T), Math.floor((crab.y + crab.h + 2) / T));
-    const { bumpedSide } = moveBox(crab, seconds);
-    if (bumpedSide || (!groundAhead && crab.onGround)) crab.vx = -crab.vx;
+    const { bumpedSide: crabBumped } = moveBox(crab, seconds);
+    if (crabBumped || (!groundAhead && crab.onGround)) crab.vx = -crab.vx;
 
     // Touching the cat?
     if (crab.x < cat.x + cat.w && crab.x + crab.w > cat.x && crab.y < cat.y + cat.h && crab.y + crab.h > cat.y) {
-      if (cat.vy > 0 && cat.y + cat.h - crab.y < 12) {     // the cat lands on top: the crab runs away
+      if (cat.vy >= 0 && (prevBottom <= crab.y + 10 || cat.y + cat.h - crab.y < 14)) {
+        // The cat lands on top: the crab runs away with a poof and +1 fish!
         crab.alive = false;
         cat.vy = -330;
-      } else if (performance.now() > cat.safeUntil) {
+        fish++;
+        updateScore();
+        Oyun.sfx('pop');
+        spawnPoof(crab.x + crab.w / 2, crab.y + crab.h / 2);
+        popups.push({ x: crab.x + crab.w / 2, y: crab.y - 4, start: gameTime, until: gameTime + 0.65, fish: false, text: '+1' });
+      } else if (gameTime > cat.safeUntil) {
         loseLife();
       }
     }
   });
+
+  // Update stomp poof particles and prune expired popups on the pause-aware clock.
+  poofs.forEach((p) => {
+    p.age += seconds;
+    p.x += p.vx * seconds;
+    p.y += p.vy * seconds;
+    p.vy += 120 * seconds;
+  });
+  poofs = poofs.filter((p) => p.age < p.life);
+  popups = popups.filter((p) => gameTime < p.until);
 
   if (cat.y > map.length * T + 40) loseLife();           // fell into the sea
 
@@ -226,6 +305,7 @@ function loseLife() {
   lives--;
   updateScore();
   if (lives <= 0) return end(false);
+  Oyun.sfx('hit');
   respawn();
 }
 
@@ -234,7 +314,11 @@ function win() {
 }
 
 function end(won) {
+  if (state !== 'playing') return;
   state = 'over';
+  overAt = performance.now();
+  Oyun.bgmPause(true);
+  Oyun.sfx(won ? 'win' : 'lose');
   const score = won ? fish + lives * 5 : fish;
   document.getElementById('best').textContent = Oyun.best('kedi', score);
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
@@ -336,12 +420,75 @@ function draw() {
   }
 
   crabs.forEach((crab) => { if (crab.alive) drawCrab(crab.x, crab.y); });
-  popups = popups.filter((p) => performance.now() < p.until);
-  popups.forEach((p) => drawFish(p.x, p.y));
+
+  // Stomp poof puffs
+  poofs.forEach((p) => {
+    const alpha = Math.max(0, 1 - p.age / p.life);
+    pen.fillStyle = `rgba(255, 245, 225, ${alpha.toFixed(2)})`;
+    pen.beginPath();
+    pen.arc(p.x, p.y, p.r * (0.7 + (p.age / p.life) * 0.8), 0, Math.PI * 2);
+    pen.fill();
+  });
+
+  // Floating fish / +1 popups
+  popups.forEach((p) => {
+    const progress = Math.min(1, (gameTime - p.start) / (p.until - p.start));
+    const py = p.y - progress * 22;
+    pen.save();
+    pen.globalAlpha = Math.max(0, 1 - progress * 0.9);
+    if (p.fish) drawFish(p.x, py);
+    if (p.text) {
+      pen.font = 'bold 12px Verdana, sans-serif';
+      pen.textAlign = 'center';
+      pen.fillStyle = '#5a2d0c';
+      pen.fillText(p.text, p.x + 1, py - (p.fish ? 7 : 0) + 1);
+      pen.fillStyle = '#fff8c4';
+      pen.fillText(p.text, p.x, py - (p.fish ? 7 : 0));
+    }
+    pen.restore();
+  });
 
   // The cat blinks for a moment after a lost life (it can't be hurt then).
-  if (performance.now() > cat.safeUntil || Math.floor(performance.now() / 100) % 2) drawCat(cat);
+  if (gameTime > cat.safeUntil || Math.floor(gameTime * 10) % 2) drawCat(cat);
   pen.restore();
+
+  drawProgressBar();
+}
+
+function drawProgressBar() {
+  const bx = 130;
+  const by = 10;
+  const bw = 220;
+  const bh = 8;
+  const span = Math.max(1, finishX - startX);
+  const ratio = Math.max(0, Math.min(1, (cat.x - startX) / span));
+  const cpRatio = Math.max(0, Math.min(1, (checkpointX - startX) / span));
+
+  pen.fillStyle = 'rgba(30, 20, 12, 0.45)';
+  pen.fillRect(bx, by, bw, bh);
+  pen.fillStyle = '#ffd21f';
+  pen.fillRect(bx + 1, by + 1, Math.round((bw - 2) * ratio), bh - 2);
+  pen.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  pen.lineWidth = 1;
+  pen.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+  // Checkpoint flag tick
+  const cpx = bx + Math.round(bw * cpRatio);
+  pen.fillStyle = checkpointReached ? '#3fbf3f' : '#ffd21f';
+  pen.fillRect(cpx - 1, by - 3, 2, bh + 4);
+
+  // Fish stand end marker
+  pen.fillStyle = '#1d4e89';
+  pen.fillRect(bx + bw - 3, by - 2, 5, bh + 4);
+  pen.fillStyle = '#e8402a';
+  pen.fillRect(bx + bw - 3, by - 4, 5, 3);
+
+  // Cat marker dot
+  const mx = bx + Math.round(bw * ratio);
+  pen.fillStyle = '#e08a2e';
+  pen.fillRect(mx - 3, by - 1, 6, bh + 2);
+  pen.strokeStyle = '#fff';
+  pen.strokeRect(mx - 2.5, by - 0.5, 5, bh + 1);
 }
 
 function drawFish(x, y) {
@@ -374,6 +521,12 @@ function drawCrab(x, y) {
 function drawCat(c) {
   const f = c.facing;
   const cx = c.x + c.w / 2;
+  const running = c.onGround && Math.abs(c.vx) > 10;
+  const stride = running ? Math.sin(c.runCycle) * 3.2 : (c.onGround ? 0 : (c.vy < 0 ? 2.5 : -2));
+  const liftA = running ? Math.max(0, Math.cos(c.runCycle)) * 2 : 0;
+  const liftB = running ? Math.max(0, -Math.cos(c.runCycle)) * 2 : 0;
+  const tailWag = Math.sin(gameTime * 6 + c.runCycle * 0.5) * 3;
+
   pen.fillStyle = '#e08a2e';
   pen.fillRect(c.x, c.y + 8, c.w, 10);                  // body
   pen.fillRect(cx + f * 2 - 6, c.y, 12, 10);            // head
@@ -385,17 +538,17 @@ function drawCat(c) {
   pen.lineTo(cx + f * 2 + 4, c.y - 5);
   pen.lineTo(cx + f * 2 + 6, c.y);
   pen.fill();
-  pen.strokeStyle = '#e08a2e';                          // tail
+  pen.strokeStyle = '#e08a2e';                          // animated tail
   pen.lineWidth = 3;
   pen.beginPath();
   pen.moveTo(cx - f * 8, c.y + 10);
-  pen.quadraticCurveTo(cx - f * 16, c.y + 6, cx - f * 13, c.y - 2);
+  pen.quadraticCurveTo(cx - f * 16, c.y + 6 + tailWag * 0.4, cx - f * (13 + tailWag * 0.35), c.y - 2 + tailWag * 0.5);
   pen.stroke();
-  pen.fillStyle = '#a85a14';                            // stripes and legs
+  pen.fillStyle = '#a85a14';                            // stripes and animated legs
   pen.fillRect(c.x + 3, c.y + 8, 2, 10);
   pen.fillRect(c.x + 9, c.y + 8, 2, 10);
-  pen.fillRect(c.x + 1, c.y + 18, 3, 4);
-  pen.fillRect(c.x + c.w - 4, c.y + 18, 3, 4);
+  pen.fillRect(c.x + 1 + stride, c.y + 18 - liftA, 3, 4);
+  pen.fillRect(c.x + c.w - 4 - stride, c.y + 18 - liftB, 3, 4);
   pen.fillStyle = '#000';                               // eye
   pen.fillRect(cx + f * 5 - 1, c.y + 3, 2, 2);
 }
@@ -414,6 +567,10 @@ function message(big, small) {
 
 /* ---------- Keys and phone buttons ---------- */
 
+function canRestartFromInput() {
+  return state === 'ready' || (state === 'over' && performance.now() - overAt > 700);
+}
+
 const keyNames = {
   ArrowLeft: 'left', a: 'left', A: 'left',
   ArrowRight: 'right', d: 'right', D: 'right',
@@ -424,8 +581,9 @@ document.addEventListener('keydown', (event) => {
   if (!name) return;
   if (event.key === ' ' && event.target.tagName === 'BUTTON') return;
   event.preventDefault();
+  if (name === 'jump' && !held.jump) jumpBuffer = 0.1;
   held[name] = true;
-  if (state === 'ready' || state === 'over') newGame();
+  if (canRestartFromInput()) newGame();
 });
 document.addEventListener('keyup', (event) => {
   if (keyNames[event.key]) held[keyNames[event.key]] = false;
@@ -435,9 +593,11 @@ window.addEventListener('blur', () => { held.left = held.right = held.jump = fal
 document.querySelectorAll('[data-hold]').forEach((button) => {
   const press = (down) => (event) => {
     event.preventDefault();
-    held[button.dataset.hold] = down;
+    const action = button.dataset.hold;
+    if (down && action === 'jump' && !held.jump) jumpBuffer = 0.1;
+    held[action] = down;
     button.classList.toggle('down', down);
-    if (down && (state === 'ready' || state === 'over')) newGame();
+    if (down && canRestartFromInput()) newGame();
   };
   button.addEventListener('pointerdown', press(true));
   button.addEventListener('pointerup', press(false));
@@ -449,10 +609,12 @@ document.querySelectorAll('[data-hold]').forEach((button) => {
 function startOrPause() {
   if (state === 'playing') {
     state = 'paused';
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
     message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
   } else if (state === 'paused') {
     state = 'playing';
+    Oyun.bgmPause(false);
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
     requestAnimationFrame(frame);
@@ -472,6 +634,8 @@ document.addEventListener('visibilitychange', () => {
 loadLevel();
 respawn();
 state = 'ready';
+Oyun.bgm('adventure');
+Oyun.bgmPause(true);
 startButton.textContent = Oyun.t('Başla', 'Start');
 document.getElementById('best').textContent = Oyun.best('kedi', 0);
 draw();

@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { image-rendering: auto; cursor: none; }
+  canvas.screen { image-rendering: auto; cursor: pointer; }
+  canvas.screen.playing { cursor: none; }
 </style>
 </head>
 <body data-title-en="Brick Breaker — Games — Emir Uçgun">
@@ -22,11 +23,11 @@
     <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Lives">Can</span> <b id="lives">3</b></span> <span><span data-en="Wall">Duvar</span> <b id="level">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
     <canvas class="screen" id="screen" width="400" height="480"></canvas>
     <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
-    <div class="pad two" aria-label="Yön tuşları">
-      <button type="button" data-hold="left" aria-label="Sol">◀</button>
-      <button type="button" data-hold="right" aria-label="Sağ">▶</button>
+    <div class="pad two" aria-label="Yön tuşları" data-aria-en="Direction buttons">
+      <button type="button" data-hold="left" aria-label="Sol" data-aria-en="Left">◀</button>
+      <button type="button" data-hold="right" aria-label="Sağ" data-aria-en="Right">▶</button>
     </div>
-    <p class="help" data-en="Move the paddle with the mouse, your finger on the game, or the left and right arrows. Keep the ball in the air and break every tile of the wall. Where the ball hits the paddle decides where it goes.">Raketi fareyle, parmağını oyunun üstünde kaydırarak ya da sol ve sağ okla oynat. Topu düşürme, duvardaki bütün çinileri kır. Topun rakete değdiği yer, nereye gideceğini belirler.</p>
+    <p class="help" data-en="Move the paddle with the mouse, your finger on the game, or the left and right arrows (A/D). Break every İznik tile; cracked strong tiles drop power-ups. Space or P pauses.">Raketi fareyle, parmağını oyunun üstünde kaydırarak ya da sol/sağ okla (A/D) oynat. Duvardaki bütün İznik çinilerini kır; güçlü çinilerden güçlendiriciler düşer. Boşluk veya P durdurur.</p>
   </div>
 </div>
 
@@ -35,7 +36,8 @@
 /* ==========================================================================
    Brick Breaker (Tuğla Kırma)
    The wall is made of tiles in the colours of İznik tiles (çini). Some tiles
-   (the darker ones) need two hits. Each new wall is a little faster.
+   (the framed ones) need two hits and may drop power-ups when broken.
+   Each new wall is a little faster.
    ========================================================================== */
 
 const canvas = document.getElementById('screen');
@@ -46,10 +48,30 @@ const H = canvas.height;
 const COLS = 8;
 const BRICK_W = W / COLS;
 const BRICK_H = 18;
+const BASE_PADDLE_W = 70;
+const WIDE_PADDLE_W = 110;
 const ROW_COLOURS = ['#1d4e89', '#1f8f8a', '#40c4c0', '#b3261e', '#e0a11b', '#2f8f2f'];
 const held = { left: false, right: false };
 
-let paddle, ball, bricks, score, lives, level, state, lastTime;
+const POWERUP_TYPES = [
+  { kind: 'wide', tr: 'G', en: 'W', colour: '#2ecc71' },
+  { kind: 'multi', tr: '+2', en: '+2', colour: '#3498db' },
+  { kind: 'life', tr: '♥', en: '♥', colour: '#e74c3c' },
+  { kind: 'slow', tr: 'S', en: 'S', colour: '#9b59b6' }
+];
+
+let paddle, balls, bricks, particles, powerups, popups;
+let score, lives, level, combo, wideTimer, slowTimer, paddleVx, prevPaddleX, state, lastTime;
+
+function setState(nextState) {
+  state = nextState;
+  canvas.classList.toggle('playing', state === 'playing');
+}
+
+function clearHeld() {
+  held.left = false;
+  held.right = false;
+}
 
 function buildWall() {
   bricks = [];
@@ -57,25 +79,42 @@ function buildWall() {
     for (let col = 0; col < COLS; col++) {
       // A diamond pattern of strong (two-hit) tiles that changes with each wall
       const strong = (Math.abs(col - 3.5) + row + level) % 4 < 1;
-      bricks.push({ x: col * BRICK_W, y: 50 + row * BRICK_H, hits: strong ? 2 : 1, colour: ROW_COLOURS[row] });
+      bricks.push({
+        x: col * BRICK_W,
+        y: 50 + row * BRICK_H,
+        hits: strong ? 2 : 1,
+        maxHits: strong ? 2 : 1,
+        colour: ROW_COLOURS[row]
+      });
     }
   }
 }
 
 function newBall() {
-  ball = { x: paddle.x, y: paddle.y - 10, vx: 0, vy: 0, r: 6, stuck: true };   // waits on the paddle
+  balls = [{ x: paddle.x, y: paddle.y - 10, vx: 0, vy: 0, r: 6, stuck: true }];
+  combo = 0;
 }
 
 function newGame() {
+  clearHeld();
   score = 0;
   lives = 3;
   level = 1;
-  paddle = { x: W / 2, y: H - 30, w: 70 };
+  combo = 0;
+  wideTimer = 0;
+  slowTimer = 0;
+  paddleVx = 0;
+  paddle = { x: W / 2, y: H - 30, w: BASE_PADDLE_W };
+  prevPaddleX = paddle.x;
+  particles = [];
+  powerups = [];
+  popups = [];
   buildWall();
   newBall();
-  state = 'playing';
+  setState('playing');
   startButton.textContent = Oyun.t('Durdur', 'Pause');
   updateScore();
+  Oyun.bgm('arcade');
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
@@ -84,78 +123,279 @@ function updateScore() {
   document.getElementById('score').textContent = score;
   document.getElementById('lives').textContent = lives;
   document.getElementById('level').textContent = level;
+  document.getElementById('best').textContent = Oyun.best('tugla', score);
+}
+
+function addPopup(x, y, text, colour) {
+  popups.push({ x, y, text, colour: colour || '#ffe066', life: 0.75, maxLife: 0.75 });
+}
+
+function spawnShatter(brick, broken) {
+  const count = broken ? 10 : 5;
+  const cx = brick.x + BRICK_W / 2;
+  const cy = brick.y + BRICK_H / 2;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 50 + Math.random() * 140;
+    particles.push({
+      x: cx + (Math.random() - 0.5) * (BRICK_W * 0.6),
+      y: cy + (Math.random() - 0.5) * (BRICK_H * 0.6),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 40,
+      size: broken ? (3 + Math.random() * 3) : (2 + Math.random() * 2),
+      colour: i % 3 === 0 ? '#f6efe2' : brick.colour,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.6
+    });
+  }
+}
+
+function maybeDropPowerup(brick) {
+  if (brick.maxHits <= 1) return;
+  if (Math.random() > 0.7) return;
+  const def = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+  powerups.push({
+    x: brick.x + BRICK_W / 2,
+    y: brick.y + BRICK_H / 2,
+    w: 24,
+    h: 16,
+    vy: 115,
+    kind: def.kind,
+    label: Oyun.t(def.tr, def.en),
+    colour: def.colour
+  });
+}
+
+function applyPowerup(p) {
+  Oyun.sfx('powerup');
+  if (p.kind === 'wide') {
+    wideTimer = 12;
+    paddle.w = WIDE_PADDLE_W;
+    paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+    addPopup(paddle.x, paddle.y - 14, Oyun.t('GENİŞ!', 'WIDE!'), '#2ecc71');
+  } else if (p.kind === 'multi') {
+    const source = balls.find((b) => !b.stuck) || balls[0];
+    if (source) {
+      if (source.stuck) launch();
+      const speed = Math.hypot(source.vx, source.vy) || (300 + level * 30);
+      const baseAngle = Math.atan2(source.vy, source.vx);
+      for (const offset of [-0.32, 0.32]) {
+        if (balls.length >= 6) break;
+        const a = baseAngle + offset;
+        let vx = Math.cos(a) * speed;
+        let vy = Math.sin(a) * speed;
+        if (Math.abs(vy) < speed * 0.3) vy = -Math.sign(vy || 1) * speed * 0.5;
+        balls.push({ x: source.x, y: source.y, vx, vy, r: source.r, stuck: false });
+      }
+    }
+    addPopup(paddle.x, paddle.y - 14, '+2 ' + Oyun.t('TOP!', 'BALLS!'), '#5dade2');
+  } else if (p.kind === 'life') {
+    if (lives < 5) lives++;
+    else score += 50;
+    updateScore();
+    addPopup(paddle.x, paddle.y - 14, Oyun.t('+1 CAN', '+1 LIFE'), '#ff6b6b');
+  } else if (p.kind === 'slow') {
+    slowTimer = 10;
+    addPopup(paddle.x, paddle.y - 14, Oyun.t('YAVAŞ!', 'SLOW!'), '#bb8fce');
+  }
+}
+
+function hasStuckBall() {
+  return balls.some((b) => b.stuck);
 }
 
 function launch() {
-  if (!ball.stuck) return;
+  let launched = false;
   const speed = 300 + level * 30;
-  ball.stuck = false;
-  ball.vx = speed * 0.4;
-  ball.vy = -speed * 0.9;
+  for (const b of balls) {
+    if (!b.stuck) continue;
+    b.stuck = false;
+    let bias = 0.35;
+    if (Math.abs(paddleVx) > 25) {
+      bias = Math.sign(paddleVx) * Math.min(0.62, Math.max(0.22, Math.abs(paddleVx) / 650));
+    } else if (held.left && !held.right) {
+      bias = -0.4;
+    } else if (held.right && !held.left) {
+      bias = 0.4;
+    }
+    b.vx = speed * bias;
+    b.vy = -Math.sqrt(Math.max(1, speed * speed - b.vx * b.vx));
+    launched = true;
+  }
+  if (launched) {
+    combo = 0;
+    Oyun.sfx('hit');
+  }
 }
 
-function update(seconds) {
+function updateEffects(seconds) {
+  if (wideTimer > 0) {
+    wideTimer -= seconds;
+    if (wideTimer <= 0) {
+      wideTimer = 0;
+      paddle.w = BASE_PADDLE_W;
+      paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+    }
+  }
+  if (slowTimer > 0) {
+    slowTimer = Math.max(0, slowTimer - seconds);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * seconds;
+    pt.y += pt.vy * seconds;
+    pt.vy += 320 * seconds;
+    pt.life -= seconds;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const pop = popups[i];
+    pop.y -= 36 * seconds;
+    pop.life -= seconds;
+    if (pop.life <= 0) popups.splice(i, 1);
+  }
+
+  for (let i = powerups.length - 1; i >= 0; i--) {
+    const p = powerups[i];
+    p.y += p.vy * seconds;
+    const hitPaddle =
+      p.y + p.h / 2 >= paddle.y &&
+      p.y - p.h / 2 <= paddle.y + 12 &&
+      Math.abs(p.x - paddle.x) <= paddle.w / 2 + p.w / 2;
+    if (hitPaddle) {
+      applyPowerup(p);
+      powerups.splice(i, 1);
+    } else if (p.y - p.h / 2 > H + 10) {
+      powerups.splice(i, 1);
+    }
+  }
+}
+
+function updatePhysics(seconds) {
+  const prevX = paddle.x;
   if (held.left) paddle.x -= 420 * seconds;
   if (held.right) paddle.x += 420 * seconds;
   paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
-
-  if (ball.stuck) {
-    ball.x = paddle.x;
-    return;
-  }
-  ball.x += ball.vx * seconds;
-  ball.y += ball.vy * seconds;
-
-  // Side walls and the top
-  if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
-  if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
-  if (ball.y < ball.r) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
-
-  // The paddle: the further from its middle, the more sideways the ball goes.
-  if (ball.vy > 0 && ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + 12 &&
-      Math.abs(ball.x - paddle.x) < paddle.w / 2 + ball.r) {
-    const speed = Math.hypot(ball.vx, ball.vy);
-    const where = (ball.x - paddle.x) / (paddle.w / 2);       // -1 left end ... +1 right end
-    const angle = where * 1.05;                               // up to about 60 degrees
-    ball.vx = speed * Math.sin(angle);
-    ball.vy = -speed * Math.cos(angle);
-    ball.y = paddle.y - ball.r;
+  if (held.left || held.right) {
+    paddleVx = (paddle.x - prevX) / Math.max(0.001, seconds);
   }
 
-  // Bricks: find the one the ball touches and bounce off the side it hit.
-  for (const brick of bricks) {
-    if (!brick.hits) continue;
-    const nearX = Math.max(brick.x, Math.min(ball.x, brick.x + BRICK_W));
-    const nearY = Math.max(brick.y, Math.min(ball.y, brick.y + BRICK_H));
-    if (Math.hypot(ball.x - nearX, ball.y - nearY) > ball.r) continue;
-    const overlapX = Math.min(ball.x + ball.r - brick.x, brick.x + BRICK_W - (ball.x - ball.r));
-    const overlapY = Math.min(ball.y + ball.r - brick.y, brick.y + BRICK_H - (ball.y - ball.r));
-    if (overlapX < overlapY) ball.vx = -ball.vx;
-    else ball.vy = -ball.vy;
-    brick.hits--;
-    score += brick.hits ? 5 : 10;
-    updateScore();
-    break;                                                    // one brick per frame
+  const speedScale = slowTimer > 0 ? 0.72 : 1;
+
+  for (let bi = balls.length - 1; bi >= 0; bi--) {
+    const b = balls[bi];
+    if (b.stuck) {
+      b.x = paddle.x;
+      b.y = paddle.y - 10;
+      continue;
+    }
+
+    b.x += b.vx * seconds * speedScale;
+    b.y += b.vy * seconds * speedScale;
+
+    // Side walls and the top
+    if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); Oyun.beep(300, 0.03, 'triangle', 0.035); }
+    if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); Oyun.beep(300, 0.03, 'triangle', 0.035); }
+    if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); Oyun.beep(340, 0.03, 'triangle', 0.035); }
+
+    // The paddle: the further from its middle, the more sideways the ball goes.
+    if (b.vy > 0 && b.y + b.r >= paddle.y && b.y - b.r <= paddle.y + 12 &&
+        Math.abs(b.x - paddle.x) < paddle.w / 2 + b.r) {
+      const speed = Math.hypot(b.vx, b.vy);
+      const where = Math.max(-1, Math.min(1, (b.x - paddle.x) / (paddle.w / 2)));
+      const angle = where * 1.05;                             // up to about 60 degrees
+      b.vx = speed * Math.sin(angle);
+      b.vy = -speed * Math.cos(angle);
+      b.y = paddle.y - b.r - 0.1;
+      combo = 0;
+      Oyun.sfx('hit');
+    }
+
+    // Bricks: push the ball cleanly outside the brick's bounding box on impact.
+    for (const brick of bricks) {
+      if (!brick.hits) continue;
+      const nearX = Math.max(brick.x, Math.min(b.x, brick.x + BRICK_W));
+      const nearY = Math.max(brick.y, Math.min(b.y, brick.y + BRICK_H));
+      if (Math.hypot(b.x - nearX, b.y - nearY) > b.r) continue;
+
+      const overlapX = Math.min(b.x + b.r - brick.x, brick.x + BRICK_W - (b.x - b.r));
+      const overlapY = Math.min(b.y + b.r - brick.y, brick.y + BRICK_H - (b.y - b.r));
+      if (overlapX < overlapY) {
+        if (b.x < brick.x + BRICK_W / 2) {
+          b.x = brick.x - b.r - 0.2;
+          b.vx = -Math.abs(b.vx);
+        } else {
+          b.x = brick.x + BRICK_W + b.r + 0.2;
+          b.vx = Math.abs(b.vx);
+        }
+      } else {
+        if (b.y < brick.y + BRICK_H / 2) {
+          b.y = brick.y - b.r - 0.2;
+          b.vy = -Math.abs(b.vy);
+        } else {
+          b.y = brick.y + BRICK_H + b.r + 0.2;
+          b.vy = Math.abs(b.vy);
+        }
+      }
+
+      brick.hits--;
+      combo++;
+      const mult = Math.min(5, combo);
+      const basePts = brick.hits ? 5 : 10;
+      const pts = basePts * mult;
+      score += pts;
+      spawnShatter(brick, brick.hits === 0);
+      if (brick.hits === 0) {
+        Oyun.sfx('break');
+        maybeDropPowerup(brick);
+      } else {
+        Oyun.sfx('hit');
+      }
+      if (mult >= 2) {
+        addPopup(brick.x + BRICK_W / 2, brick.y + 4, `+${pts} x${mult}`, '#ffe066');
+      }
+      updateScore();
+      break;                                                  // one brick per sub-step
+    }
+
+    if (b.y > H + 20) {
+      balls.splice(bi, 1);
+    }
   }
 
   if (bricks.every((b) => !b.hits)) {                         // the wall is gone: a new, faster one
     level++;
     score += 100;
+    powerups = [];
+    Oyun.sfx('win');
     buildWall();
     newBall();
     updateScore();
+    addPopup(W / 2, H / 2 - 20, Oyun.t('DUVAR ', 'WALL ') + level, '#ffe066');
+    return;
   }
 
-  if (ball.y > H + 20) {                                      // the ball fell
+  if (balls.length === 0) {                                   // all balls fell
     lives--;
+    wideTimer = 0;
+    slowTimer = 0;
+    paddle.w = BASE_PADDLE_W;
+    paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.x));
+    powerups = [];
     updateScore();
     if (lives <= 0) return gameOver();
+    Oyun.sfx('lose');
     newBall();
   }
 }
 
 function gameOver() {
-  state = 'over';
+  clearHeld();
+  setState('over');
+  Oyun.bgmPause(true);
+  Oyun.sfx('lose');
   document.getElementById('best').textContent = Oyun.best('tugla', score);
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
   draw();
@@ -164,11 +404,13 @@ function gameOver() {
 
 function frame(now) {
   if (state !== 'playing') return;
-  const seconds = Math.min(0.03, (now - lastTime) / 1000);
+  const seconds = Math.min(0.03, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
   // Small steps, so a fast ball can't jump through a brick.
-  for (let i = 0; i < 3 && state === 'playing'; i++) update(seconds / 3);
+  for (let i = 0; i < 3 && state === 'playing'; i++) updatePhysics(seconds / 3);
   if (state !== 'playing') return;
+  updateEffects(seconds);
+  if (!held.left && !held.right) paddleVx *= 0.75;
   draw();
   requestAnimationFrame(frame);
 }
@@ -178,6 +420,29 @@ function frame(now) {
 function draw() {
   pen.fillStyle = '#0f1d33';
   pen.fillRect(0, 0, W, H);
+
+  // Active buff indicators at top
+  if (wideTimer > 0 || slowTimer > 0) {
+    pen.font = 'bold 11px Verdana, sans-serif';
+    pen.textAlign = 'left';
+    let ix = 8;
+    if (wideTimer > 0) {
+      pen.fillStyle = '#2ecc71';
+      const label = `${Oyun.t('GENİŞ', 'WIDE')} ${Math.ceil(wideTimer)}s`;
+      pen.fillText(label, ix, 18);
+      ix += 76;
+    }
+    if (slowTimer > 0) {
+      pen.fillStyle = '#bb8fce';
+      pen.fillText(`${Oyun.t('YAVAŞ', 'SLOW')} ${Math.ceil(slowTimer)}s`, ix, 18);
+    }
+  }
+  if (combo >= 2 && state === 'playing') {
+    pen.font = 'bold 11px Verdana, sans-serif';
+    pen.textAlign = 'right';
+    pen.fillStyle = '#ffe066';
+    pen.fillText(`x${Math.min(5, combo)}`, W - 8, 18);
+  }
 
   bricks.forEach((b) => {
     if (!b.hits) return;
@@ -193,17 +458,76 @@ function draw() {
       pen.strokeStyle = '#fff';
       pen.lineWidth = 2;
       pen.strokeRect(b.x + 3, b.y + 3, BRICK_W - 6, BRICK_H - 6);
+    } else if (b.maxHits > 1) {
+      // Crack lines on damaged 2-hit İznik tiles
+      pen.strokeStyle = 'rgba(15, 29, 51, 0.85)';
+      pen.lineWidth = 1.5;
+      pen.beginPath();
+      pen.moveTo(b.x + 10, b.y + 2);
+      pen.lineTo(b.x + 18, b.y + 9);
+      pen.lineTo(b.x + 14, b.y + BRICK_H - 2);
+      pen.moveTo(b.x + 18, b.y + 9);
+      pen.lineTo(b.x + 28, b.y + 12);
+      pen.lineTo(b.x + 35, b.y + 3);
+      pen.stroke();
+      pen.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      pen.lineWidth = 1;
+      pen.beginPath();
+      pen.moveTo(b.x + 11, b.y + 2);
+      pen.lineTo(b.x + 19, b.y + 9);
+      pen.lineTo(b.x + 29, b.y + 12);
+      pen.stroke();
     }
   });
 
-  pen.fillStyle = '#e8c547';                                  // paddle
-  pen.fillRect(paddle.x - paddle.w / 2, paddle.y, paddle.w, 10);
-  pen.fillStyle = '#fff';                                     // ball
-  pen.beginPath();
-  pen.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-  pen.fill();
+  // Shatter particles
+  for (const pt of particles) {
+    pen.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+    pen.fillStyle = pt.colour;
+    pen.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+  }
+  pen.globalAlpha = 1;
 
-  if (state === 'playing' && ball.stuck) {
+  // Power-up capsules
+  for (const p of powerups) {
+    pen.fillStyle = p.colour;
+    pen.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+    pen.strokeStyle = '#fff';
+    pen.lineWidth = 1.5;
+    pen.strokeRect(p.x - p.w / 2 + 0.5, p.y - p.h / 2 + 0.5, p.w - 1, p.h - 1);
+    pen.fillStyle = '#fff';
+    pen.font = 'bold 11px Verdana, sans-serif';
+    pen.textAlign = 'center';
+    pen.textBaseline = 'middle';
+    pen.fillText(p.label, p.x, p.y + 0.5);
+  }
+  pen.textBaseline = 'alphabetic';
+
+  // Paddle
+  pen.fillStyle = wideTimer > 0 ? '#58d68d' : '#e8c547';
+  pen.fillRect(paddle.x - paddle.w / 2, paddle.y, paddle.w, 10);
+  pen.fillStyle = 'rgba(255,255,255,.35)';
+  pen.fillRect(paddle.x - paddle.w / 2 + 2, paddle.y + 1, paddle.w - 4, 3);
+
+  // Balls
+  for (const b of balls) {
+    pen.fillStyle = slowTimer > 0 ? '#d2b4de' : '#fff';
+    pen.beginPath();
+    pen.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    pen.fill();
+  }
+
+  // Floating combo / power-up popups
+  for (const pop of popups) {
+    pen.globalAlpha = Math.max(0, Math.min(1, pop.life / pop.maxLife));
+    pen.fillStyle = pop.colour;
+    pen.font = 'bold 12px "Courier New", monospace';
+    pen.textAlign = 'center';
+    pen.fillText(pop.text, pop.x, pop.y);
+  }
+  pen.globalAlpha = 1;
+
+  if (state === 'playing' && hasStuckBall()) {
     pen.fillStyle = '#fff';
     pen.font = '13px Verdana, sans-serif';
     pen.textAlign = 'center';
@@ -229,28 +553,50 @@ function message(big, small) {
 function followPointer(event) {
   if (state !== 'playing') return;
   const box = canvas.getBoundingClientRect();
-  paddle.x = (event.clientX - box.left) * (W / box.width);
+  const nextX = (event.clientX - box.left) * (W / box.width);
+  const clamped = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, nextX));
+  paddleVx = (clamped - prevPaddleX) * 60;
+  prevPaddleX = clamped;
+  paddle.x = clamped;
 }
 canvas.addEventListener('pointermove', followPointer);
 canvas.addEventListener('pointerdown', (event) => {
   if (state === 'ready' || state === 'over') return newGame();
+  if (state === 'paused') return startOrPause();
+  try { canvas.setPointerCapture(event.pointerId); } catch {}
   followPointer(event);
   launch();
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowLeft' || event.key === 'a') { event.preventDefault(); held.left = true; }
-  if (event.key === 'ArrowRight' || event.key === 'd') { event.preventDefault(); held.right = true; }
+  const k = event.key.toLowerCase();
+  if (event.key === 'ArrowLeft' || k === 'a') { event.preventDefault(); held.left = true; }
+  if (event.key === 'ArrowRight' || k === 'd') { event.preventDefault(); held.right = true; }
+  if (k === 'p') {
+    if (state === 'playing' || state === 'paused') {
+      event.preventDefault();
+      startOrPause();
+    }
+    return;
+  }
   if (event.key === ' ' && event.target.tagName !== 'BUTTON') {
     event.preventDefault();
-    if (state === 'playing') launch();
-    else if (state !== 'paused') newGame();
+    if (state === 'playing') {
+      if (hasStuckBall()) launch();
+      else startOrPause();
+    } else if (state === 'paused') {
+      startOrPause();
+    } else {
+      newGame();
+    }
   }
 });
 document.addEventListener('keyup', (event) => {
-  if (event.key === 'ArrowLeft' || event.key === 'a') held.left = false;
-  if (event.key === 'ArrowRight' || event.key === 'd') held.right = false;
+  const k = event.key.toLowerCase();
+  if (event.key === 'ArrowLeft' || k === 'a') held.left = false;
+  if (event.key === 'ArrowRight' || k === 'd') held.right = false;
 });
+window.addEventListener('blur', clearHeld);
 
 document.querySelectorAll('[data-hold]').forEach((button) => {
   const press = (down) => (event) => {
@@ -267,11 +613,14 @@ document.querySelectorAll('[data-hold]').forEach((button) => {
 
 function startOrPause() {
   if (state === 'playing') {
-    state = 'paused';
+    clearHeld();
+    setState('paused');
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
-    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam tuşuna bas', 'Press Resume'));
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam: Boşluk, P ya da tıkla', 'Space, P or click to resume'));
   } else if (state === 'paused') {
-    state = 'playing';
+    setState('playing');
+    Oyun.bgmPause(false);
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
     requestAnimationFrame(frame);
@@ -284,15 +633,28 @@ startButton.addEventListener('click', () => {
   startButton.blur();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'playing') startOrPause();
+  if (document.hidden) {
+    clearHeld();
+    if (state === 'playing') startOrPause();
+  }
 });
 
 // The first screen
 level = 1;
-paddle = { x: W / 2, y: H - 30, w: 70 };
+score = 0;
+lives = 3;
+combo = 0;
+wideTimer = 0;
+slowTimer = 0;
+paddleVx = 0;
+paddle = { x: W / 2, y: H - 30, w: BASE_PADDLE_W };
+prevPaddleX = paddle.x;
+particles = [];
+powerups = [];
+popups = [];
 buildWall();
 newBall();
-state = 'ready';
+setState('ready');
 startButton.textContent = Oyun.t('Başla', 'Start');
 document.getElementById('best').textContent = Oyun.best('tugla', 0);
 draw();

@@ -12,7 +12,7 @@
   canvas.screen { image-rendering: auto; }
   .hold {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 4px;
     max-width: 360px;
     margin: 10px auto 0;
@@ -20,8 +20,8 @@
     -webkit-user-select: none;
   }
   .hold button {
-    height: 50px;
-    font: bold 18px var(--verdana);
+    height: 48px;
+    font: bold 17px var(--verdana);
     border: 2px outset #ddd;
     background: #e8e8e8;
     touch-action: none;
@@ -40,14 +40,15 @@
     <p class="score"><span><span data-en="Score">Puan</span> <b id="score">0</b></span> <span><span data-en="Rows">Sıra</span> <b id="lines">0</b></span> <span><span data-en="Level">Seviye</span> <b id="level">1</b></span> <span><span data-en="Best">En iyi</span> <b id="best">0</b></span></p>
     <canvas class="screen" id="screen" width="300" height="400"></canvas>
     <div class="game-btns"><button class="btn" id="start" type="button">Başla</button></div>
-    <div class="hold">
-      <button type="button" data-do="left" aria-label="Sol">◀</button>
-      <button type="button" data-do="turn" aria-label="Döndür">⟳</button>
-      <button type="button" data-do="right" aria-label="Sağ">▶</button>
-      <button type="button" data-do="down" aria-label="Aşağı">▼</button>
-      <button type="button" data-do="drop" aria-label="Bırak">⤓</button>
+    <div class="hold" aria-label="Oyun tuşları" data-aria-en="Game controls">
+      <button type="button" data-do="left" aria-label="Sol" data-aria-en="Left">◀</button>
+      <button type="button" data-do="turn" aria-label="Döndür" data-aria-en="Rotate">⟳</button>
+      <button type="button" data-do="right" aria-label="Sağ" data-aria-en="Right">▶</button>
+      <button type="button" data-do="down" aria-label="Aşağı" data-aria-en="Down">▼</button>
+      <button type="button" data-do="drop" aria-label="Bırak" data-aria-en="Hard drop">⤓</button>
+      <button type="button" data-do="hold" aria-label="Beklet" data-aria-en="Hold">⇄</button>
     </div>
-    <p class="help" data-en="Pieces of a kilim fall from the top. Left and right arrows move, Up turns, Down drops faster, Space drops it at once, P pauses. Fill a whole row from wall to wall and it disappears. The more rows at once, the more points.">Bir kilimin parçaları yukarıdan düşüyor. Sol ve sağ ok hareket ettirir, yukarı ok döndürür, aşağı ok hızlandırır, Boşluk bir anda bırakır, P durdurur. Duvardan duvara dolu bir sıra yok olur. Aynı anda ne kadar çok sıra, o kadar çok puan.</p>
+    <p class="help" data-en="Pieces of a kilim fall from the top. Left and right arrows move, Up turns clockwise, Z turns counter-clockwise, Down drops faster, Space drops at once, C or Shift holds a piece, P pauses. Fill a whole row from wall to wall and it disappears.">Bir kilimin parçaları yukarıdan düşüyor. Sol ve sağ ok hareket ettirir, yukarı ok saat yönünde, Z ters yönde döndürür, aşağı ok hızlandırır, Boşluk bir anda bırakır, C veya Shift parçayı bekletir, P durdurur. Duvardan duvara dolu bir sıra yok olur.</p>
   </div>
 </div>
 
@@ -57,8 +58,9 @@
    Kilim Blocks (Kilim Blokları) — a falling-blocks game
    The well is 10 squares wide and 20 high: well[row][column] is 0 (empty) or the
    number of a colour. A piece is a small grid of 0s and 1s that can turn.
-   Every few moments the piece falls one row; when it can't, it stays in the well,
-   full rows disappear and a new piece starts at the top.
+   Every few moments the piece falls one row; when it rests on the stack it has
+   a short lock delay before staying in the well. Full rows flash gold and
+   disappear, and a new piece starts at the top.
    ========================================================================== */
 
 const canvas = document.getElementById('screen');
@@ -67,6 +69,9 @@ const startButton = document.getElementById('start');
 const COLUMNS = 10;
 const ROWS = 20;
 const CELL = 20;
+const LOCK_DELAY = 350;
+const MAX_LOCK_MOVES = 8;
+const CLEAR_FLASH_MS = 220;
 
 // The seven pieces (every way to join four squares side by side)
 const PIECES = [
@@ -81,17 +86,35 @@ const PIECES = [
 // Kilim colours: madder red, indigo, saffron, walnut, pomegranate, turquoise, olive
 const COLOURS = [null, '#b3261e', '#283c8c', '#e0a11b', '#6b3e1f', '#8e1b4f', '#1f8f8a', '#6b7a1f'];
 
-let well, piece, next, bag, score, lines, level, state, fallTimer, lastTime;
+let well, piece, next, heldPiece, canHold, bag, score, lines, level, state;
+let fallTimer, lockTimer, lockMoves, clearingRows, clearTimer, lastTime, gameOverAt;
+let activeRepeat = null;
+
+function clearRepeat() {
+  if (activeRepeat !== null) {
+    clearInterval(activeRepeat);
+    activeRepeat = null;
+  }
+}
 
 function emptyWell() {
   return Array.from({ length: ROWS }, () => new Array(COLUMNS).fill(0));
 }
 
-// Pieces come in "bags" of all seven in a random order, so you never wait too long for one.
+function makePiece(kind) {
+  return { kind, shape: PIECES[kind].map((row) => row.slice()), colour: kind + 1, row: 0, column: 0 };
+}
+
+// Pieces come in "bags" of all seven shuffled with Fisher-Yates, so you never wait too long for one.
 function takePiece() {
-  if (!bag.length) bag = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5);
-  const kind = bag.pop();
-  return { shape: PIECES[kind].map((row) => row.slice()), colour: kind + 1, row: 0, column: 0 };
+  if (!bag.length) {
+    bag = [0, 1, 2, 3, 4, 5, 6];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return makePiece(bag.pop());
 }
 
 function placeAtTop(p) {
@@ -110,23 +133,40 @@ function fits(shape, row, column) {
   }));
 }
 
-// Turn a shape a quarter turn clockwise.
-function turned(shape) {
+function isGrounded() {
+  return !fits(piece.shape, piece.row + 1, piece.column);
+}
+
+// Turn a shape a quarter turn clockwise or counter-clockwise.
+function turnedCW(shape) {
   return shape[0].map((_, c) => shape.map((line) => line[c]).reverse());
 }
 
+function turnedCCW(shape) {
+  return shape[0].map((_, c) => shape.map((line) => line[line.length - 1 - c]));
+}
+
 function newGame() {
+  clearRepeat();
   well = emptyWell();
   bag = [];
   piece = placeAtTop(takePiece());
   next = takePiece();
+  heldPiece = null;
+  canHold = true;
   score = 0;
   lines = 0;
   level = 1;
   fallTimer = 0;
+  lockTimer = 0;
+  lockMoves = 0;
+  clearingRows = [];
+  clearTimer = 0;
+  gameOverAt = 0;
   state = 'playing';
   startButton.textContent = Oyun.t('Durdur', 'Pause');
   updateScore();
+  Oyun.bgm('arcade');
   lastTime = performance.now();
   requestAnimationFrame(frame);
 }
@@ -135,33 +175,71 @@ function updateScore() {
   document.getElementById('score').textContent = score;
   document.getElementById('lines').textContent = lines;
   document.getElementById('level').textContent = level;
+  document.getElementById('best').textContent = Oyun.best('kilim', score);
+}
+
+function resetLockIfAllowed() {
+  if (isGrounded() && lockMoves < MAX_LOCK_MOVES) {
+    lockTimer = 0;
+    lockMoves++;
+  }
 }
 
 /* ---------- Moving ---------- */
 
 function move(dc) {
-  if (fits(piece.shape, piece.row, piece.column + dc)) piece.column += dc;
+  if (fits(piece.shape, piece.row, piece.column + dc)) {
+    piece.column += dc;
+    resetLockIfAllowed();
+    Oyun.sfx('move');
+  }
 }
 
-function turn() {
-  const shape = turned(piece.shape);
-  // If it doesn't fit after turning, try pushing it a little left or right ("wall kick").
-  for (const push of [0, -1, 1, -2, 2]) {
-    if (fits(shape, piece.row, piece.column + push)) {
+function turn(dir) {
+  const shape = dir < 0 ? turnedCCW(piece.shape) : turnedCW(piece.shape);
+  // Wall and floor kicks (extra horizontal/vertical reach for the 4-long I-piece).
+  const kicks = piece.kind === 0
+    ? [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [0, -3], [0, 3], [-1, 0], [-2, 0], [-3, 0], [-1, -1], [-1, 1]]
+    : [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [-1, 0], [-1, -1], [-1, 1], [-2, 0]];
+  for (const [dr, dc] of kicks) {
+    if (fits(shape, piece.row + dr, piece.column + dc)) {
       piece.shape = shape;
-      piece.column += push;
+      piece.row += dr;
+      piece.column += dc;
+      resetLockIfAllowed();
+      Oyun.sfx('flip');
       return;
     }
   }
 }
 
-// One row down. Returns false when the piece has landed.
-function fall() {
+function holdCurrent() {
+  if (!canHold) return;
+  const savedKind = piece.kind;
+  if (heldPiece === null) {
+    heldPiece = makePiece(savedKind);
+    piece = placeAtTop(next);
+    next = takePiece();
+  } else {
+    const swapKind = heldPiece.kind;
+    heldPiece = makePiece(savedKind);
+    piece = placeAtTop(makePiece(swapKind));
+  }
+  canHold = false;
+  fallTimer = 0;
+  lockTimer = 0;
+  lockMoves = 0;
+  Oyun.sfx('flip');
+  if (!fits(piece.shape, piece.row, piece.column)) gameOver();
+}
+
+// One row down. Returns true if the piece moved down.
+function stepDown() {
   if (fits(piece.shape, piece.row + 1, piece.column)) {
     piece.row++;
+    lockTimer = 0;
     return true;
   }
-  land();
   return false;
 }
 
@@ -172,28 +250,57 @@ function drop() {
   land();
 }
 
-function land() {
-  piece.shape.forEach((line, r) => line.forEach((filled, c) => {
-    if (filled && piece.row + r >= 0) well[piece.row + r][piece.column + c] = piece.colour;
-  }));
-  // Remove full rows and add empty ones at the top.
-  const kept = well.filter((row) => row.some((cell) => !cell));
-  const cleared = ROWS - kept.length;
-  while (kept.length < ROWS) kept.unshift(new Array(COLUMNS).fill(0));
-  well = kept;
-  if (cleared) {
-    score += [0, 100, 300, 500, 800][cleared] * level;
-    lines += cleared;
-    level = 1 + Math.floor(lines / 10);
-  }
+function spawnNext() {
   piece = placeAtTop(next);
   next = takePiece();
+  canHold = true;
+  fallTimer = 0;
+  lockTimer = 0;
+  lockMoves = 0;
   updateScore();
   if (!fits(piece.shape, piece.row, piece.column)) gameOver();
 }
 
+function finishClear() {
+  const cleared = clearingRows.length;
+  const kept = well.filter((row) => row.some((cell) => !cell));
+  while (kept.length < ROWS) kept.unshift(new Array(COLUMNS).fill(0));
+  well = kept;
+  clearingRows = [];
+  clearTimer = 0;
+  score += [0, 100, 300, 500, 800][cleared] * level;
+  lines += cleared;
+  level = 1 + Math.floor(lines / 10);
+  state = 'playing';
+  spawnNext();
+}
+
+function land() {
+  piece.shape.forEach((line, r) => line.forEach((filled, c) => {
+    if (filled && piece.row + r >= 0) well[piece.row + r][piece.column + c] = piece.colour;
+  }));
+  const full = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (well[r].every((cell) => cell !== 0)) full.push(r);
+  }
+  if (full.length) {
+    clearingRows = full;
+    clearTimer = 0;
+    state = 'clearing';
+    Oyun.sfx(full.length >= 4 ? 'powerup' : 'break');
+    updateScore();
+  } else {
+    Oyun.sfx('place');
+    spawnNext();
+  }
+}
+
 function gameOver() {
+  clearRepeat();
   state = 'over';
+  gameOverAt = performance.now();
+  Oyun.bgmPause(true);
+  Oyun.sfx('lose');
   document.getElementById('best').textContent = Oyun.best('kilim', score);
   startButton.textContent = Oyun.t('Tekrar oyna', 'Play again');
   draw();
@@ -201,15 +308,32 @@ function gameOver() {
 }
 
 function frame(now) {
-  if (state !== 'playing') return;
-  fallTimer += now - lastTime;
+  if (state !== 'playing' && state !== 'clearing') return;
+  const dt = Math.min(50, Math.max(0, now - lastTime));
   lastTime = now;
-  const speed = Math.max(80, 700 - (level - 1) * 60);   // milliseconds per row
-  if (fallTimer > speed) {
-    fallTimer = 0;
-    fall();
+
+  if (state === 'clearing') {
+    clearTimer += dt;
+    if (clearTimer >= CLEAR_FLASH_MS) finishClear();
+    if (state !== 'playing' && state !== 'clearing') return;
+    draw();
+    requestAnimationFrame(frame);
+    return;
   }
-  if (state !== 'playing') return;
+
+  const speed = Math.max(80, 700 - (level - 1) * 60);   // milliseconds per row
+  if (isGrounded()) {
+    lockTimer += dt;
+    if (lockTimer >= LOCK_DELAY) land();
+  } else {
+    lockTimer = 0;
+    fallTimer += dt;
+    if (fallTimer >= speed) {
+      fallTimer = 0;
+      stepDown();
+    }
+  }
+  if (state !== 'playing' && state !== 'clearing') return;
   draw();
   requestAnimationFrame(frame);
 }
@@ -236,6 +360,28 @@ function drawSquare(x, y, colour, size) {
   pen.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 }
 
+function drawMiniPiece(p, boxX, boxY, boxW, boxH, dimmed) {
+  pen.fillStyle = '#e7d7b8';
+  pen.fillRect(boxX, boxY, boxW, boxH);
+  pen.strokeStyle = '#c5ae83';
+  pen.lineWidth = 1;
+  pen.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
+  if (!p) return;
+  const size = 16;
+  const pw = p.shape[0].length * size;
+  const ph = p.shape.length * size;
+  const ox = Math.floor(boxX + (boxW - pw) / 2);
+  const oy = Math.floor(boxY + (boxH - ph) / 2);
+  if (dimmed) {
+    pen.save();
+    pen.globalAlpha = 0.4;
+  }
+  p.shape.forEach((line, r) => line.forEach((filled, c) => {
+    if (filled) drawSquare(ox + c * size, oy + r * size, p.colour, size);
+  }));
+  if (dimmed) pen.restore();
+}
+
 function draw() {
   pen.fillStyle = '#f3e7cf';                            // undyed wool
   pen.fillRect(0, 0, canvas.width, canvas.height);
@@ -245,6 +391,17 @@ function draw() {
   well.forEach((row, r) => row.forEach((colour, c) => {
     if (colour) drawSquare(c * CELL, r * CELL, colour);
   }));
+
+  if (state === 'clearing' && clearingRows.length) {
+    const phase = Math.sin((clearTimer / CLEAR_FLASH_MS) * Math.PI * 3);
+    const alpha = 0.5 + 0.45 * Math.abs(phase);
+    clearingRows.forEach((r) => {
+      pen.fillStyle = `rgba(255, 224, 102, ${alpha.toFixed(2)})`;
+      pen.fillRect(0, r * CELL, COLUMNS * CELL, CELL);
+      pen.fillStyle = 'rgba(255, 255, 230, 0.55)';
+      pen.fillRect(0, r * CELL + 5, COLUMNS * CELL, CELL - 10);
+    });
+  }
 
   if (state === 'playing' || state === 'paused') {
     // A faint shadow where the piece will land
@@ -259,16 +416,16 @@ function draw() {
     }));
   }
 
-  // The side panel: the next piece
+  // The right-hand wool panel: Next and Hold
   pen.fillStyle = '#6b3e1f';
   pen.font = 'bold 12px Verdana, sans-serif';
   pen.textAlign = 'left';
-  pen.fillText(Oyun.t('Sıradaki', 'Next'), 216, 24);
-  if (next) {
-    next.shape.forEach((line, r) => line.forEach((filled, c) => {
-      if (filled) drawSquare(216 + c * 16, 36 + r * 16, next.colour, 16);
-    }));
-  }
+  pen.fillText(Oyun.t('Sıradaki', 'Next'), 212, 22);
+  drawMiniPiece(next, 212, 30, 76, 54, false);
+
+  pen.fillStyle = '#6b3e1f';
+  pen.fillText(Oyun.t('Beklet', 'Hold'), 212, 108);
+  drawMiniPiece(heldPiece, 212, 116, 76, 54, !canHold);
 }
 
 function message(big, small) {
@@ -286,21 +443,44 @@ function message(big, small) {
 /* ---------- Keys and buttons ---------- */
 
 function act(what) {
-  if (state === 'ready' || state === 'over') {
+  if (state === 'ready') {
     newGame();
+    return;
+  }
+  if (state === 'over') {
+    // Prevent directional taps from wiping the Game Over screen; allow Space after a short cooldown.
+    if (what === 'drop' && performance.now() - gameOverAt > 550) newGame();
     return;
   }
   if (state !== 'playing') return;
   if (what === 'left') move(-1);
   if (what === 'right') move(1);
-  if (what === 'turn') turn();
-  if (what === 'down' && fall()) score += 1;
+  if (what === 'turn') turn(1);
+  if (what === 'turnCCW') turn(-1);
+  if (what === 'hold') holdCurrent();
+  if (what === 'down') {
+    if (stepDown()) {
+      score += 1;
+      fallTimer = 0;
+      Oyun.sfx('move');
+    } else {
+      land();
+    }
+  }
   if (what === 'drop') drop();
   updateScore();
-  if (state === 'playing') draw();
+  if (state === 'playing' || state === 'clearing') draw();
 }
 
-const keyNames = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'turn', w: 'turn', ArrowDown: 'down', s: 'down', ' ': 'drop' };
+const keyNames = {
+  ArrowLeft: 'left', a: 'left',
+  ArrowRight: 'right', d: 'right',
+  ArrowUp: 'turn', w: 'turn', x: 'turn',
+  z: 'turnCCW',
+  c: 'hold', Shift: 'hold',
+  ArrowDown: 'down', s: 'down',
+  ' ': 'drop'
+};
 document.addEventListener('keydown', (event) => {
   if (event.key === 'p' || event.key === 'P') return startOrPause();
   const what = keyNames[event.key] || keyNames[event.key.toLowerCase()];
@@ -311,26 +491,34 @@ document.addEventListener('keydown', (event) => {
 });
 
 document.querySelectorAll('[data-do]').forEach((button) => {
-  let repeat;
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
+    clearRepeat();
     act(button.dataset.do);
     // Holding left, right or down repeats the move.
     if (['left', 'right', 'down'].includes(button.dataset.do)) {
-      repeat = setInterval(() => act(button.dataset.do), 110);
+      activeRepeat = setInterval(() => {
+        if (state !== 'playing') return clearRepeat();
+        act(button.dataset.do);
+      }, 110);
     }
   });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((name) => button.addEventListener(name, () => clearInterval(repeat)));
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((name) => button.addEventListener(name, clearRepeat));
   button.addEventListener('contextmenu', (event) => event.preventDefault());
 });
+window.addEventListener('blur', clearRepeat);
 
 function startOrPause() {
+  if (state === 'clearing') finishClear();
   if (state === 'playing') {
+    clearRepeat();
     state = 'paused';
+    Oyun.bgmPause(true);
     startButton.textContent = Oyun.t('Devam', 'Resume');
-    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam için P', 'P to resume'));
+    message(Oyun.t('DURDU', 'PAUSED'), Oyun.t('Devam: P ya da Devam', 'P or Resume to continue'));
   } else if (state === 'paused') {
     state = 'playing';
+    Oyun.bgmPause(false);
     startButton.textContent = Oyun.t('Durdur', 'Pause');
     lastTime = performance.now();
     requestAnimationFrame(frame);
@@ -343,13 +531,19 @@ startButton.addEventListener('click', () => {
   startButton.blur();   // so the Space key goes to the game, not to this button
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'playing') startOrPause();
+  if (document.hidden) {
+    clearRepeat();
+    if (state === 'playing' || state === 'clearing') startOrPause();
+  }
 });
 
 // The first screen
 well = emptyWell();
 bag = [];
 next = takePiece();
+heldPiece = null;
+canHold = true;
+clearingRows = [];
 state = 'ready';
 startButton.textContent = Oyun.t('Başla', 'Start');
 document.getElementById('best').textContent = Oyun.best('kilim', 0);
