@@ -14,36 +14,41 @@
     tr: {
       bytes: 'B', kb: 'KB', mb: 'MB', gb: 'GB',
       download: 'İndir',
-      remove: 'Sil',
+      remove: 'Kaldır',
       up: '↑',
       down: '↓',
-      noFiles: 'Önce en az bir dosya seç veya sürükleyip bırak.',
+      noFiles: 'Önce Adım 1\'den en az bir dosya seç veya sürükleyip bırak.',
       converting: 'Dönüştürülüyor…',
-      done: 'Tamamlandı.',
-      doneCount: (n) => `${n} dosya hazır.`,
+      done: 'Hazır!',
+      doneCount: (n) => `${n} dosya dönüştürüldü. Aşağıdan indirebilirsin.`,
       errorPrefix: 'Hata: ',
       copied: 'Kopyalandı.',
       nothingToCopy: 'Kopyalanacak çıktı yok.',
       zipPacking: 'ZIP hazırlanıyor…',
-      loadingLib: (name) => `${name} yükleniyor…`,
-      loadingFfmpeg: 'FFmpeg motoru indiriliyor (~30 MB, yalnızca ilk kullanımda)…',
-      ffmpegReady: 'FFmpeg hazır, işleniyor…',
-      ffmpegProcessing: (p) => `İşleniyor… %${p}`,
-      avifUnsupported: 'Bu tarayıcı AVIF kodlamayı desteklemiyor; WebP olarak dönüştürüldü.',
-      heicLoading: 'HEIC dönüştürücü yükleniyor…',
+      loadingLib: (name) => `${name} aracı yükleniyor…`,
+      downloadingFfmpeg: (mb, totalMb) =>
+        totalMb ? `Video/Ses motoru indiriliyor: ${mb} / ${totalMb} MB (yalnızca ilk kullanımda)` : 'Video/Ses motoru indiriliyor (~31 MB, yalnızca ilk kullanımda)…',
+      initFfmpeg: 'Motor başlatılıyor…',
+      ffmpegProcessing: (p) => `Dönüştürülüyor… %${p}`,
+      avifUnsupported: 'Tarayıcın AVIF kodlamayı desteklemediği için WebP olarak dönüştürüldü.',
+      heicLoading: 'iPhone HEIC görseli çözülüyor…',
       pdfPages: (n) => `${n} sayfa`,
-      pdfNeedTwo: 'Birleştirmek için en az 2 PDF dosyası ekle.',
+      pdfNeedTwo: 'Birleştirmek için en az 2 PDF dosyası eklemelisin.',
       pdfInvalidRange: 'Geçersiz sayfa aralığı. Örnek: 1-3, 5, 8-10',
       pdfRenderingPage: (i, n) => `Sayfa ${i} / ${n} işleniyor…`,
-      pdfOptimized: 'PDF optimize edildi.',
-      zipEmpty: 'ZIP içinde dosya bulunamadı.',
-      zipFilesCount: (n) => `${n} dosya arşivde.`,
-      dataParseErr: (fmt, msg) => `${fmt.toUpperCase()} ayrıştırılamadı: ${msg}`,
-      csvArrayErr: 'CSV için veri bir dizi (array) veya nesne olmalı.',
-      smaller: (pct) => `-%${pct}`,
+      pdfAlreadySmall: 'Bu PDF zaten metin ağırlıklı ve çok küçük; görsel sıkıştırma boyutunu büyütüyordu, bu yüzden kayıpsız optimize edilmiş en küçük sürüm hazırlandı.',
+      pdfReady: 'PDF hazır! Aşağıdaki İndir butonuna tıkla.',
+      zipEmpty: 'Bu ZIP arşivinin içinde dosya bulunamadı.',
+      zipFilesCount: (n) => `Arşivde ${n} dosya bulundu. İstediğini aşağıdan indir.`,
+      dataParseErr: (fmt, msg) => `${fmt.toUpperCase()} okunamadı: ${msg}`,
+      csvArrayErr: 'CSV için veri bir tablo/dizi formatında olmalı.',
+      smaller: (pct) => `%${pct} küçüldü`,
       larger: (pct) => `+%${pct}`,
-      sameSize: '0%',
-      fileTooBigWarn: 'Uyarı: 250 MB üstü dosyalar tarayıcı belleğini zorlayabilir.'
+      sameSize: 'Aynı boyut',
+      fileTooBigWarn: 'Bilgi: 250 MB üstü dosyalar tarayıcı belleğini zorlayabilir.',
+      selectedFile: (name, size) => `Seçildi: ${name} (${size}) — şimdi dönüştürebilirsin.`,
+      selectedFiles: (n) => `${n} dosya seçildi — ayarları kontrol edip dönüştür.`,
+      autoSwitchedAudio: 'Ses dosyası algılandı — hedef format otomatik olarak MP3 seçildi.'
     },
     en: {
       bytes: 'B', kb: 'KB', mb: 'MB', gb: 'GB',
@@ -51,33 +56,38 @@
       remove: 'Remove',
       up: '↑',
       down: '↓',
-      noFiles: 'Select or drop at least one file first.',
+      noFiles: 'Pick or drop at least one file in Step 1 first.',
       converting: 'Converting…',
-      done: 'Done.',
-      doneCount: (n) => `${n} file(s) ready.`,
+      done: 'Ready!',
+      doneCount: (n) => `${n} file(s) converted. Click Download below.`,
       errorPrefix: 'Error: ',
       copied: 'Copied.',
       nothingToCopy: 'Nothing to copy.',
       zipPacking: 'Packing ZIP…',
       loadingLib: (name) => `Loading ${name}…`,
-      loadingFfmpeg: 'Downloading FFmpeg engine (~30 MB, first use only)…',
-      ffmpegReady: 'FFmpeg ready, processing…',
-      ffmpegProcessing: (p) => `Processing… ${p}%`,
-      avifUnsupported: 'This browser does not support AVIF encoding; converted to WebP instead.',
-      heicLoading: 'Loading HEIC decoder…',
+      downloadingFfmpeg: (mb, totalMb) =>
+        totalMb ? `Downloading Video/Audio engine: ${mb} / ${totalMb} MB (first use only)` : 'Downloading Video/Audio engine (~31 MB, first use only)…',
+      initFfmpeg: 'Starting engine…',
+      ffmpegProcessing: (p) => `Converting… ${p}%`,
+      avifUnsupported: 'Your browser does not support AVIF encoding, so WebP was used instead.',
+      heicLoading: 'Decoding iPhone HEIC image…',
       pdfPages: (n) => `${n} pages`,
       pdfNeedTwo: 'Add at least 2 PDF files to merge.',
       pdfInvalidRange: 'Invalid page range. Example: 1-3, 5, 8-10',
       pdfRenderingPage: (i, n) => `Processing page ${i} / ${n}…`,
-      pdfOptimized: 'PDF optimized.',
+      pdfAlreadySmall: 'This PDF is already text-based and compact; image compression would make it larger, so the smallest lossless-optimized version was prepared instead.',
+      pdfReady: 'PDF ready! Click Download below.',
       zipEmpty: 'No files found inside this ZIP.',
-      zipFilesCount: (n) => `${n} file(s) in archive.`,
+      zipFilesCount: (n) => `Found ${n} file(s) in archive. Download any file below.`,
       dataParseErr: (fmt, msg) => `Could not parse ${fmt.toUpperCase()}: ${msg}`,
       csvArrayErr: 'CSV output requires an array of objects or an object.',
-      smaller: (pct) => `-${pct}%`,
+      smaller: (pct) => `-${pct}% smaller`,
       larger: (pct) => `+${pct}%`,
-      sameSize: '0%',
-      fileTooBigWarn: 'Note: Files over 250 MB may hit browser memory limits.'
+      sameSize: 'Same size',
+      fileTooBigWarn: 'Note: Files over 250 MB may hit browser memory limits.',
+      selectedFile: (name, size) => `Selected: ${name} (${size}) — ready to convert.`,
+      selectedFiles: (n) => `${n} file(s) selected — pick your format and convert.`,
+      autoSwitchedAudio: 'Audio file detected — target format automatically switched to MP3.'
     }
   }[LANG];
 
@@ -154,6 +164,23 @@
     $('[data-prog-label]', box).textContent = label;
     $('[data-prog-pct]', box).textContent = `${clamped}%`;
     $('[data-prog-bar]', box).style.width = `${clamped}%`;
+  }
+
+  function showResultBox(box, name, detailHtml, blob) {
+    if (!box) return;
+    if (!blob) {
+      box.classList.remove('show');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.add('show');
+    box.innerHTML = `
+      <div class="conv-result-info">
+        <strong>${escHtml(name)}</strong>
+        <span>${detailHtml}</span>
+      </div>
+      <button type="button" class="btn success" data-res-dl>${T.download}</button>`;
+    $('[data-res-dl]', box).addEventListener('click', () => downloadBlob(blob, name));
   }
 
   function wireDropzone(zoneEl, inputEl, onFiles) {
@@ -250,7 +277,6 @@
     t.addEventListener('click', () => activateTab(t.dataset.tab));
   });
 
-  // Support hash deep-linking (#image, #media, #pdf, #data)
   if (location.hash) {
     const h = location.hash.slice(1);
     if (tabs.some((t) => t.dataset.tab === h)) activateTab(h);
@@ -300,11 +326,9 @@
       const view = new DataView(buf);
       const bytes = new Uint8Array(buf);
 
-      // BITMAPFILEHEADER
       view.setUint8(0, 0x42); view.setUint8(1, 0x4D);
       view.setUint32(2, fileSize, true);
       view.setUint32(10, 54, true);
-      // BITMAPINFOHEADER
       view.setUint32(14, 40, true);
       view.setInt32(18, width, true);
       view.setInt32(22, height, true);
@@ -318,9 +342,9 @@
         for (let x = 0; x < width; x++) {
           const s = srcRow + x * 4;
           const d = dstRow + x * 3;
-          bytes[d] = data[s + 2];     // B
-          bytes[d + 1] = data[s + 1]; // G
-          bytes[d + 2] = data[s];     // R
+          bytes[d] = data[s + 2];
+          bytes[d + 1] = data[s + 1];
+          bytes[d + 2] = data[s];
         }
       }
       return new Blob([buf], { type: 'image/bmp' });
@@ -330,23 +354,22 @@
       const c = document.createElement('canvas');
       c.width = size;
       c.height = size;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(canvas, 0, 0, size, size);
+      c.getContext('2d').drawImage(canvas, 0, 0, size, size);
       const pngBlob = await new Promise((res) => c.toBlob(res, 'image/png'));
       const pngBuf = new Uint8Array(await pngBlob.arrayBuffer());
       const out = new ArrayBuffer(22 + pngBuf.length);
       const view = new DataView(out);
-      view.setUint16(0, 0, true);      // reserved
-      view.setUint16(2, 1, true);      // type: ICO
-      view.setUint16(4, 1, true);      // count: 1
+      view.setUint16(0, 0, true);
+      view.setUint16(2, 1, true);
+      view.setUint16(4, 1, true);
       view.setUint8(6, size >= 256 ? 0 : size);
       view.setUint8(7, size >= 256 ? 0 : size);
-      view.setUint8(8, 0);             // palette
-      view.setUint8(9, 0);             // reserved
-      view.setUint16(10, 1, true);     // color planes
-      view.setUint16(12, 32, true);    // bpp
+      view.setUint8(8, 0);
+      view.setUint8(9, 0);
+      view.setUint16(10, 1, true);
+      view.setUint16(12, 32, true);
       view.setUint32(14, pngBuf.length, true);
-      view.setUint32(18, 22, true);    // offset
+      view.setUint32(18, 22, true);
       new Uint8Array(out, 22).set(pngBuf);
       return new Blob([out], { type: 'image/x-icon' });
     }
@@ -355,7 +378,7 @@
       let blob = file;
       const ext = extOf(file.name);
       if (ext === 'heic' || ext === 'heif' || /heic|heif/i.test(file.type)) {
-        setStatus(statusEl, T.heicLoading);
+        setStatus(statusEl, T.heicLoading, 'info');
         const heic2any = await getHeic2Any();
         const converted = await heic2any({ blob: file, toType: 'image/png' });
         blob = Array.isArray(converted) ? converted[0] : converted;
@@ -378,9 +401,10 @@
 
     function renderQueue() {
       listEl.innerHTML = '';
+      drop.classList.toggle('has-files', queue.length > 0);
       queue.forEach((item, idx) => {
         const li = document.createElement('li');
-        li.className = 'conv-item';
+        li.className = 'conv-item' + (item.resultBlob ? ' ready' : '');
         const thumbSrc = item.thumbUrl || '';
         const sizeInfo = item.resultBlob
           ? `${fmtBytes(item.file.size)} → <b>${fmtBytes(item.resultBlob.size)}</b> ${savingsBadge(item.file.size, item.resultBlob.size)}`
@@ -392,7 +416,7 @@
             <div class="conv-size">${sizeInfo}</div>
           </div>
           <div class="conv-item-actions">
-            ${item.resultBlob ? `<button type="button" class="btn primary" data-dl="${idx}">${T.download}</button>` : ''}
+            ${item.resultBlob ? `<button type="button" class="btn success" data-dl="${idx}">${T.download}</button>` : ''}
             <button type="button" class="btn" data-rm="${idx}">${T.remove}</button>
           </div>`;
         listEl.appendChild(li);
@@ -425,7 +449,12 @@
         const thumbUrl = isHeic ? '' : URL.createObjectURL(file);
         queue.push({ file, resultBlob: null, resultName: '', thumbUrl });
       });
-      setStatus(statusEl, '');
+      // Smart default: if user drops a WebP, suggest JPG instead of WebP->WebP
+      if (queue.length === 1 && extOf(queue[0].file.name) === 'webp' && formatSel.value === 'webp') {
+        formatSel.value = 'jpg';
+        updateFieldVisibility();
+      }
+      setStatus(statusEl, T.selectedFiles(queue.length), 'info');
       renderQueue();
     });
 
@@ -448,7 +477,7 @@
       let avifWarned = false;
 
       convertBtn.disabled = true;
-      setStatus(statusEl, T.converting);
+      setStatus(statusEl, T.converting, 'info');
 
       try {
         for (let i = 0; i < queue.length; i++) {
@@ -515,7 +544,7 @@
       const ready = queue.filter((q) => q.resultBlob);
       if (!ready.length) return;
       zipBtn.disabled = true;
-      setStatus(statusEl, T.zipPacking);
+      setStatus(statusEl, T.zipPacking, 'info');
       try {
         const JSZip = await getJSZip();
         const zip = new JSZip();
@@ -563,6 +592,7 @@
     let ffmpegReady = false;
 
     const AUDIO_FORMATS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'flac']);
+    const AUDIO_INPUT_EXTS = new Set(['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus', 'wma']);
     const MIME_MAP = {
       mp4: 'video/mp4',
       webm: 'video/webm',
@@ -586,14 +616,52 @@
       const CORE_BASE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
       const workerCode = `
         let core = null;
+        let lastLogs = [];
+        async function fetchWithProgress(url) {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error('HTTP ' + resp.status + ' loading ' + url);
+          const total = Number(resp.headers.get('content-length')) || 0;
+          if (!resp.body) {
+            return await resp.blob();
+          }
+          const reader = resp.body.getReader();
+          const chunks = [];
+          let received = 0;
+          let lastPost = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            const now = Date.now();
+            if (now - lastPost > 120) {
+              lastPost = now;
+              self.postMessage({ type: 'download', received, total });
+            }
+          }
+          self.postMessage({ type: 'download', received, total: total || received });
+          return new Blob(chunks, { type: 'application/wasm' });
+        }
+
         self.onmessage = async (e) => {
           const { type, id, payload } = e.data;
           try {
             if (type === 'load') {
               if (!core) {
                 importScripts('${CORE_BASE}/ffmpeg-core.js');
+                const wasmBlob = await fetchWithProgress('${CORE_BASE}/ffmpeg-core.wasm');
+                const wasmURL = URL.createObjectURL(wasmBlob);
+                self.postMessage({ type: 'init' });
+                const configHash = btoa(JSON.stringify({ wasmURL }));
                 core = await self.createFFmpegCore({
-                  locateFile: (path) => '${CORE_BASE}/' + path
+                  mainScriptUrlOrBlob: '${CORE_BASE}/ffmpeg-core.js#' + configHash
+                });
+                URL.revokeObjectURL(wasmURL);
+                core.setLogger(({ message }) => {
+                  if (message) {
+                    lastLogs.push(message);
+                    if (lastLogs.length > 15) lastLogs.shift();
+                  }
                 });
                 core.setProgress(({ progress }) => {
                   if (Number.isFinite(progress)) {
@@ -603,13 +671,15 @@
               }
               self.postMessage({ type: 'done', id });
             } else if (type === 'exec') {
+              lastLogs = [];
               const { inputName, outputName, data, args } = payload;
               core.FS.writeFile(inputName, new Uint8Array(data));
               const rc = core.exec(...args);
               if (rc !== 0) {
                 try { core.FS.unlink(inputName); } catch {}
                 try { core.FS.unlink(outputName); } catch {}
-                throw new Error('FFmpeg exited with code ' + rc);
+                const tail = lastLogs.slice(-3).join(' | ');
+                throw new Error('FFmpeg (' + rc + '): ' + (tail || 'conversion failed'));
               }
               const out = core.FS.readFile(outputName);
               try { core.FS.unlink(inputName); } catch {}
@@ -629,14 +699,22 @@
       return w;
     }
 
-    function runWorkerCall(type, payload, transfer = [], onProgress = null) {
+    function runWorkerCall(type, payload, transfer = [], callbacks = {}) {
       return new Promise((resolve, reject) => {
         if (!ffmpegWorker) ffmpegWorker = createFFmpegWorker();
         const id = Math.random().toString(36).slice(2);
         const handler = (e) => {
           const msg = e.data;
+          if (msg.type === 'download') {
+            if (callbacks.onDownload) callbacks.onDownload(msg.received, msg.total);
+            return;
+          }
+          if (msg.type === 'init') {
+            if (callbacks.onInit) callbacks.onInit();
+            return;
+          }
           if (msg.type === 'progress') {
-            if (onProgress) onProgress(msg.progress);
+            if (callbacks.onProgress) callbacks.onProgress(msg.progress);
             return;
           }
           if (msg.id !== id) return;
@@ -651,9 +729,10 @@
 
     function renderMedia() {
       listEl.innerHTML = '';
+      drop.classList.toggle('has-files', !!currentFile);
       if (currentFile) {
         const li = document.createElement('li');
-        li.className = 'conv-item';
+        li.className = 'conv-item' + (outputBlob ? ' ready' : '');
         const sizeText = outputBlob
           ? `${fmtBytes(currentFile.size)} → <b>${fmtBytes(outputBlob.size)}</b> ${savingsBadge(currentFile.size, outputBlob.size)}`
           : fmtBytes(currentFile.size);
@@ -663,7 +742,7 @@
             <div class="conv-size">${sizeText}</div>
           </div>
           <div class="conv-item-actions">
-            ${outputBlob ? `<button type="button" class="btn primary" data-media-dl>${T.download}</button>` : ''}
+            ${outputBlob ? `<button type="button" class="btn success" data-media-dl>${T.download}</button>` : ''}
           </div>`;
         listEl.appendChild(li);
       }
@@ -683,11 +762,20 @@
       outputName = '';
       if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = ''; }
       previewEl.innerHTML = '';
-      if (currentFile.size > 250 * 1024 * 1024) {
-        setStatus(statusEl, T.fileTooBigWarn);
-      } else {
-        setStatus(statusEl, '');
+
+      // Smart default: if user uploads an audio file, switch target to MP3 (or WAV if already MP3)
+      const ext = extOf(currentFile.name);
+      const isAudioFile = currentFile.type.startsWith('audio/') || AUDIO_INPUT_EXTS.has(ext);
+      let note = T.selectedFile(currentFile.name, fmtBytes(currentFile.size));
+      if (isAudioFile && !AUDIO_FORMATS.has(formatSel.value)) {
+        formatSel.value = ext === 'mp3' ? 'wav' : 'mp3';
+        updateMediaOpts();
+        note = T.autoSwitchedAudio;
       }
+      if (currentFile.size > 250 * 1024 * 1024) {
+        note += ' ' + T.fileTooBigWarn;
+      }
+      setStatus(statusEl, note, 'info');
       renderMedia();
     });
 
@@ -703,8 +791,8 @@
     });
 
     function buildFFmpegArgs(inName, outName, fmt) {
-      const preset = presetSel.value; // high | balanced | max
-      const res = resSel.value;       // orig | 1080 | 720 | 480 | 360
+      const preset = presetSel.value;
+      const res = resSel.value;
       const bitrate = bitrateSel.value;
       const mute = muteCheck.checked;
 
@@ -725,7 +813,6 @@
         const fps = preset === 'high' ? 15 : preset === 'balanced' ? 12 : 8;
         args.push('-vf', `fps=${fps},scale=-2:'min(${scaleH},ih)':flags=lanczos`, outName);
       } else {
-        // Video: mp4, webm, mov
         const crf = preset === 'high' ? '22' : preset === 'balanced' ? '28' : '34';
         if (res !== 'orig') {
           args.push('-vf', `scale=-2:'min(${res},ih)'`);
@@ -752,13 +839,23 @@
 
       try {
         if (!ffmpegReady) {
-          setStatus(statusEl, T.loadingFfmpeg);
-          setProgress(progEl, T.loadingFfmpeg, 10);
-          await runWorkerCall('load');
+          setStatus(statusEl, T.downloadingFfmpeg(), 'info');
+          setProgress(progEl, T.downloadingFfmpeg(), 5);
+          await runWorkerCall('load', {}, [], {
+            onDownload: (rec, tot) => {
+              const mb = (rec / 1048576).toFixed(1);
+              const tmb = tot ? (tot / 1048576).toFixed(1) : 0;
+              const pct = tot ? (rec / tot) * 90 : 40;
+              setProgress(progEl, T.downloadingFfmpeg(mb, tmb), pct);
+            },
+            onInit: () => {
+              setProgress(progEl, T.initFfmpeg, 95);
+            }
+          });
           ffmpegReady = true;
         }
 
-        setStatus(statusEl, T.ffmpegReady);
+        setStatus(statusEl, T.converting, 'info');
         setProgress(progEl, T.ffmpegProcessing(0), 2);
 
         const inExt = extOf(currentFile.name) || 'bin';
@@ -771,9 +868,11 @@
           'exec',
           { inputName: inName, outputName: outName, data: buf, args },
           [buf],
-          (p) => {
-            const pct = Math.round(p * 100);
-            setProgress(progEl, T.ffmpegProcessing(pct), pct);
+          {
+            onProgress: (p) => {
+              const pct = Math.round(p * 100);
+              setProgress(progEl, T.ffmpegProcessing(pct), pct);
+            }
           }
         );
 
@@ -792,7 +891,7 @@
 
         setProgress(progEl, T.done, 100);
         setTimeout(() => setProgress(progEl, '', null), 900);
-        setStatus(statusEl, T.done, 'ok');
+        setStatus(statusEl, T.doneCount(1), 'ok');
       } catch (err) {
         setProgress(progEl, '', null);
         setStatus(statusEl, T.errorPrefix + (err.message || err), 'err');
@@ -832,10 +931,12 @@
       const clearBtn = $('[data-clear]', sp);
       const listEl = $('[data-list]', sp);
       const statusEl = $('[data-status]', sp);
+      const resBox = $('[data-result]', sp);
       let files = [];
 
       function render() {
         listEl.innerHTML = '';
+        drop.classList.toggle('has-files', files.length > 0);
         files.forEach((f, i) => {
           const li = document.createElement('li');
           li.className = 'conv-item';
@@ -864,13 +965,22 @@
         if (rm) { files.splice(+rm.dataset.rm, 1); render(); }
       });
 
-      wireDropzone(drop, input, (added) => { files.push(...added); setStatus(statusEl, ''); render(); });
-      clearBtn.addEventListener('click', () => { files = []; setStatus(statusEl, ''); render(); });
+      wireDropzone(drop, input, (added) => {
+        files.push(...added);
+        showResultBox(resBox, '', '', null);
+        setStatus(statusEl, T.selectedFiles(files.length), 'info');
+        render();
+      });
+      clearBtn.addEventListener('click', () => {
+        files = [];
+        setStatus(statusEl, '');
+        showResultBox(resBox, '', '', null);
+        render();
+      });
 
       async function toPngOrJpgBytes(file) {
         if (file.type === 'image/jpeg') return { kind: 'jpg', bytes: new Uint8Array(await file.arrayBuffer()) };
         if (file.type === 'image/png') return { kind: 'png', bytes: new Uint8Array(await file.arrayBuffer()) };
-        // Convert WebP/BMP/SVG/etc. via canvas to PNG
         const url = URL.createObjectURL(file);
         try {
           const img = new Image();
@@ -889,7 +999,7 @@
       runBtn.addEventListener('click', async () => {
         if (!files.length) return setStatus(statusEl, T.noFiles, 'err');
         runBtn.disabled = true;
-        setStatus(statusEl, T.loadingLib('pdf-lib'));
+        setStatus(statusEl, T.loadingLib('PDF'), 'info');
         try {
           const { PDFDocument } = await getPDFLib();
           const doc = await PDFDocument.create();
@@ -918,8 +1028,9 @@
             });
           }
           const pdfBytes = await doc.save();
-          downloadBlob(new Blob([pdfBytes], { type: 'application/pdf' }), 'images.pdf');
-          setStatus(statusEl, `${T.done} (${fmtBytes(pdfBytes.length)})`, 'ok');
+          const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+          setStatus(statusEl, T.pdfReady, 'ok');
+          showResultBox(resBox, 'images.pdf', `${T.pdfPages(files.length)} · ${fmtBytes(pdfBytes.length)}`, blob);
         } catch (err) {
           setStatus(statusEl, T.errorPrefix + err.message, 'err');
         } finally {
@@ -943,7 +1054,7 @@
       const progEl = $('[data-progress]', sp);
 
       let pdfFile = null;
-      let outputs = []; // { name, blob, url }
+      let outputs = [];
 
       function clearOutputs() {
         outputs.forEach((o) => URL.revokeObjectURL(o.url));
@@ -954,8 +1065,9 @@
 
       wireDropzone(drop, input, (added) => {
         pdfFile = added[0];
+        drop.classList.add('has-files');
         clearOutputs();
-        setStatus(statusEl, `${pdfFile.name} (${fmtBytes(pdfFile.size)})`);
+        setStatus(statusEl, T.selectedFile(pdfFile.name, fmtBytes(pdfFile.size)), 'info');
         runBtn.disabled = false;
       });
 
@@ -971,7 +1083,7 @@
         if (!pdfFile) return setStatus(statusEl, T.noFiles, 'err');
         clearOutputs();
         runBtn.disabled = true;
-        setStatus(statusEl, T.loadingLib('PDF.js'));
+        setStatus(statusEl, T.loadingLib('PDF.js'), 'info');
         try {
           const pdfjs = await getPDFJS();
           const data = new Uint8Array(await pdfFile.arrayBuffer());
@@ -1001,7 +1113,7 @@
             outputs.push({ name, blob, url });
 
             const li = document.createElement('li');
-            li.className = 'conv-item';
+            li.className = 'conv-item ready';
             li.innerHTML = `
               <img class="conv-thumb" src="${url}" alt="">
               <div class="conv-meta">
@@ -1009,7 +1121,7 @@
                 <div class="conv-size">${fmtBytes(blob.size)}</div>
               </div>
               <div class="conv-item-actions">
-                <button type="button" class="btn primary" data-dl="${outputs.length - 1}">${T.download}</button>
+                <button type="button" class="btn success" data-dl="${outputs.length - 1}">${T.download}</button>
               </div>`;
             listEl.appendChild(li);
           }
@@ -1029,7 +1141,7 @@
       zipBtn.addEventListener('click', async () => {
         if (!outputs.length) return;
         zipBtn.disabled = true;
-        setStatus(statusEl, T.zipPacking);
+        setStatus(statusEl, T.zipPacking, 'info');
         try {
           const JSZip = await getJSZip();
           const zip = new JSZip();
@@ -1053,10 +1165,12 @@
       const clearBtn = $('[data-clear]', sp);
       const listEl = $('[data-list]', sp);
       const statusEl = $('[data-status]', sp);
+      const resBox = $('[data-result]', sp);
       let files = [];
 
       function render() {
         listEl.innerHTML = '';
+        drop.classList.toggle('has-files', files.length > 0);
         files.forEach((f, i) => {
           const li = document.createElement('li');
           li.className = 'conv-item';
@@ -1085,13 +1199,23 @@
         if (rm) { files.splice(+rm.dataset.rm, 1); render(); }
       });
 
-      wireDropzone(drop, input, (added) => { files.push(...added); setStatus(statusEl, ''); render(); });
-      clearBtn.addEventListener('click', () => { files = []; setStatus(statusEl, ''); render(); });
+      wireDropzone(drop, input, (added) => {
+        files.push(...added);
+        showResultBox(resBox, '', '', null);
+        setStatus(statusEl, files.length < 2 ? T.pdfNeedTwo : T.selectedFiles(files.length), 'info');
+        render();
+      });
+      clearBtn.addEventListener('click', () => {
+        files = [];
+        setStatus(statusEl, '');
+        showResultBox(resBox, '', '', null);
+        render();
+      });
 
       runBtn.addEventListener('click', async () => {
         if (files.length < 2) return setStatus(statusEl, T.pdfNeedTwo, 'err');
         runBtn.disabled = true;
-        setStatus(statusEl, T.loadingLib('pdf-lib'));
+        setStatus(statusEl, T.loadingLib('PDF'), 'info');
         try {
           const { PDFDocument } = await getPDFLib();
           const merged = await PDFDocument.create();
@@ -1101,8 +1225,9 @@
             copied.forEach((p) => merged.addPage(p));
           }
           const bytes = await merged.save();
-          downloadBlob(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
-          setStatus(statusEl, `${T.done} (${T.pdfPages(merged.getPageCount())}, ${fmtBytes(bytes.length)})`, 'ok');
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          setStatus(statusEl, T.pdfReady, 'ok');
+          showResultBox(resBox, 'merged.pdf', `${T.pdfPages(merged.getPageCount())} · ${fmtBytes(bytes.length)}`, blob);
         } catch (err) {
           setStatus(statusEl, T.errorPrefix + err.message, 'err');
         } finally {
@@ -1121,19 +1246,22 @@
       const modeSel = $('[name="splitMode"]', sp);
       const runBtn = $('[data-run]', sp);
       const statusEl = $('[data-status]', sp);
+      const resBox = $('[data-result]', sp);
 
       let pdfFile = null;
       let pageCount = 0;
 
       wireDropzone(drop, input, async (added) => {
         pdfFile = added[0];
-        setStatus(statusEl, T.loadingLib('pdf-lib'));
+        drop.classList.add('has-files');
+        showResultBox(resBox, '', '', null);
+        setStatus(statusEl, T.loadingLib('PDF'), 'info');
         try {
           const { PDFDocument } = await getPDFLib();
           const doc = await PDFDocument.load(await pdfFile.arrayBuffer());
           pageCount = doc.getPageCount();
           rangeIn.placeholder = `1-${pageCount}`;
-          setStatus(statusEl, `${pdfFile.name} — ${T.pdfPages(pageCount)} (${fmtBytes(pdfFile.size)})`);
+          setStatus(statusEl, `${pdfFile.name} — ${T.pdfPages(pageCount)} (${fmtBytes(pdfFile.size)})`, 'info');
           runBtn.disabled = false;
         } catch (err) {
           setStatus(statusEl, T.errorPrefix + err.message, 'err');
@@ -1161,7 +1289,7 @@
         if (!indices || !indices.length) return setStatus(statusEl, T.pdfInvalidRange, 'err');
 
         runBtn.disabled = true;
-        setStatus(statusEl, T.converting);
+        setStatus(statusEl, T.converting, 'info');
         try {
           const { PDFDocument } = await getPDFLib();
           const src = await PDFDocument.load(await pdfFile.arrayBuffer());
@@ -1172,7 +1300,9 @@
             const copied = await out.copyPages(src, indices);
             copied.forEach((p) => out.addPage(p));
             const bytes = await out.save();
-            downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${prefix}-split.pdf`);
+            const blob = new Blob([bytes], { type: 'application/pdf' });
+            setStatus(statusEl, T.pdfReady, 'ok');
+            showResultBox(resBox, `${prefix}-split.pdf`, `${T.pdfPages(indices.length)} · ${fmtBytes(bytes.length)}`, blob);
           } else {
             const JSZip = await getJSZip();
             const zip = new JSZip();
@@ -1180,12 +1310,12 @@
               const out = await PDFDocument.create();
               const [copied] = await out.copyPages(src, [idx]);
               out.addPage(copied);
-              const bytes = await out.save();
-              zip.file(`${prefix}-p${String(idx + 1).padStart(2, '0')}.pdf`, bytes);
+              zip.file(`${prefix}-p${String(idx + 1).padStart(2, '0')}.pdf`, await out.save());
             }
-            downloadBlob(await zip.generateAsync({ type: 'blob' }), `${prefix}-pages.zip`);
+            const blob = await zip.generateAsync({ type: 'blob' });
+            setStatus(statusEl, T.done, 'ok');
+            showResultBox(resBox, `${prefix}-pages.zip`, `${T.pdfPages(indices.length)} · ${fmtBytes(blob.size)}`, blob);
           }
-          setStatus(statusEl, T.done, 'ok');
         } catch (err) {
           setStatus(statusEl, T.errorPrefix + err.message, 'err');
         } finally {
@@ -1194,7 +1324,7 @@
       });
     })();
 
-    /* --- 3e. Compress PDF --- */
+    /* --- 3e. Compress PDF (Smart comparison so output never gets unexpectedly larger) --- */
     (() => {
       const sp = $('[data-subpanel="pdfcompress"]', panel);
       const drop = $('[data-drop]', sp);
@@ -1205,6 +1335,7 @@
       const runBtn = $('[data-run]', sp);
       const statusEl = $('[data-status]', sp);
       const progEl = $('[data-progress]', sp);
+      const resBox = $('[data-result]', sp);
 
       let pdfFile = null;
 
@@ -1215,30 +1346,36 @@
 
       wireDropzone(drop, input, (added) => {
         pdfFile = added[0];
-        setStatus(statusEl, `${pdfFile.name} (${fmtBytes(pdfFile.size)})`);
+        drop.classList.add('has-files');
+        showResultBox(resBox, '', '', null);
+        setStatus(statusEl, T.selectedFile(pdfFile.name, fmtBytes(pdfFile.size)), 'info');
         runBtn.disabled = false;
       });
 
       runBtn.addEventListener('click', async () => {
         if (!pdfFile) return setStatus(statusEl, T.noFiles, 'err');
         runBtn.disabled = true;
+        showResultBox(resBox, '', '', null);
         try {
           const { PDFDocument } = await getPDFLib();
           const origBytes = await pdfFile.arrayBuffer();
-          let outBytes;
 
-          if (modeSel.value === 'lossless') {
-            setStatus(statusEl, T.converting);
-            const doc = await PDFDocument.load(origBytes);
-            doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
-            doc.setProducer(''); doc.setCreator('');
-            outBytes = await doc.save({ useObjectStreams: true });
-          } else {
-            setStatus(statusEl, T.loadingLib('PDF.js'));
+          // Always compute lossless version first as a safe baseline
+          setStatus(statusEl, T.converting, 'info');
+          const baseDoc = await PDFDocument.load(origBytes);
+          baseDoc.setTitle(''); baseDoc.setAuthor(''); baseDoc.setSubject(''); baseDoc.setKeywords([]);
+          baseDoc.setProducer(''); baseDoc.setCreator('');
+          const losslessBytes = await baseDoc.save({ useObjectStreams: true });
+
+          let bestBytes = losslessBytes.length < pdfFile.size ? losslessBytes : new Uint8Array(origBytes);
+          let fallbackMsg = '';
+
+          if (modeSel.value !== 'lossless') {
+            setStatus(statusEl, T.loadingLib('PDF.js'), 'info');
             const pdfjs = await getPDFJS();
             const pdf = await pdfjs.getDocument({ data: new Uint8Array(origBytes) }).promise;
             const outDoc = await PDFDocument.create();
-            const scale = modeSel.value === 'strong' ? 1.1 : 1.5;
+            const scale = modeSel.value === 'strong' ? 1.0 : 1.35;
             const quality = Number(qualIn.value) / 100;
 
             for (let p = 1; p <= pdf.numPages; p++) {
@@ -1258,15 +1395,25 @@
               const outPage = outDoc.addPage([origVp.width, origVp.height]);
               outPage.drawImage(jpgImg, { x: 0, y: 0, width: origVp.width, height: origVp.height });
             }
-            outBytes = await outDoc.save({ useObjectStreams: true });
+            const rasterBytes = await outDoc.save({ useObjectStreams: true });
+            if (rasterBytes.length < bestBytes.length) {
+              bestBytes = rasterBytes;
+            } else {
+              fallbackMsg = T.pdfAlreadySmall;
+            }
           }
 
           setProgress(progEl, T.done, 100);
           setTimeout(() => setProgress(progEl, '', null), 900);
-          downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${baseName(pdfFile.name)}-compressed.pdf`);
-          const pct = Math.round(((pdfFile.size - outBytes.length) / pdfFile.size) * 100);
-          const diffStr = pct >= 0 ? `-${pct}%` : `+${Math.abs(pct)}%`;
-          setStatus(statusEl, `${T.pdfOptimized} ${fmtBytes(pdfFile.size)} → ${fmtBytes(outBytes.length)} (${diffStr})`, 'ok');
+          const blob = new Blob([bestBytes], { type: 'application/pdf' });
+          const outName = `${baseName(pdfFile.name)}-compressed.pdf`;
+          setStatus(statusEl, fallbackMsg || T.pdfReady, fallbackMsg ? 'info' : 'ok');
+          showResultBox(
+            resBox,
+            outName,
+            `${fmtBytes(pdfFile.size)} → <b>${fmtBytes(bestBytes.length)}</b> ${savingsBadge(pdfFile.size, bestBytes.length)}`,
+            blob
+          );
         } catch (err) {
           setProgress(progEl, '', null);
           setStatus(statusEl, T.errorPrefix + err.message, 'err');
@@ -1302,6 +1449,8 @@
       const minifyCheck = $('[name="dataMinify"]', sp);
       const fileIn = $('[data-data-file]', sp);
       const loadBtn = $('[data-data-load]', sp);
+      const sampleBtn = $('[data-data-sample]', sp);
+      const swapBtn = $('[data-data-swap]', sp);
       const inArea = $('[data-data-in]', sp);
       const outArea = $('[data-data-out]', sp);
       const runBtn = $('[data-data-run]', sp);
@@ -1311,7 +1460,15 @@
       const mdPrevWrap = $('[data-md-preview-wrap]', sp);
       const mdPrev = $('[data-md-preview]', sp);
 
-      // CSV parser (handles quoted commas & newlines)
+      const SAMPLES = {
+        json: '[\n  { "ad": "Emir", "sehir": "Torino", "rol": "iOS" },\n  { "ad": "Ayse", "sehir": "Istanbul", "rol": "Web" }\n]',
+        csv: 'ad,sehir,rol\nEmir,Torino,iOS\nAyse,Istanbul,Web',
+        yaml: '- ad: Emir\n  sehir: Torino\n  rol: iOS\n- ad: Ayse\n  sehir: Istanbul\n  rol: Web',
+        xml: '<kisiler>\n  <kisi><ad>Emir</ad><sehir>Torino</sehir></kisi>\n  <kisi><ad>Ayse</ad><sehir>Istanbul</sehir></kisi>\n</kisiler>',
+        md: '# Merhaba Dünya\n\nBu bir **Markdown** örneğidir.\n\n- Hızlı\n- Tarayıcıda çalışır',
+        html: '<h1>Merhaba</h1><p>Bu bir <strong>HTML</strong> paragrafıdır.</p>'
+      };
+
       function parseCSV(text) {
         const rows = [];
         let row = [], val = '', inQuotes = false;
@@ -1357,7 +1514,6 @@
         return lines.join('\n');
       }
 
-      // Lightweight YAML serializer & parser (covers standard key/value, nested objects, arrays)
       function parseScalar(v) {
         const t = v.trim();
         if (t === '' || t === 'null' || t === '~') return null;
@@ -1453,14 +1609,11 @@
         const entries = Object.entries(val);
         if (!entries.length) return '{}';
         return entries.map(([k, v]) => {
-          if (v && typeof v === 'object') {
-            return `${pad}${k}:\n${toYAML(v, indent + 1)}`;
-          }
+          if (v && typeof v === 'object') return `${pad}${k}:\n${toYAML(v, indent + 1)}`;
           return `${pad}${k}: ${toYAML(v, indent + 1)}`;
         }).join('\n');
       }
 
-      // XML <-> JSON
       function parseXML(text) {
         const doc = new DOMParser().parseFromString(text, 'application/xml');
         const err = doc.querySelector('parsererror');
@@ -1507,7 +1660,6 @@
         return `${pad}<${rootName}>${nl}${inner}${nl}${pad}</${rootName}>`;
       }
 
-      // Clean Markdown -> HTML
       function mdToHtml(md) {
         let h = escHtml(md.replace(/\r\n?/g, '\n'));
         h = h.replace(/```(\w*)\n([\s\S]*?)```/g, (_, _lang, code) => `<pre><code>${code}</code></pre>`);
@@ -1539,6 +1691,26 @@
         inArea.value = await f.text();
         fileIn.value = '';
       });
+
+      if (sampleBtn) {
+        sampleBtn.addEventListener('click', () => {
+          inArea.value = SAMPLES[fromSel.value] || SAMPLES.json;
+          runBtn.click();
+        });
+      }
+
+      if (swapBtn) {
+        swapBtn.addEventListener('click', () => {
+          const prevFrom = fromSel.value;
+          const prevTo = toSel.value;
+          if ([...fromSel.options].some((o) => o.value === prevTo)) fromSel.value = prevTo;
+          if ([...toSel.options].some((o) => o.value === prevFrom)) toSel.value = prevFrom;
+          if (outArea.value.trim()) {
+            inArea.value = outArea.value;
+            outArea.value = '';
+          }
+        });
+      }
 
       runBtn.addEventListener('click', () => {
         const src = inArea.value;
@@ -1591,8 +1763,7 @@
 
       dlBtn.addEventListener('click', () => {
         if (!outArea.value) return;
-        const ext = toSel.value;
-        downloadBlob(new Blob([outArea.value], { type: 'text/plain;charset=utf-8' }), `converted.${ext}`);
+        downloadBlob(new Blob([outArea.value], { type: 'text/plain;charset=utf-8' }), `converted.${toSel.value}`);
       });
     })();
 
@@ -1606,6 +1777,7 @@
       const clearBtn = $('[data-zip-clear]', sp);
       const createList = $('[data-zip-create-list]', sp);
       const createStatus = $('[data-zip-create-status]', sp);
+      const createResBox = $('[data-zip-result]', sp);
 
       const openDrop = $('[data-zip-open-drop]', sp);
       const openInput = $('input[type="file"]', openDrop);
@@ -1617,6 +1789,7 @@
 
       function renderPack() {
         createList.innerHTML = '';
+        createDrop.classList.toggle('has-files', packFiles.length > 0);
         packFiles.forEach((f, i) => {
           const li = document.createElement('li');
           li.className = 'conv-item';
@@ -1641,20 +1814,22 @@
 
       wireDropzone(createDrop, createInput, (added) => {
         packFiles.push(...added);
-        setStatus(createStatus, '');
+        showResultBox(createResBox, '', '', null);
+        setStatus(createStatus, T.selectedFiles(packFiles.length), 'info');
         renderPack();
       });
 
       clearBtn.addEventListener('click', () => {
         packFiles = [];
         setStatus(createStatus, '');
+        showResultBox(createResBox, '', '', null);
         renderPack();
       });
 
       createBtn.addEventListener('click', async () => {
         if (!packFiles.length) return setStatus(createStatus, T.noFiles, 'err');
         createBtn.disabled = true;
-        setStatus(createStatus, T.zipPacking);
+        setStatus(createStatus, T.zipPacking, 'info');
         try {
           const JSZip = await getJSZip();
           const zip = new JSZip();
@@ -1666,10 +1841,13 @@
             compression: lvl === 0 ? 'STORE' : 'DEFLATE',
             compressionOptions: { level: lvl || 1 }
           });
-          downloadBlob(blob, 'archive.zip');
-          const pct = origTotal ? Math.round(((origTotal - blob.size) / origTotal) * 100) : 0;
-          const diff = pct >= 0 ? `-${pct}%` : `+${Math.abs(pct)}%`;
-          setStatus(createStatus, `${T.done} ${fmtBytes(origTotal)} → ${fmtBytes(blob.size)} (${diff})`, 'ok');
+          setStatus(createStatus, T.done, 'ok');
+          showResultBox(
+            createResBox,
+            'archive.zip',
+            `${fmtBytes(origTotal)} → <b>${fmtBytes(blob.size)}</b> ${savingsBadge(origTotal, blob.size)}`,
+            blob
+          );
         } catch (err) {
           setStatus(createStatus, T.errorPrefix + err.message, 'err');
         } finally {
@@ -1679,9 +1857,10 @@
 
       wireDropzone(openDrop, openInput, async (added) => {
         const f = added[0];
+        openDrop.classList.add('has-files');
         openList.innerHTML = '';
         extractedEntries = [];
-        setStatus(openStatus, T.loadingLib('JSZip'));
+        setStatus(openStatus, T.loadingLib('ZIP'), 'info');
         try {
           const JSZip = await getJSZip();
           const zip = await JSZip.loadAsync(f);
@@ -1689,17 +1868,17 @@
             if (!entry.dir) extractedEntries.push({ path: relPath, entry });
           });
           if (!extractedEntries.length) {
-            return setStatus(openStatus, T.zipEmpty);
+            return setStatus(openStatus, T.zipEmpty, 'info');
           }
           extractedEntries.forEach((item, idx) => {
             const li = document.createElement('li');
-            li.className = 'conv-item';
+            li.className = 'conv-item ready';
             li.innerHTML = `
               <div class="conv-meta">
                 <div class="conv-name">${escHtml(item.path)}</div>
               </div>
               <div class="conv-item-actions">
-                <button type="button" class="btn primary" data-unzip="${idx}">${T.download}</button>
+                <button type="button" class="btn success" data-unzip="${idx}">${T.download}</button>
               </div>`;
             openList.appendChild(li);
           });

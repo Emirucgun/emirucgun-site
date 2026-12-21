@@ -7,14 +7,17 @@
   margin-bottom: 10px;
 }
 
+.conv-intro p {
+  margin-bottom: 6px;
+}
+
 .conv-badge {
   display: inline-block;
   font-size: 11px;
   background: #ffffcc;
   border: 1px solid #c5b86a;
   color: #333;
-  padding: 2px 6px;
-  margin-top: 2px;
+  padding: 2px 7px;
 }
 
 /* Category tabs — classic beveled folder tabs */
@@ -24,7 +27,6 @@
   gap: 4px;
   border-bottom: 1px solid var(--line);
   margin: 0 10px 10px;
-  padding-bottom: 0;
 }
 
 .conv-tab {
@@ -33,7 +35,7 @@
   background: var(--bar2);
   border: 1px solid var(--line);
   border-bottom: 0;
-  padding: 5px 10px;
+  padding: 6px 11px;
   cursor: pointer;
   position: relative;
   top: 1px;
@@ -48,8 +50,8 @@
   background: #fff;
   color: #000;
   border-top: 2px solid var(--bar);
-  padding-top: 4px;
-  padding-bottom: 6px;
+  padding-top: 5px;
+  padding-bottom: 7px;
 }
 
 .conv-panel {
@@ -58,6 +60,43 @@
 
 .conv-panel.active {
   display: block;
+}
+
+/* Plain-language description at top of each tab/sub-tab */
+.conv-desc {
+  font-size: 12px;
+  color: #222;
+  background: #f4f7fa;
+  border-left: 3px solid var(--bar);
+  padding: 6px 9px;
+  margin: 0 0 10px;
+}
+
+/* Step headers (1. Dosya Seç -> 2. Ayarlar -> 3. Sonuç) */
+.conv-step {
+  margin-bottom: 10px;
+}
+
+.conv-step-title {
+  font: bold 11px var(--verdana);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #003366;
+  margin: 0 0 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.conv-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  background: var(--bar);
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
 }
 
 /* Sub-mode pills (for PDF and Data/Archive) */
@@ -73,7 +112,7 @@
   color: #000;
   background: #e8e8e8;
   border: 2px outset #ddd;
-  padding: 2px 8px;
+  padding: 3px 9px;
   cursor: pointer;
 }
 
@@ -88,10 +127,10 @@
 .dropzone {
   border: 2px dashed var(--line);
   background: #f7f9fb;
-  padding: 18px 12px;
+  padding: 16px 12px;
   text-align: center;
   cursor: pointer;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   transition: background 0.12s, border-color 0.12s;
 }
 
@@ -99,6 +138,12 @@
 .dropzone.dragover {
   background: #eaf1f8;
   border-color: var(--bar);
+}
+
+.dropzone.has-files {
+  border-style: solid;
+  background: #f0f6fc;
+  padding: 10px 12px;
 }
 
 .dropzone strong {
@@ -112,6 +157,16 @@
   display: block;
   font-size: 11px;
   color: var(--ink2);
+  margin-bottom: 8px;
+}
+
+.dropzone .drop-btn {
+  display: inline-block;
+  font: bold 12px var(--verdana);
+  color: #003366;
+  background: var(--bar2);
+  border: 2px outset #cdd9e6;
+  padding: 3px 12px;
 }
 
 .dropzone input[type="file"] {
@@ -122,10 +177,10 @@
 .conv-opts {
   background: #f7f9fb;
   border: 1px solid #c5d2df;
-  padding: 8px 10px;
-  margin-bottom: 10px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 8px 12px;
   align-items: end;
 }
@@ -143,11 +198,16 @@
   color: #222;
 }
 
+.conv-field small {
+  font-size: 10px;
+  color: var(--ink2);
+}
+
 .conv-field select,
 .conv-field input[type="number"],
 .conv-field input[type="text"] {
   font: 12px var(--verdana);
-  padding: 3px 5px;
+  padding: 4px 6px;
   border: 1px solid var(--line);
   background: #fff;
   color: #000;
@@ -160,8 +220,8 @@
 }
 
 .conv-field input[type="color"] {
-  width: 36px;
-  height: 24px;
+  width: 40px;
+  height: 26px;
   padding: 1px;
   border: 1px solid var(--line);
   background: #fff;
@@ -171,10 +231,37 @@
 .conv-check {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-size: 12px;
   cursor: pointer;
   padding: 4px 0;
+}
+
+/* Collapsible advanced options */
+.conv-adv {
+  margin-bottom: 10px;
+  border: 1px solid #d2dce6;
+  background: #fafbfd;
+}
+
+.conv-adv summary {
+  cursor: pointer;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #003366;
+  user-select: none;
+}
+
+.conv-adv[open] summary {
+  border-bottom: 1px solid #d2dce6;
+  background: #f0f4f8;
+}
+
+.conv-adv .conv-opts {
+  border: 0;
+  margin: 0;
+  background: transparent;
 }
 
 /* Action bar */
@@ -183,28 +270,49 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .btn.primary {
   font-weight: bold;
-  background: var(--bar2);
-  border-color: var(--line);
-  color: #003366;
+  background: var(--bar);
+  border: 2px outset #5a8ec2;
+  color: #fff;
+  padding: 4px 12px;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #285580;
+}
+
+.btn.primary:active:not(:disabled) {
+  border-style: inset;
+}
+
+.btn.success {
+  font-weight: bold;
+  background: #2e7d32;
+  border: 2px outset #4caf50;
+  color: #fff;
+  padding: 4px 12px;
+}
+
+.btn.success:hover:not(:disabled) {
+  background: #236126;
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Progress bar (matches .degree .track aesthetic) */
+/* Progress bar */
 .conv-progress {
   display: none;
   margin-bottom: 10px;
-  padding: 6px 8px;
-  border: 1px solid #c5d2df;
-  background: #f7f9fb;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  background: #f4f7fa;
 }
 
 .conv-progress.show {
@@ -214,13 +322,15 @@
 .conv-progress-head {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   margin-bottom: 4px;
-  color: #222;
+  color: #003366;
+  font-weight: bold;
 }
 
 .conv-track {
-  height: 12px;
+  height: 13px;
   border: 1px solid var(--line);
   background: #fff;
   overflow: hidden;
@@ -232,6 +342,32 @@
   width: 0%;
   background: var(--bar);
   transition: width 0.15s;
+}
+
+/* Result banner */
+.conv-result-box {
+  display: none;
+  background: #eef7f0;
+  border: 1px solid #82b98e;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.conv-result-box.show {
+  display: flex;
+}
+
+.conv-result-info {
+  font-size: 12px;
+}
+
+.conv-result-info strong {
+  display: block;
+  color: #137333;
 }
 
 /* File queue & results list */
@@ -252,9 +388,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   border-bottom: 1px solid #e1e8f0;
   font-size: 12px;
+}
+
+.conv-item.ready {
+  background: #f4fbf5;
 }
 
 .conv-item:last-child {
@@ -262,8 +402,8 @@
 }
 
 .conv-thumb {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   object-fit: cover;
   border: 1px solid var(--line);
   background: #f2f2f2;
@@ -290,11 +430,11 @@
   display: inline-block;
   font-size: 11px;
   font-weight: bold;
-  padding: 0 4px;
+  padding: 0 5px;
   margin-left: 4px;
   background: #e6f4ea;
   color: #137333;
-  border: 1px solid #b7dfc1;
+  border: 1px solid #a8d5b5;
 }
 
 .conv-savings.larger {
@@ -311,20 +451,34 @@
 }
 
 .conv-status {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink2);
   margin: 0 0 8px;
+}
+
+.conv-status:empty {
+  display: none;
 }
 
 .conv-status.err {
   color: #b00020;
   background: #fdecec;
   border: 1px solid #e5a3ab;
-  padding: 4px 8px;
+  padding: 6px 9px;
 }
 
 .conv-status.ok {
   color: #137333;
+  background: #eef7f0;
+  border: 1px solid #a8d5b5;
+  padding: 6px 9px;
+}
+
+.conv-status.info {
+  color: #003366;
+  background: #eef4fa;
+  border: 1px solid #b5cbe0;
+  padding: 6px 9px;
 }
 
 /* Media preview */
@@ -363,16 +517,14 @@
 .conv-data-col label {
   font-size: 11px;
   font-weight: bold;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  color: #003366;
 }
 
 .conv-textarea {
   width: 100%;
-  min-height: 200px;
+  min-height: 190px;
   font: 12px/1.45 var(--mono);
-  padding: 6px;
+  padding: 7px;
   border: 1px solid var(--line);
   background: #fff;
   color: #000;
@@ -383,7 +535,7 @@
   border: 1px solid var(--line);
   background: #fff;
   padding: 8px 10px;
-  min-height: 120px;
+  min-height: 100px;
   max-height: 260px;
   overflow: auto;
   margin-bottom: 10px;
@@ -393,7 +545,7 @@
 .conv-md-preview h1,
 .conv-md-preview h2,
 .conv-md-preview h3 {
-  margin: 0.6em 0 0.3em;
+  margin: 0.5em 0 0.3em;
   color: #003366;
 }
 
@@ -411,7 +563,7 @@
   background: #f7f9fb;
   border-left: 3px solid var(--line);
   padding: 5px 8px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 /* Sub-panel visibility */
@@ -436,6 +588,6 @@
     grid-template-columns: 1fr;
   }
   .conv-opts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 }

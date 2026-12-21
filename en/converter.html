@@ -65,7 +65,7 @@
 <section class="stop" id="converter" aria-labelledby="h-converter" data-converter>
   <h2 id="h-converter">File Converter &amp; Compressor</h2>
   <div class="conv-intro">
-    <p>Convert and compress images, video, audio, PDFs, data formats, and ZIP archives directly in your browser.</p>
+    <p>Pick a category below, drop your file, and convert or shrink it in one click.</p>
     <span class="conv-badge">🔒 Runs 100% locally in your browser — your files are never uploaded to any server.</span>
   </div>
 
@@ -79,56 +79,75 @@
 
   <!-- ================= 1. IMAGES ================= -->
   <div class="conv-panel active" data-panel="image" role="tabpanel">
-    <div class="dropzone" data-drop tabindex="0" role="button">
-      <strong>Select or drop images here (batch supported)</strong>
-      <span>PNG, JPG, WebP, AVIF, BMP, SVG, GIF, ICO, HEIC/HEIF</span>
-      <input type="file" accept="image/*,.heic,.heif,.svg,.ico,.bmp" multiple>
-    </div>
+    <p class="conv-desc">Change image formats (PNG, JPG, WebP, iPhone HEIC…) or reduce file size. Supports converting multiple images at once.</p>
 
-    <div class="conv-opts">
-      <div class="conv-field">
-        <label for="imgFormat">Output format</label>
-        <select id="imgFormat" name="imgFormat">
-          <option value="webp">WebP (best compression)</option>
-          <option value="jpg">JPG / JPEG</option>
-          <option value="png">PNG (lossless)</option>
-          <option value="avif">AVIF</option>
-          <option value="bmp">BMP</option>
-          <option value="ico">ICO (Favicon)</option>
-        </select>
-      </div>
-      <div class="conv-field">
-        <label for="imgQuality">Quality: <span data-img-quality-val>82%</span></label>
-        <input id="imgQuality" type="range" name="imgQuality" min="10" max="100" value="82">
-      </div>
-      <div class="conv-field">
-        <label for="imgMaxW">Max width (px)</label>
-        <input id="imgMaxW" type="number" name="imgMaxW" min="16" max="12000" placeholder="Original">
-      </div>
-      <div class="conv-field">
-        <label for="imgMaxH">Max height (px)</label>
-        <input id="imgMaxH" type="number" name="imgMaxH" min="16" max="12000" placeholder="Original">
-      </div>
-      <div class="conv-field">
-        <label for="imgBg">Background (JPG/BMP)</label>
-        <input id="imgBg" type="color" name="imgBg" value="#ffffff">
-      </div>
-      <div class="conv-field" data-ico-field style="display:none">
-        <label for="icoSize">ICO size</label>
-        <select id="icoSize" name="icoSize">
-          <option value="32">32×32</option>
-          <option value="48">48×48</option>
-          <option value="64" selected>64×64</option>
-          <option value="128">128×128</option>
-          <option value="256">256×256</option>
-        </select>
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">1</span> Select Image(s)</p>
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Drop images here or click to browse</strong>
+        <span>Supports: PNG, JPG, WebP, AVIF, BMP, SVG, GIF, ICO, HEIC (iPhone)</span>
+        <span class="drop-btn">Choose Files</span>
+        <input type="file" accept="image/*,.heic,.heif,.svg,.ico,.bmp" multiple>
       </div>
     </div>
 
-    <div class="conv-actions">
-      <button type="button" class="btn primary" data-img-convert disabled>Convert &amp; Compress</button>
-      <button type="button" class="btn" data-img-zip disabled>Download All as ZIP</button>
-      <button type="button" class="btn" data-img-clear disabled>Clear</button>
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">2</span> Choose Target Format</p>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="imgFormat">Output format</label>
+          <select id="imgFormat" name="imgFormat">
+            <option value="webp">WebP — Smallest file size (recommended)</option>
+            <option value="jpg">JPG — Universal photo format</option>
+            <option value="png">PNG — Lossless with transparency</option>
+            <option value="avif">AVIF — Modern high compression</option>
+            <option value="bmp">BMP — Uncompressed bitmap</option>
+            <option value="ico">ICO — Website favicon</option>
+          </select>
+        </div>
+        <div class="conv-field">
+          <label for="imgQuality">Compression quality: <span data-img-quality-val>82%</span></label>
+          <input id="imgQuality" type="range" name="imgQuality" min="10" max="100" value="82">
+          <small>Lower values produce smaller files</small>
+        </div>
+      </div>
+
+      <details class="conv-adv">
+        <summary>Advanced options (optional: resize dimensions, background color)</summary>
+        <div class="conv-opts">
+          <div class="conv-field">
+            <label for="imgMaxW">Max width (px)</label>
+            <input id="imgMaxW" type="number" name="imgMaxW" min="16" max="12000" placeholder="Keep original">
+          </div>
+          <div class="conv-field">
+            <label for="imgMaxH">Max height (px)</label>
+            <input id="imgMaxH" type="number" name="imgMaxH" min="16" max="12000" placeholder="Keep original">
+          </div>
+          <div class="conv-field">
+            <label for="imgBg">Background color (JPG/BMP)</label>
+            <input id="imgBg" type="color" name="imgBg" value="#ffffff">
+          </div>
+          <div class="conv-field" data-ico-field style="display:none">
+            <label for="icoSize">ICO size</label>
+            <select id="icoSize" name="icoSize">
+              <option value="32">32×32 px</option>
+              <option value="48">48×48 px</option>
+              <option value="64" selected>64×64 px</option>
+              <option value="128">128×128 px</option>
+              <option value="256">256×256 px</option>
+            </select>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">3</span> Convert &amp; Download</p>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-img-convert disabled>Convert &amp; Compress</button>
+        <button type="button" class="btn" data-img-zip disabled>Download All as ZIP</button>
+        <button type="button" class="btn" data-img-clear disabled>Clear</button>
+      </div>
     </div>
 
     <div class="conv-progress" data-img-progress>
@@ -142,67 +161,85 @@
 
   <!-- ================= 2. VIDEO & AUDIO ================= -->
   <div class="conv-panel" data-panel="media" role="tabpanel">
-    <div class="dropzone" data-drop tabindex="0" role="button">
-      <strong>Select or drop a video or audio file</strong>
-      <span>MP4, WebM, MOV, AVI, MKV, GIF, MP3, WAV, OGG, M4A, FLAC</span>
-      <input type="file" accept="video/*,audio/*,.mkv,.mov,.avi,.flac,.ogg,.m4a,.gif">
-    </div>
+    <p class="conv-desc">Shrink video file sizes, convert between formats (MP4, WebM, GIF), or extract MP3/WAV audio from any video.</p>
 
-    <div class="conv-opts">
-      <div class="conv-field">
-        <label for="mediaFormat">Output format</label>
-        <select id="mediaFormat" name="mediaFormat">
-          <optgroup label="Video">
-            <option value="mp4">MP4 (H.264 / AAC)</option>
-            <option value="webm">WebM (VP8 / Vorbis)</option>
-            <option value="mov">MOV</option>
-            <option value="gif">GIF (Animated)</option>
-          </optgroup>
-          <optgroup label="Audio (extracts audio from video)">
-            <option value="mp3">MP3</option>
-            <option value="wav">WAV (lossless)</option>
-            <option value="m4a">M4A (AAC)</option>
-            <option value="ogg">OGG</option>
-            <option value="flac">FLAC (lossless)</option>
-          </optgroup>
-        </select>
-      </div>
-      <div class="conv-field" data-video-only>
-        <label for="mediaPreset">Compression / Quality</label>
-        <select id="mediaPreset" name="mediaPreset">
-          <option value="high">High quality (CRF 22)</option>
-          <option value="balanced" selected>Balanced (CRF 28)</option>
-          <option value="max">Max compression (CRF 34)</option>
-        </select>
-      </div>
-      <div class="conv-field" data-video-only>
-        <label for="mediaRes">Resolution cap</label>
-        <select id="mediaRes" name="mediaRes">
-          <option value="orig" selected>Original</option>
-          <option value="1080">1080p</option>
-          <option value="720">720p</option>
-          <option value="480">480p</option>
-          <option value="360">360p</option>
-        </select>
-      </div>
-      <div class="conv-field">
-        <label for="mediaBitrate">Audio bitrate</label>
-        <select id="mediaBitrate" name="mediaBitrate">
-          <option value="320k">320 kbps</option>
-          <option value="192k">192 kbps</option>
-          <option value="128k" selected>128 kbps</option>
-          <option value="96k">96 kbps</option>
-          <option value="64k">64 kbps</option>
-        </select>
-      </div>
-      <div class="conv-field" data-video-only>
-        <label class="conv-check"><input type="checkbox" name="mediaMute"> Remove audio (mute)</label>
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">1</span> Select Video or Audio File</p>
+      <div class="dropzone" data-drop tabindex="0" role="button">
+        <strong>Drop a video or audio file here or click to browse</strong>
+        <span>MP4, WebM, MOV, AVI, MKV, GIF, MP3, WAV, OGG, M4A, FLAC</span>
+        <span class="drop-btn">Choose File</span>
+        <input type="file" accept="video/*,audio/*,.mkv,.mov,.avi,.flac,.ogg,.m4a,.gif">
       </div>
     </div>
 
-    <div class="conv-actions">
-      <button type="button" class="btn primary" data-media-convert disabled>Convert &amp; Compress</button>
-      <button type="button" class="btn" data-media-clear disabled>Clear</button>
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">2</span> Output Format &amp; Compression</p>
+      <div class="conv-opts">
+        <div class="conv-field">
+          <label for="mediaFormat">Output format</label>
+          <select id="mediaFormat" name="mediaFormat">
+            <optgroup label="Video">
+              <option value="mp4">MP4 — Universal video format</option>
+              <option value="webm">WebM — Lightweight web video</option>
+              <option value="mov">MOV — Apple / QuickTime</option>
+              <option value="gif">GIF — Animated image</option>
+            </optgroup>
+            <optgroup label="Audio (extracts audio from video)">
+              <option value="mp3">MP3 — Standard audio</option>
+              <option value="wav">WAV — Lossless audio</option>
+              <option value="m4a">M4A — iPhone / AAC audio</option>
+              <option value="ogg">OGG — Open-source audio</option>
+              <option value="flac">FLAC — Lossless compressed audio</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="conv-field" data-video-only>
+          <label for="mediaPreset">Quality / Size balance</label>
+          <select id="mediaPreset" name="mediaPreset">
+            <option value="high">High quality (larger file)</option>
+            <option value="balanced" selected>Balanced — good quality, smaller size</option>
+            <option value="max">Max compression (for WhatsApp / email)</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="conv-adv">
+        <summary>Advanced options (optional: resolution cap, audio bitrate, mute)</summary>
+        <div class="conv-opts">
+          <div class="conv-field" data-video-only>
+            <label for="mediaRes">Resolution cap</label>
+            <select id="mediaRes" name="mediaRes">
+              <option value="orig" selected>Keep original</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="720">720p (HD — great for sharing)</option>
+              <option value="480">480p (Small size)</option>
+              <option value="360">360p (Smallest)</option>
+            </select>
+          </div>
+          <div class="conv-field">
+            <label for="mediaBitrate">Audio quality</label>
+            <select id="mediaBitrate" name="mediaBitrate">
+              <option value="320k">320 kbps (Highest)</option>
+              <option value="192k">192 kbps (High)</option>
+              <option value="128k" selected>128 kbps (Standard)</option>
+              <option value="96k">96 kbps (Small)</option>
+              <option value="64k">64 kbps (Voice / speech)</option>
+            </select>
+          </div>
+          <div class="conv-field" data-video-only>
+            <label class="conv-check"><input type="checkbox" name="mediaMute"> Remove audio track completely (mute)</label>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="conv-step">
+      <p class="conv-step-title"><span class="conv-step-num">3</span> Convert &amp; Download</p>
+      <div class="conv-actions">
+        <button type="button" class="btn primary" data-media-convert disabled>Convert &amp; Compress</button>
+        <button type="button" class="btn" data-media-clear disabled>Clear</button>
+      </div>
     </div>
 
     <div class="conv-progress" data-media-progress>
@@ -214,7 +251,7 @@
     <ul class="conv-list" data-media-list></ul>
     <div data-media-preview></div>
 
-    <p class="conv-note">Note: Video and audio processing runs locally via <code>ffmpeg.wasm</code>. The ~30 MB engine downloads on first use; works best for files under ~150–200 MB.</p>
+    <p class="conv-note">Note: On first use, the ~31 MB FFmpeg engine downloads to your browser (subsequent conversions start immediately). Best for files under 200 MB.</p>
   </div>
 
   <!-- ================= 3. PDF ================= -->
@@ -229,63 +266,71 @@
 
     <!-- 3a. Images -> PDF -->
     <div class="conv-subpanel active" data-subpanel="img2pdf">
+      <p class="conv-desc">Combine multiple photos into a single PDF file. Reorder pages anytime using the ↑ / ↓ buttons.</p>
       <div class="dropzone" data-drop tabindex="0" role="button">
-        <strong>Select or drop images to combine into a PDF</strong>
-        <span>PNG, JPG, WebP, BMP — reorder pages below</span>
+        <strong>Drop images here or click to browse</strong>
+        <span>PNG, JPG, WebP, BMP</span>
+        <span class="drop-btn">Choose Images</span>
         <input type="file" accept="image/*" multiple>
       </div>
-      <div class="conv-opts">
-        <div class="conv-field">
-          <label for="pdfPageSize">Page size</label>
-          <select id="pdfPageSize" name="pdfPageSize">
-            <option value="a4" selected>A4</option>
-            <option value="fit">Fit to image</option>
-            <option value="letter">Letter</option>
-          </select>
+      <details class="conv-adv">
+        <summary>Page settings (default: A4, small margin)</summary>
+        <div class="conv-opts">
+          <div class="conv-field">
+            <label for="pdfPageSize">Page size</label>
+            <select id="pdfPageSize" name="pdfPageSize">
+              <option value="a4" selected>A4 (standard)</option>
+              <option value="fit">Fit to image size</option>
+              <option value="letter">Letter</option>
+            </select>
+          </div>
+          <div class="conv-field">
+            <label for="pdfMargin">Margin</label>
+            <select id="pdfMargin" name="pdfMargin">
+              <option value="0">None</option>
+              <option value="20" selected>Small</option>
+              <option value="40">Wide</option>
+            </select>
+          </div>
         </div>
-        <div class="conv-field">
-          <label for="pdfMargin">Margin</label>
-          <select id="pdfMargin" name="pdfMargin">
-            <option value="0">None (0 pt)</option>
-            <option value="20" selected>Small (20 pt)</option>
-            <option value="40">Medium (40 pt)</option>
-          </select>
-        </div>
-      </div>
+      </details>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-run disabled>Create &amp; Download PDF</button>
+        <button type="button" class="btn primary" data-run disabled>Create PDF</button>
         <button type="button" class="btn" data-clear disabled>Clear</button>
       </div>
       <p class="conv-status" data-status aria-live="polite"></p>
+      <div class="conv-result-box" data-result></div>
       <ul class="conv-list" data-list></ul>
     </div>
 
     <!-- 3b. PDF -> Images -->
     <div class="conv-subpanel" data-subpanel="pdf2img">
+      <p class="conv-desc">Export every page of a PDF as an individual PNG or JPG image.</p>
       <div class="dropzone" data-drop tabindex="0" role="button">
-        <strong>Select or drop a PDF to export as images</strong>
-        <span>Each page is rendered as a separate PNG or JPG</span>
+        <strong>Drop a PDF here or click to browse</strong>
+        <span>Each page appears below with a Download button</span>
+        <span class="drop-btn">Choose PDF</span>
         <input type="file" accept="application/pdf,.pdf">
       </div>
       <div class="conv-opts">
         <div class="conv-field">
-          <label for="p2iFormat">Output format</label>
+          <label for="p2iFormat">Image format</label>
           <select id="p2iFormat" name="p2iFormat">
-            <option value="png" selected>PNG</option>
-            <option value="jpg">JPG</option>
+            <option value="png" selected>PNG (crisp text)</option>
+            <option value="jpg">JPG (smaller size)</option>
           </select>
         </div>
         <div class="conv-field">
-          <label for="p2iScale">Resolution</label>
+          <label for="p2iScale">Sharpness</label>
           <select id="p2iScale" name="p2iScale">
-            <option value="1">Standard (1x)</option>
-            <option value="1.5" selected>High (1.5x)</option>
-            <option value="2">Very high (2x)</option>
+            <option value="1">Standard (fast)</option>
+            <option value="1.5" selected>High (recommended)</option>
+            <option value="2">Very high (print quality)</option>
           </select>
         </div>
       </div>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-run disabled>Extract Pages</button>
+        <button type="button" class="btn primary" data-run disabled>Convert Pages to Images</button>
         <button type="button" class="btn" data-zip disabled>Download All as ZIP</button>
       </div>
       <div class="conv-progress" data-progress>
@@ -298,59 +343,67 @@
 
     <!-- 3c. Merge PDFs -->
     <div class="conv-subpanel" data-subpanel="pdfmerge">
+      <p class="conv-desc">Join multiple PDF files into one in the exact order you want.</p>
       <div class="dropzone" data-drop tabindex="0" role="button">
-        <strong>Select or drop PDF files to merge</strong>
-        <span>Add at least 2 PDFs and reorder as needed</span>
+        <strong>Drop PDF files here or click to browse</strong>
+        <span>Add at least 2 PDFs</span>
+        <span class="drop-btn">Choose PDFs</span>
         <input type="file" accept="application/pdf,.pdf" multiple>
       </div>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-run disabled>Merge &amp; Download</button>
+        <button type="button" class="btn primary" data-run disabled>Merge PDFs</button>
         <button type="button" class="btn" data-clear disabled>Clear</button>
       </div>
       <p class="conv-status" data-status aria-live="polite"></p>
+      <div class="conv-result-box" data-result></div>
       <ul class="conv-list" data-list></ul>
     </div>
 
     <!-- 3d. Split PDF -->
     <div class="conv-subpanel" data-subpanel="pdfsplit">
+      <p class="conv-desc">Extract specific pages (e.g. <code>1-3, 5</code>) or split every page into its own PDF file.</p>
       <div class="dropzone" data-drop tabindex="0" role="button">
-        <strong>Select or drop a PDF to split</strong>
-        <span>Extract specific pages or export each page separately</span>
+        <strong>Drop a PDF to split or click to browse</strong>
+        <span>Page count will appear once loaded</span>
+        <span class="drop-btn">Choose PDF</span>
         <input type="file" accept="application/pdf,.pdf">
       </div>
       <div class="conv-opts">
         <div class="conv-field">
-          <label for="splitRange">Page range (empty = all)</label>
+          <label for="splitRange">Pages to extract (empty = all)</label>
           <input id="splitRange" type="text" name="splitRange" placeholder="e.g. 1-3, 5, 8-10">
         </div>
         <div class="conv-field">
           <label for="splitMode">Output mode</label>
           <select id="splitMode" name="splitMode">
-            <option value="single" selected>Single PDF</option>
-            <option value="separate">Separate PDF per page (ZIP)</option>
+            <option value="single" selected>Single PDF with selected pages</option>
+            <option value="separate">Separate PDF per page (in a ZIP)</option>
           </select>
         </div>
       </div>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-run disabled>Split &amp; Download</button>
+        <button type="button" class="btn primary" data-run disabled>Split PDF</button>
       </div>
       <p class="conv-status" data-status aria-live="polite"></p>
+      <div class="conv-result-box" data-result></div>
     </div>
 
     <!-- 3e. Compress PDF -->
     <div class="conv-subpanel" data-subpanel="pdfcompress">
+      <p class="conv-desc">Shrinks large scanned or image-heavy PDFs. Automatically keeps the smallest result so your file never gets bigger.</p>
       <div class="dropzone" data-drop tabindex="0" role="button">
-        <strong>Select or drop a PDF to compress</strong>
-        <span>Great for shrinking scanned or image-heavy PDFs</span>
+        <strong>Drop a PDF to compress or click to browse</strong>
+        <span>Best for scanned documents and slide decks</span>
+        <span class="drop-btn">Choose PDF</span>
         <input type="file" accept="application/pdf,.pdf">
       </div>
       <div class="conv-opts">
         <div class="conv-field">
-          <label for="pdfCompMode">Compression mode</label>
+          <label for="pdfCompMode">Compression level</label>
           <select id="pdfCompMode" name="pdfCompMode">
-            <option value="balanced" selected>Balanced (JPEG page re-encode)</option>
-            <option value="strong">Strong (smallest size)</option>
-            <option value="lossless">Lossless (strip metadata, keep text)</option>
+            <option value="balanced" selected>Balanced — best for image-heavy PDFs</option>
+            <option value="strong">Strong — smallest possible size</option>
+            <option value="lossless">Lossless — strip metadata only (keeps selectable text)</option>
           </select>
         </div>
         <div class="conv-field">
@@ -359,14 +412,14 @@
         </div>
       </div>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-run disabled>Compress &amp; Download</button>
+        <button type="button" class="btn primary" data-run disabled>Compress PDF</button>
       </div>
       <div class="conv-progress" data-progress>
         <div class="conv-progress-head"><span data-prog-label></span><b data-prog-pct>0%</b></div>
         <div class="conv-track"><i data-prog-bar></i></div>
       </div>
       <p class="conv-status" data-status aria-live="polite"></p>
-      <p class="conv-note">Note: Balanced and Strong modes rasterize pages to JPEG for maximum size reduction (searchable text layer is removed). Choose "Lossless" to keep selectable text.</p>
+      <div class="conv-result-box" data-result></div>
     </div>
   </div>
 
@@ -379,12 +432,14 @@
 
     <!-- 4a. Data converter -->
     <div class="conv-subpanel active" data-subpanel="dataconv">
+      <p class="conv-desc">Paste text on the left (or load a file), pick a target format, and click <b>Convert</b>. Click "Load Example" to try it immediately.</p>
+
       <div class="conv-opts">
         <div class="conv-field">
           <label for="dataFrom">Source format</label>
           <select id="dataFrom" name="dataFrom">
             <option value="json" selected>JSON</option>
-            <option value="csv">CSV</option>
+            <option value="csv">CSV (Table)</option>
             <option value="yaml">YAML</option>
             <option value="xml">XML</option>
             <option value="md">Markdown</option>
@@ -394,7 +449,7 @@
         <div class="conv-field">
           <label for="dataTo">Target format</label>
           <select id="dataTo" name="dataTo">
-            <option value="csv" selected>CSV</option>
+            <option value="csv" selected>CSV (Table)</option>
             <option value="json">JSON</option>
             <option value="yaml">YAML</option>
             <option value="xml">XML</option>
@@ -403,12 +458,14 @@
           </select>
         </div>
         <div class="conv-field">
-          <label class="conv-check"><input type="checkbox" name="dataMinify"> Minify output</label>
+          <label class="conv-check"><input type="checkbox" name="dataMinify"> Remove whitespace (Minify)</label>
         </div>
       </div>
 
       <div class="conv-actions">
         <button type="button" class="btn primary" data-data-run>Convert</button>
+        <button type="button" class="btn" data-data-sample>Load Example</button>
+        <button type="button" class="btn" data-data-swap>⇄ Swap</button>
         <button type="button" class="btn" data-data-load>Load File</button>
         <input type="file" data-data-file accept=".json,.csv,.yaml,.yml,.xml,.md,.html,.txt" style="display:none">
         <button type="button" class="btn" data-data-copy>Copy Output</button>
@@ -419,11 +476,11 @@
 
       <div class="conv-data-grid">
         <div class="conv-data-col">
-          <label for="dataIn">Input</label>
-          <textarea id="dataIn" class="conv-textarea" data-data-in placeholder='[{"name":"Emir","city":"Torino"},{"name":"Ali","city":"Istanbul"}]'></textarea>
+          <label for="dataIn">1. Input (paste here)</label>
+          <textarea id="dataIn" class="conv-textarea" data-data-in placeholder='[{"name":"Emir","city":"Torino"},{"name":"Ayse","city":"Istanbul"}]'></textarea>
         </div>
         <div class="conv-data-col">
-          <label for="dataOut">Output</label>
+          <label for="dataOut">2. Result (converted output)</label>
           <textarea id="dataOut" class="conv-textarea" data-data-out readonly></textarea>
         </div>
       </div>
@@ -436,35 +493,40 @@
 
     <!-- 4b. ZIP Archive & Extract -->
     <div class="conv-subpanel" data-subpanel="zip">
-      <h3 style="font-size:13px;margin:0 0 6px;color:#003366">Create ZIP (Compress)</h3>
+      <p class="conv-desc">Pack multiple files into a single compressed <code>.zip</code> archive, or open any <code>.zip</code> to download its contents.</p>
+
+      <p class="conv-step-title"><span class="conv-step-num">A</span> Create ZIP (Compress)</p>
       <div class="dropzone" data-zip-create-drop tabindex="0" role="button">
-        <strong>Select or drop files to pack into a ZIP</strong>
+        <strong>Drop files to pack into a ZIP or click to browse</strong>
         <span>Any file types, multiple files supported</span>
+        <span class="drop-btn">Choose Files</span>
         <input type="file" multiple>
       </div>
       <div class="conv-opts">
         <div class="conv-field">
           <label for="zipLevel">Compression level</label>
           <select id="zipLevel" name="zipLevel">
-            <option value="6" selected>Normal (Balanced)</option>
-            <option value="9">Maximum compression</option>
-            <option value="0">Store without compression (Fastest)</option>
+            <option value="6" selected>Normal — fast &amp; balanced</option>
+            <option value="9">Maximum — smallest size</option>
+            <option value="0">Store without compression — fastest</option>
           </select>
         </div>
       </div>
       <div class="conv-actions">
-        <button type="button" class="btn primary" data-zip-create disabled>Create &amp; Download ZIP</button>
+        <button type="button" class="btn primary" data-zip-create disabled>Create ZIP</button>
         <button type="button" class="btn" data-zip-clear disabled>Clear</button>
       </div>
       <p class="conv-status" data-zip-create-status aria-live="polite"></p>
+      <div class="conv-result-box" data-zip-result></div>
       <ul class="conv-list" data-zip-create-list></ul>
 
       <hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px">
 
-      <h3 style="font-size:13px;margin:0 0 6px;color:#003366">Extract ZIP</h3>
+      <p class="conv-step-title"><span class="conv-step-num">B</span> Extract ZIP (Inspect &amp; Download)</p>
       <div class="dropzone" data-zip-open-drop tabindex="0" role="button">
-        <strong>Select or drop a .zip file to inspect</strong>
+        <strong>Drop a .zip file here or click to browse</strong>
         <span>Lists all files inside so you can download them individually</span>
+        <span class="drop-btn">Choose ZIP</span>
         <input type="file" accept=".zip,application/zip">
       </div>
       <p class="conv-status" data-zip-open-status aria-live="polite"></p>
