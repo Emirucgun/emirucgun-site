@@ -23,6 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/site.css">
 <script src="/main.js" defer></script>
+<script src="/oyunlar/hub.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#oyunlar">İçeriğe geç</a>
@@ -73,97 +74,121 @@
 <!-- games: each game is one .html file in the oyunlar/ folder (see oyunlar/BENIOKU.txt) -->
 <section class="stop" id="oyunlar" aria-labelledby="h-oyunlar">
     <h2 id="h-oyunlar">Oyunlar</h2>
-    <p>Ders arası beş dakikalık molalar için. Hepsi tarayıcıda çalışır, indirme yok. Klavyeyle de telefonla da oynanır; en iyi puanların bu tarayıcıda saklanır.</p>
+    <p>Ders arası beş dakikalık molalar için. Hepsi tarayıcıda çalışır, indirme yok. Klavyeyle de telefonla da oynanır; ses efektleri ve en iyi puanlar bu tarayıcıda saklanır.</p>
+
+    <div class="games-toolbar">
+      <form class="games-search" id="games-search-form" role="search" aria-label="Oyun ara">
+        <input type="search" id="games-search" placeholder="Oyun ara… (ör. satranç, araba, kedi, bulmaca)" autocomplete="off" aria-label="Oyun ara">
+        <button class="btn" type="submit">Ara</button>
+        <button class="btn" id="games-clear" type="button" hidden>Temizle</button>
+      </form>
+      <div class="games-cats" role="group" aria-label="Kategoriler">
+        <button type="button" data-cat="all" aria-pressed="true">Tümü (22)</button>
+        <button type="button" data-cat="masa" aria-pressed="false">Masa &amp; Strateji (5)</button>
+        <button type="button" data-cat="arcade" aria-pressed="false">Arcade &amp; Aksiyon (6)</button>
+        <button type="button" data-cat="platform" aria-pressed="false">Platform &amp; Macera (3)</button>
+        <button type="button" data-cat="yaris" aria-pressed="false">Yarış &amp; Spor (3)</button>
+        <button type="button" data-cat="bulmaca" aria-pressed="false">Bulmaca &amp; Zeka (5)</button>
+      </div>
+      <p class="games-status" id="games-count" aria-live="polite">22 oyun</p>
+    </div>
+
     <ul class="games">
-      <li>
-        <a href="/oyunlar/yilan" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/yilan.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/yilan">Yılan</a></h3><p>Klasik yılan. Elmaları ye, uza, duvara ve kendine çarpma.</p><a class="btn" href="/oyunlar/yilan">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="yilan" data-tags="snake retro klasik">
+        <a href="/oyunlar/yilan" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/yilan.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/yilan">Yılan</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Klasik yılan. Elmaları ye, uza, duvara ve kendine çarpma. Duvarlı ya da geçişli mod.</p><a class="btn" href="/oyunlar/yilan">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/mayin-tarlasi" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mayin-tarlasi.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/mayin-tarlasi">Mayın Tarlası</a></h3><p>Eski Windows'taki gibi: üç zorluk, bayrak, en iyi süreler.</p><a class="btn" href="/oyunlar/mayin-tarlasi">Oyna ▶</a></div>
+      <li data-cat="masa" data-game="mayin-tarlasi" data-tags="minesweeper windows klasik">
+        <a href="/oyunlar/mayin-tarlasi" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mayin-tarlasi.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/mayin-tarlasi">Mayın Tarlası</a></h3><div class="game-meta"><span class="game-tag">Masa &amp; Strateji</span></div><p>Eski Windows'taki gibi: üç zorluk, bayrak, chord ve en iyi süreler.</p><a class="btn" href="/oyunlar/mayin-tarlasi">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/otoban" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/otoban.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/otoban">Otoban</a></h3><p>Araba yarışı. Şerit değiştir, trafiğe çarpma, gittikçe hızlanır.</p><a class="btn" href="/oyunlar/otoban">Oyna ▶</a></div>
+      <li data-cat="yaris" data-game="otoban" data-tags="araba highway trafik">
+        <a href="/oyunlar/otoban" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/otoban.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/otoban">Otoban</a></h3><div class="game-meta"><span class="game-tag">Yarış &amp; Spor</span></div><p>Araba yarışı. Şerit değiştir, trafiğe çarpma, gittikçe hızlanır.</p><a class="btn" href="/oyunlar/otoban">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/simit" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/simit.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/simit">Simit ve Martılar</a></h3><p>Labirent kovalamaca. Sen bir simitsin, susamları topla, martılara yakalanma. Çay içince martılar korkar.</p><a class="btn" href="/oyunlar/simit">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="simit" data-tags="pacman labirent istanbul çay">
+        <a href="/oyunlar/simit" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/simit.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/simit">Simit ve Martılar</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Labirent kovalamaca. Susamları topla, martılara yakalanma. Çay içince martılar korkar.</p><a class="btn" href="/oyunlar/simit">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/satranc" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/satranc.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/satranc">Satranç</a></h3><p>Bilgisayara karşı ya da iki kişi aynı ekranda. Rok, geçerken alma ve geri alma var.</p><a class="btn" href="/oyunlar/satranc">Oyna ▶</a></div>
+      <li data-cat="masa" data-game="satranc" data-tags="chess iki kişilik yapay zeka">
+        <a href="/oyunlar/satranc" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/satranc.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/satranc">Satranç</a></h3><div class="game-meta"><span class="game-tag">Masa &amp; Strateji</span></div><p>Bilgisayara karşı ya da iki kişi aynı ekranda. Rok, geçerken alma, terfi ve geri alma.</p><a class="btn" href="/oyunlar/satranc">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tavla" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tavla.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tavla">Tavla</a></h3><p>Bilgisayara karşı klasik tavla. Kırma, çift zar, mars hepsi var.</p><a class="btn" href="/oyunlar/tavla">Oyna ▶</a></div>
+      <li data-cat="masa" data-game="tavla" data-tags="backgammon zar mars">
+        <a href="/oyunlar/tavla" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tavla.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tavla">Tavla</a></h3><div class="game-meta"><span class="game-tag">Masa &amp; Strateji</span></div><p>Bilgisayara karşı klasik tavla. Kırma, çift zar, mars ve canlı pip sayacı.</p><a class="btn" href="/oyunlar/tavla">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/motor" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/motor.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/motor">Motor Tepeleri</a></h3><p>Motor yarışı. Tepelerden uç, havada takla at, yere düzgün in.</p><a class="btn" href="/oyunlar/motor">Oyna ▶</a></div>
+      <li data-cat="yaris" data-game="motor" data-tags="motosiklet tepe takla">
+        <a href="/oyunlar/motor" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/motor.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/motor">Motor Tepeleri</a></h3><div class="game-meta"><span class="game-tag">Yarış &amp; Spor</span></div><p>Motor yarışı. Tepelerden uç, havada takla at, yere düzgün in.</p><a class="btn" href="/oyunlar/motor">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/lale-nazar" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/lale-nazar.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/lale-nazar">Lale ve Nazar</a></h3><p>İki kişilik bulmaca-platform oyunu, aynı klavyede. Lale kırmızı havuzlardan, Nazar mavi havuzlardan geçer; birbirinize kapı açıp çıkışa ulaşın.</p><a class="btn" href="/oyunlar/lale-nazar">Oyna ▶</a></div>
+      <li data-cat="platform" data-game="lale-nazar" data-tags="iki kişilik co-op ateş su">
+        <a href="/oyunlar/lale-nazar" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/lale-nazar.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/lale-nazar">Lale ve Nazar</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Macera</span></div><p>İki kişilik bulmaca-platform (5 bölüm). Birbirinize kapı açıp çıkışa ulaşın.</p><a class="btn" href="/oyunlar/lale-nazar">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kedi" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kedi.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kedi">Kedi Koşusu</a></h3><p>Platform oyunu. İstanbul'un sokak kedisiyle iskele boyunca koş, yengeçlerin üstüne zıpla, balık topla.</p><a class="btn" href="/oyunlar/kedi">Oyna ▶</a></div>
+      <li data-cat="platform" data-game="kedi" data-tags="istanbul mario balık yengeç">
+        <a href="/oyunlar/kedi" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kedi.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kedi">Kedi Koşusu</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Macera</span></div><p>İstanbul'un sokak kedisiyle iskele boyunca koş, yengeçlerin üstüne zıpla, balık topla.</p><a class="btn" href="/oyunlar/kedi">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/mahzen" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mahzen.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/mahzen">Karanlık Mahzen</a></h3><p>3D labirent. Eski bir mahzende sapanınla cinleri kaçır, lokumla iyileş, yeşil çıkış kapısını bul.</p><a class="btn" href="/oyunlar/mahzen">Oyna ▶</a></div>
+      <li data-cat="platform" data-game="mahzen" data-tags="3d fps labirent cin lokum">
+        <a href="/oyunlar/mahzen" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mahzen.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/mahzen">Karanlık Mahzen</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Macera</span></div><p>3D labirent. Sapanınla cinleri kaçır, lokumla iyileş, haritayla yeşil çıkışı bul.</p><a class="btn" href="/oyunlar/mahzen">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kilim" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kilim.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kilim">Kilim Blokları</a></h3><p>Düşen blok oyunu. Kilim desenli parçaları yerleştir, dolan sıralar yok olsun.</p><a class="btn" href="/oyunlar/kilim">Oyna ▶</a></div>
+      <li data-cat="bulmaca" data-game="kilim" data-tags="tetris blok düşen">
+        <a href="/oyunlar/kilim" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kilim.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kilim">Kilim Blokları</a></h3><div class="game-meta"><span class="game-tag">Bulmaca &amp; Zeka</span></div><p>Düşen blok oyunu. Kilim desenli parçaları yerleştir, beklet, sıraları temizle.</p><a class="btn" href="/oyunlar/kilim">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/birlestir" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/birlestir.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/birlestir">Birleştir</a></h3><p>2048 tarzı sayı oyunu. Aynı sayıları kaydırıp birleştir, 2048'e ulaş.</p><a class="btn" href="/oyunlar/birlestir">Oyna ▶</a></div>
+      <li data-cat="bulmaca" data-game="birlestir" data-tags="2048 sayı matematik">
+        <a href="/oyunlar/birlestir" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/birlestir.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/birlestir">Birleştir</a></h3><div class="game-meta"><span class="game-tag">Bulmaca &amp; Zeka</span></div><p>2048 tarzı sayı oyunu. Aynı sayıları kaydırıp birleştir, 2048'e ulaş.</p><a class="btn" href="/oyunlar/birlestir">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tugla" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tugla.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tugla">Tuğla Kırma</a></h3><p>Topu raketle sektir, çini duvarı parça parça kır. Her duvar biraz daha hızlı.</p><a class="btn" href="/oyunlar/tugla">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="tugla" data-tags="breakout arkanoid çini top">
+        <a href="/oyunlar/tugla" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tugla.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tugla">Tuğla Kırma</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Topu raketle sektir, çini duvarı kır, düşen güçlendirmeleri yakala.</p><a class="btn" href="/oyunlar/tugla">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/dama" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/dama.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/dama">Dama</a></h3><p>Türk daması: bilgisayara karşı ya da iki kişilik. Taşlar ileri ve yana gider, taş almak zorunlu.</p><a class="btn" href="/oyunlar/dama">Oyna ▶</a></div>
+      <li data-cat="masa" data-game="dama" data-tags="türk daması iki kişilik">
+        <a href="/oyunlar/dama" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/dama.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/dama">Dama</a></h3><div class="game-meta"><span class="game-tag">Masa &amp; Strateji</span></div><p>Türk daması: bilgisayara karşı ya da iki kişilik. Çoklu taş alma ve üç zorluk.</p><a class="btn" href="/oyunlar/dama">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/hafiza" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/hafiza.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/hafiza">Hafıza Kartları</a></h3><p>Kartları çevir, aynı resimleri eşleştir. Üç zorluk, en az denemeyle bitirmeye çalış.</p><a class="btn" href="/oyunlar/hafiza">Oyna ▶</a></div>
+      <li data-cat="bulmaca" data-game="hafiza" data-tags="kart eşleştirme memory">
+        <a href="/oyunlar/hafiza" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/hafiza.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/hafiza">Hafıza Kartları</a></h3><div class="game-meta"><span class="game-tag">Bulmaca &amp; Zeka</span></div><p>Kartları çevir, aynı resimleri eşleştir. Üç boyut, en az deneme ve en iyi süre.</p><a class="btn" href="/oyunlar/hafiza">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tenis" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tenis.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tenis">Masa Tenisi</a></h3><p>Bilgisayara karşı ya da iki kişi aynı klavyede. 7 sayıyı ilk alan kazanır.</p><a class="btn" href="/oyunlar/tenis">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="tenis" data-tags="pong ping pong iki kişilik spor">
+        <a href="/oyunlar/tenis" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tenis.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tenis">Masa Tenisi</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Bilgisayara karşı (3 zorluk) ya da iki kişi aynı ekranda. 7 sayıyı ilk alan kazanır.</p><a class="btn" href="/oyunlar/tenis">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/sudoku" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/sudoku.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/sudoku">Sudoku</a></h3><p>Her seferinde yeni ve tek çözümlü bir bulmaca. Üç zorluk, istersen hataları gösterir.</p><a class="btn" href="/oyunlar/sudoku">Oyna ▶</a></div>
+      <li data-cat="bulmaca" data-game="sudoku" data-tags="sayı mantık not">
+        <a href="/oyunlar/sudoku" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/sudoku.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/sudoku">Sudoku</a></h3><div class="game-meta"><span class="game-tag">Bulmaca &amp; Zeka</span></div><p>Tek çözümlü yeni bulmacalar. Üç zorluk, kalem notları, geri alma ve hata gösterimi.</p><a class="btn" href="/oyunlar/sudoku">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/uzay" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/uzay.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/uzay">Uzay Nöbeti</a></h3><p>Uzay nişan oyunu. İstasyonu meteorlardan ve uçan dairelerden koru, dalga dalga zorlaşır.</p><a class="btn" href="/oyunlar/uzay">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="uzay" data-tags="shooter meteor ufo nişan">
+        <a href="/oyunlar/uzay" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/uzay.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/uzay">Uzay Nöbeti</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Uzay nişan oyunu. Meteorlara ve uçan dairelere karşı dalga dalga savunma.</p><a class="btn" href="/oyunlar/uzay">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/marti" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/marti.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/marti">Martı Uçuşu</a></h3><p>Martıyı taş sütunların arasından uçur. Tek tuşla oynanır, bırakması zor.</p><a class="btn" href="/oyunlar/marti">Oyna ▶</a></div>
+      <li data-cat="arcade" data-game="marti" data-tags="flappy bird boğaz uçuş">
+        <a href="/oyunlar/marti" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/marti.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/marti">Martı Uçuşu</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Martıyı taş sütunların arasından uçur. Tek tuşla oynanır, bronz/gümüş/altın madalya.</p><a class="btn" href="/oyunlar/marti">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/okey" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/okey.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/okey">Okey</a></h3><p>Üç bilgisayara karşı klasik okey. Taş çek, taş at, perlerini tamamla.</p><a class="btn" href="/oyunlar/okey">Oyna ▶</a></div>
+      <li data-cat="masa" data-game="okey" data-tags="taş çifte ıstaka kahve">
+        <a href="/oyunlar/okey" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/okey.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/okey">Okey</a></h3><div class="game-meta"><span class="game-tag">Masa &amp; Strateji</span></div><p>Üç bilgisayara karşı klasik okey. 2 sıralı ıstaka, per ve çifte bitirme.</p><a class="btn" href="/oyunlar/okey">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kelime" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kelime.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kelime">Kelime Avı</a></h3><p>Harf tablosunda gizlenmiş sekiz kelimeyi bul. Kelimeler yatay, dikey ya da çapraz olabilir.</p><a class="btn" href="/oyunlar/kelime">Oyna ▶</a></div>
+      <li data-cat="bulmaca" data-game="kelime" data-tags="word search harf ipucu">
+        <a href="/oyunlar/kelime" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kelime.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kelime">Kelime Avı</a></h3><div class="game-meta"><span class="game-tag">Bulmaca &amp; Zeka</span></div><p>Harf tablosunda gizli 8 kelimeyi sürükleyerek bul. İpucu ve en iyi süre.</p><a class="btn" href="/oyunlar/kelime">Oyna ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/bovling" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/bovling.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/bovling">Bovling</a></h3><p>Topu yerleştir, yönünü ve gücünü seç, lobutları devir. On çerçevelik tam bir oyun.</p><a class="btn" href="/oyunlar/bovling">Oyna ▶</a></div>
+      <li data-cat="yaris" data-game="bovling" data-tags="bowling lobut strike spor">
+        <a href="/oyunlar/bovling" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/bovling.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/bovling">Bovling</a></h3><div class="game-meta"><span class="game-tag">Yarış &amp; Spor</span></div><p>Topu yerleştir, yönünü ve gücünü seç, lobutları devir. On çerçevelik tam oyun.</p><a class="btn" href="/oyunlar/bovling">Oyna ▶</a></div>
       </li>
     </ul>
+
+    <div class="games-empty" id="games-empty" hidden>
+      <p>Aramana uygun oyun bulunamadı.</p>
+      <button class="btn" id="games-reset" type="button">Tüm oyunları göster</button>
+    </div>
+
     <p class="note">Yeni oyunlar zamanla eklenecek.</p>
 </section>
 

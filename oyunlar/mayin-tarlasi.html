@@ -9,46 +9,103 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  /* The minefield is a grid of buttons, in the grey 3D style of old Windows. */
+  /* Classic Win98/2000s 3D beveled metallic-grey minefield housing. */
   .field-wrap {
     overflow-x: auto;          /* the big field scrolls sideways on a phone */
-    padding-bottom: 4px;
+    padding: 4px 2px 8px;
   }
   .panel {
     display: inline-block;
-    padding: 6px;
-    background: #c0c0c0;
-    border: 3px outset #eee;
+    padding: 8px;
+    background: linear-gradient(160deg, #cccccc 0%, #bdbdbd 100%);
+    border-top: 3px solid #ffffff;
+    border-left: 3px solid #ffffff;
+    border-right: 3px solid #787878;
+    border-bottom: 3px solid #787878;
+    outline: 1px solid #484848;
+    box-shadow: 0 5px 14px rgba(18, 34, 52, .22), inset 1px 1px 0 #e4e4e4;
   }
   .panel-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 6px;
-    padding: 4px;
-    border: 2px inset #eee;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 5px 7px;
+    background: #b8b8b8;
+    border-top: 2px solid #787878;
+    border-left: 2px solid #787878;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    box-shadow: inset 1px 1px 2px rgba(0, 0, 0, .12);
   }
   .lcd {
-    min-width: 44px;
-    background: #000;
-    color: #f00;
-    font: bold 20px/1 var(--mono);
-    padding: 2px 3px;
+    position: relative;
+    min-width: 58px;
+    background: linear-gradient(180deg, #1b0303 0%, #0d0101 100%);
+    color: #ff2222;
+    font: bold 22px/1 var(--mono);
+    letter-spacing: 1.5px;
+    padding: 4px 6px 3px;
     text-align: right;
+    border-top: 2px solid #525252;
+    border-left: 2px solid #525252;
+    border-right: 2px solid #ececec;
+    border-bottom: 2px solid #ececec;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .92), inset 0 0 10px rgba(255, 24, 24, .18);
+    text-shadow: 0 0 6px rgba(255, 34, 34, .78), 0 0 2px rgba(255, 110, 110, .85);
+    font-variant-numeric: tabular-nums;
+  }
+  .lcd::before {
+    content: '888';
+    position: absolute;
+    inset: 4px 6px 3px;
+    text-align: right;
+    color: rgba(115, 14, 14, .34);
+    text-shadow: none;
+    pointer-events: none;
   }
   .face {
     width: 34px;
     height: 34px;
-    font-size: 20px;
-    line-height: 1;
-    border: 3px outset #eee;
-    background: #c0c0c0;
-    cursor: pointer;
     padding: 0;
+    border-top: 3px solid #ffffff;
+    border-left: 3px solid #ffffff;
+    border-right: 3px solid #787878;
+    border-bottom: 3px solid #787878;
+    background-color: #c6c6c6;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 24px 24px;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px #8c8c8c;
+  }
+  .face:active {
+    border-top-color: #787878;
+    border-left-color: #787878;
+    border-right-color: #ffffff;
+    border-bottom-color: #ffffff;
+    background-position: calc(50% + 1px) calc(50% + 1px);
+  }
+  .face[data-mood="smile"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ffe01b' stroke='%23111' stroke-width='1.6'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.5' fill='%23111'/%3E%3Ccircle cx='15.5' cy='9.5' r='1.5' fill='%23111'/%3E%3Cpath d='M7.5 14.5 Q12 18.5 16.5 14.5' fill='none' stroke='%23111' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .face[data-mood="oh"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ffe01b' stroke='%23111' stroke-width='1.6'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.5' fill='%23111'/%3E%3Ccircle cx='15.5' cy='9.5' r='1.5' fill='%23111'/%3E%3Ccircle cx='12' cy='15.5' r='2.4' fill='none' stroke='%23111' stroke-width='1.6'/%3E%3C/svg%3E");
+  }
+  .face[data-mood="cool"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ffe01b' stroke='%23111' stroke-width='1.6'/%3E%3Cpath d='M4.5 9.5 H19.5' stroke='%23111' stroke-width='1.5'/%3E%3Crect x='5.8' y='8' width='5.2' height='4' rx='1' fill='%23111'/%3E%3Crect x='13' y='8' width='5.2' height='4' rx='1' fill='%23111'/%3E%3Cpath d='M8 15 Q12 18 16 15' fill='none' stroke='%23111' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .face[data-mood="dead"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23ffe01b' stroke='%23111' stroke-width='1.6'/%3E%3Cpath d='M6.8 8 L10.2 11.4 M10.2 8 L6.8 11.4 M13.8 8 L17.2 11.4 M17.2 8 L13.8 11.4' stroke='%23111' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M8 16.5 Q12 13.5 16 16.5' fill='none' stroke='%23111' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   }
   .field {
     display: grid;
-    border: 3px inset #eee;
+    background: #808080;
+    border-top: 3px solid #787878;
+    border-left: 3px solid #787878;
+    border-right: 3px solid #ffffff;
+    border-bottom: 3px solid #ffffff;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;   /* no "copy / share" bubble on a long press (iPhone) */
@@ -57,26 +114,51 @@
     width: 26px;
     height: 26px;
     padding: 0;
-    font: bold 15px/1 var(--verdana);
-    border: 3px outset #eee;
-    background: #c0c0c0;
+    font: 900 15px/1 var(--verdana);
+    border-top: 3px solid #ffffff;
+    border-left: 3px solid #ffffff;
+    border-right: 3px solid #7b7b7b;
+    border-bottom: 3px solid #7b7b7b;
+    background-color: #c6c6c6;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 18px 18px;
     cursor: pointer;
     touch-action: manipulation;
   }
+  @media (hover: hover) {
+    .field button:not(.open):not(.pressed):hover {
+      background-color: #d2d2d2;
+    }
+  }
   .field button.open,
   .field button.pressed {
-    border: 1px solid #999;
+    border: 1px solid #8a8a8a;
+    border-right-color: #a6a6a6;
+    border-bottom-color: #a6a6a6;
+    background-color: #bdbdbd;
   }
   .field button.open {
     cursor: default;
   }
-  .field button.boom {
-    background: #f00;
+  .field button.flag {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10.5 3 L4 6.8 L10.5 10.2 Z' fill='%23e51919'/%3E%3Crect x='10' y='3' width='1.8' height='11' fill='%23111'/%3E%3Crect x='6.5' y='13.5' width='8' height='2' fill='%23111'/%3E%3Crect x='4.5' y='15.2' width='12' height='2.2' fill='%23111'/%3E%3C/svg%3E");
   }
-  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
-  /* The colours of the numbers 1 to 8, as in the classic game */
-  .n1 { color: #00f; } .n2 { color: #080; } .n3 { color: #f00; } .n4 { color: #008; }
-  .n5 { color: #800; } .n6 { color: #088; } .n7 { color: #000; } .n8 { color: #888; }
+  .field button.mine {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2 V18 M2 10 H18 M4.4 4.4 L15.6 15.6 M15.6 4.4 L4.4 15.6' stroke='%23111' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='5.2' fill='%23111'/%3E%3Ccircle cx='8.2' cy='8.2' r='1.5' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  .field button.wrong-flag {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2.5 V17.5 M2.5 10 H17.5 M4.8 4.8 L15.2 15.2 M15.2 4.8 L4.8 15.2' stroke='%23333' stroke-width='1.7' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='10' r='4.6' fill='%23333'/%3E%3Cpath d='M3.5 3.5 L16.5 16.5 M16.5 3.5 L3.5 16.5' stroke='%23e51919' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .field button.boom {
+    background-color: #e62222;
+    border-color: #9e1515;
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, .28);
+  }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; color: #1b365d; }
+  /* Classic high-contrast Minesweeper number palette */
+  .n1 { color: #0000ff; } .n2 { color: #007b00; } .n3 { color: #e60000; } .n4 { color: #00007b; }
+  .n5 { color: #7b0000; } .n6 { color: #007b7b; } .n7 { color: #000000; } .n8 { color: #686868; }
 </style>
 </head>
 <body data-title-en="Minesweeper — Games — Emir Uçgun">
@@ -97,7 +179,7 @@
       <div class="panel">
         <div class="panel-top">
           <span class="lcd" id="minesLeft" aria-label="Kalan mayın" data-aria-en="Mines left">010</span>
-          <button class="face" id="face" type="button" aria-label="Yeni oyun" data-aria-en="New game">🙂</button>
+          <button class="face" id="face" type="button" data-mood="smile" aria-label="Yeni oyun" data-aria-en="New game"></button>
           <span class="lcd" id="clock" aria-label="Süre" data-aria-en="Time">000</span>
         </div>
         <div class="field" id="field"></div>
@@ -137,6 +219,10 @@ let started, finished, flagsPlaced, openedCount, seconds, clockTimer;
 let flagMode = false;
 let pressedButtons = [];
 
+function setFace(mood) {
+  face.dataset.mood = mood;
+}
+
 function clearPressed() {
   for (let i = 0; i < pressedButtons.length; i++) {
     pressedButtons[i].classList.remove('pressed');
@@ -155,7 +241,7 @@ function newGame(newLevel) {
   clearInterval(clockTimer);
   clearTimeout(pressTimer);
   clearPressed();
-  face.textContent = '🙂';
+  setFace('smile');
   statusText.textContent = '';
 
   document.querySelectorAll('[data-level]').forEach((button) => {
@@ -231,7 +317,7 @@ function openSquare(row, column) {
 function toggleFlag(square) {
   if (square.open || finished) return;
   square.flag = !square.flag;
-  square.button.textContent = square.flag ? '🚩' : '';
+  square.button.classList.toggle('flag', square.flag);
   flagsPlaced += square.flag ? 1 : -1;
   updateCounters();
   Oyun.sfx('place');
@@ -276,9 +362,9 @@ function checkWin() {
   if (!finished && openedCount === columns * rows - mines) {
     finished = true;
     clearInterval(clockTimer);
-    face.textContent = '😎';
+    setFace('cool');
     squares.flat().forEach((square) => {
-      if (square.mine) square.button.textContent = '🚩';
+      if (square.mine) square.button.classList.add('flag');
     });
     flagsPlaced = mines;
     updateCounters();
@@ -293,10 +379,13 @@ function checkWin() {
 function lose() {
   finished = true;
   clearInterval(clockTimer);
-  face.textContent = '😵';
+  setFace('dead');
   squares.flat().forEach((square) => {
-    if (square.mine && !square.flag) square.button.textContent = '💣';
-    if (!square.mine && square.flag) square.button.textContent = '❌';
+    if (square.mine && !square.flag) square.button.classList.add('open', 'mine');
+    if (!square.mine && square.flag) {
+      square.button.classList.remove('flag');
+      square.button.classList.add('open', 'wrong-flag');
+    }
   });
   Oyun.sfx('explode');
 }
@@ -353,7 +442,7 @@ function cancelPointerInteraction() {
   clearTimeout(pressTimer);
   clearPressed();
   pointerActive = false;
-  if (!finished) face.textContent = '🙂';
+  if (!finished) setFace('smile');
 }
 
 fieldBox.addEventListener('pointerdown', (event) => {
@@ -367,7 +456,7 @@ fieldBox.addEventListener('pointerdown', (event) => {
   downY = event.clientY;
 
   if (!finished) {
-    face.textContent = '😮';
+    setFace('oh');
     const [r, c] = where;
     const sq = squares[r][c];
     clearPressed();
@@ -392,7 +481,7 @@ fieldBox.addEventListener('pointerdown', (event) => {
       longPressDone = true;
       clearPressed();
       click(where[0], where[1], true);
-      if (!finished) face.textContent = '🙂';
+      if (!finished) setFace('smile');
       if (navigator.vibrate) navigator.vibrate(30);
     }, 400);
   }
@@ -404,14 +493,14 @@ fieldBox.addEventListener('pointermove', (event) => {
     pointerMoved = true;
     clearTimeout(pressTimer);
     clearPressed();
-    if (!finished) face.textContent = '🙂';
+    if (!finished) setFace('smile');
   }
 });
 
 fieldBox.addEventListener('pointerup', (event) => {
   clearTimeout(pressTimer);
   clearPressed();
-  if (!finished) face.textContent = '🙂';
+  if (!finished) setFace('smile');
   if (!pointerActive || event.pointerId !== downPointerId) return;
   pointerActive = false;
   const where = squareOf(event);

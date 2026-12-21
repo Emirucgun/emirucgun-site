@@ -68,7 +68,9 @@ const pen = canvas.getContext('2d');
 const startButton = document.getElementById('start');
 const COLUMNS = 10;
 const ROWS = 20;
-const CELL = 20;
+const CELL = 19;
+const WELL_X = 10;
+const WELL_Y = 10;
 const LOCK_DELAY = 350;
 const MAX_LOCK_MOVES = 8;
 const CLEAR_FLASH_MS = 220;
@@ -340,41 +342,264 @@ function frame(now) {
 
 /* ---------- Drawing ---------- */
 
-// One square with a small kilim pattern: a diamond with a hook-like cross inside.
+const KILIM_PALETTES = [
+  null,
+  { light: '#e55248', base: '#b3261e', dark: '#6d120d', motif: '#fdf2d6', accent: '#f0c048' }, // 1: madder red
+  { light: '#556fd1', base: '#283c8c', dark: '#131f52', motif: '#fdf2d6', accent: '#f2b830' }, // 2: indigo
+  { light: '#ffd45c', base: '#e0a11b', dark: '#8c5d06', motif: '#1d2d6b', accent: '#fff7de' }, // 3: saffron
+  { light: '#9e6238', base: '#6b3e1f', dark: '#3d200d', motif: '#f7e5c3', accent: '#cf382b' }, // 4: walnut
+  { light: '#c7427e', base: '#8e1b4f', dark: '#4f0a29', motif: '#fdf2d6', accent: '#f2c14e' }, // 5: pomegranate
+  { light: '#4cc7c1', base: '#1f8f8a', dark: '#0e4d4b', motif: '#fdf2d6', accent: '#1d2d6b' }, // 6: turquoise
+  { light: '#9fb03b', base: '#6b7a1f', dark: '#3c450d', motif: '#fdf2d6', accent: '#e8b339' }  // 7: olive
+];
+
+const loomBg = document.createElement('canvas');
+loomBg.width = canvas.width;
+loomBg.height = canvas.height;
+(function buildLoomBackdrop() {
+  const g = loomBg.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const wellW = COLUMNS * CELL;
+  const wellH = ROWS * CELL;
+  const frameW = WELL_X * 2 + wellW;
+
+  // Right-hand undyed wool tapestry panel
+  const woolGrad = g.createLinearGradient(frameW, 0, W, H);
+  woolGrad.addColorStop(0, '#f3e5c8');
+  woolGrad.addColorStop(1, '#e0cca3');
+  g.fillStyle = woolGrad;
+  g.fillRect(frameW, 0, W - frameW, H);
+
+  // Subtle woven linen grain on wool panel
+  g.fillStyle = 'rgba(122, 84, 46, 0.065)';
+  for (let y = 0; y < H; y += 3) g.fillRect(frameW, y, W - frameW, 1);
+  g.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  for (let x = frameW + 2; x < W; x += 4) g.fillRect(x, 0, 1, H);
+
+  // Decorative kilim tapestry border along right edge & bottom of wool panel
+  const stripeCols = ['#b3261e', '#283c8c', '#e0a11b', '#1f8f8a'];
+  for (let y = 4; y < H - 4; y += 8) {
+    g.fillStyle = stripeCols[(y / 8) % stripeCols.length];
+    g.fillRect(W - 5, y, 3, 6);
+  }
+  g.fillStyle = '#6b3e1f';
+  g.fillRect(W - 6, 0, 1, H);
+
+  // Decorative miniature woven kilim medallion in lower sidebar
+  const mx = frameW + Math.floor((W - frameW) / 2) - 2;
+  const my = 285;
+  g.fillStyle = '#d9c296';
+  g.fillRect(frameW + 9, 206, 70, 166);
+  g.strokeStyle = '#9c7848';
+  g.lineWidth = 1;
+  g.strokeRect(frameW + 9.5, 206.5, 69, 165);
+  // Stepped diamond sampler motif
+  const drawSamplerDiamond = (cx, cy, r, col) => {
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(cx, cy - r);
+    g.lineTo(cx + r, cy);
+    g.lineTo(cx, cy + r);
+    g.lineTo(cx - r, cy);
+    g.closePath();
+    g.fill();
+  };
+  drawSamplerDiamond(mx, my, 24, '#283c8c');
+  drawSamplerDiamond(mx, my, 18, '#b3261e');
+  drawSamplerDiamond(mx, my, 12, '#e0a11b');
+  drawSamplerDiamond(mx, my, 6, '#f3e5c8');
+  drawSamplerDiamond(mx, my, 2.5, '#1f8f8a');
+  drawSamplerDiamond(mx, my - 46, 11, '#1f8f8a');
+  drawSamplerDiamond(mx, my - 46, 6, '#f3e5c8');
+  drawSamplerDiamond(mx, my - 46, 2.5, '#b3261e');
+  drawSamplerDiamond(mx, my + 46, 11, '#1f8f8a');
+  drawSamplerDiamond(mx, my + 46, 6, '#f3e5c8');
+  drawSamplerDiamond(mx, my + 46, 2.5, '#b3261e');
+  // Subtle tassel fringe at bottom of sampler
+  g.fillStyle = '#b3261e';
+  for (let x = frameW + 13; x < frameW + 76; x += 6) {
+    g.fillRect(x, 372, 2, 10);
+  }
+
+  // Warm dark-wood & indigo carved loom frame around the well
+  const woodH = g.createLinearGradient(0, 0, frameW, 0);
+  woodH.addColorStop(0, '#4d2b16');
+  woodH.addColorStop(0.5, '#331c0e');
+  woodH.addColorStop(1, '#4a2915');
+  g.fillStyle = woodH;
+  g.fillRect(0, 0, frameW, H);
+
+  // Subtle wood grain & outer 3D bevel on loom posts
+  g.fillStyle = 'rgba(255, 214, 160, 0.16)';
+  g.fillRect(0, 0, frameW, 2);
+  g.fillRect(0, 0, 2, H);
+  g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  g.fillRect(frameW - 2, 0, 2, H);
+  g.fillRect(0, H - 2, frameW, 2);
+
+  // Indigo inlaid trim + gold warp-stitch dots along the loom beams
+  g.strokeStyle = '#1f2f6b';
+  g.lineWidth = 3;
+  g.strokeRect(WELL_X - 3.5, WELL_Y - 3.5, wellW + 7, wellH + 7);
+  g.strokeStyle = '#d9a441';
+  g.lineWidth = 1;
+  g.strokeRect(WELL_X - 1.5, WELL_Y - 1.5, wellW + 3, wellH + 3);
+
+  // Brass corner pegs on the wooden loom frame
+  const pegs = [[4, 4], [frameW - 6, 4], [4, H - 6], [frameW - 6, H - 6]];
+  for (const [px, py] of pegs) {
+    g.fillStyle = '#8a5d14';
+    g.fillRect(px, py, 3, 3);
+    g.fillStyle = '#ffdf85';
+    g.fillRect(px, py, 2, 2);
+  }
+
+  // Deep indigo-walnut woven well interior
+  const wellGrad = g.createLinearGradient(WELL_X, WELL_Y, WELL_X, WELL_Y + wellH);
+  wellGrad.addColorStop(0, '#161426');
+  wellGrad.addColorStop(0.5, '#1d1828');
+  wellGrad.addColorStop(1, '#14111e');
+  g.fillStyle = wellGrad;
+  g.fillRect(WELL_X, WELL_Y, wellW, wellH);
+
+  // Faint loom warp & weft grid threads inside the well
+  g.fillStyle = 'rgba(232, 200, 140, 0.045)';
+  for (let c = 1; c < COLUMNS; c++) {
+    g.fillRect(WELL_X + c * CELL, WELL_Y, 1, wellH);
+  }
+  g.fillStyle = 'rgba(232, 200, 140, 0.035)';
+  for (let r = 1; r < ROWS; r++) {
+    g.fillRect(WELL_X, WELL_Y + r * CELL, wellW, 1);
+  }
+})();
+
+// One kilim square with 3D bevel highlights, woven texture, and Anatolian geometric motif.
 function drawSquare(x, y, colour, size) {
   size = size || CELL;
-  pen.fillStyle = COLOURS[colour];
+  const pal = KILIM_PALETTES[colour];
+  if (!pal) return;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+
+  // Base wool fill
+  pen.fillStyle = pal.base;
   pen.fillRect(x, y, size, size);
-  pen.fillStyle = 'rgba(255,240,210,.75)';
-  pen.beginPath();
-  pen.moveTo(x + size / 2, y + 3);
-  pen.lineTo(x + size - 3, y + size / 2);
-  pen.lineTo(x + size / 2, y + size - 3);
-  pen.lineTo(x + 3, y + size / 2);
-  pen.closePath();
-  pen.fill();
-  pen.fillStyle = COLOURS[colour];
-  pen.fillRect(x + size / 2 - 1, y + 6, 2, size - 12);
-  pen.fillRect(x + 6, y + size / 2 - 1, size - 12, 2);
-  pen.strokeStyle = 'rgba(0,0,0,.35)';
+
+  // Subtle horizontal weft weave bands
+  pen.fillStyle = 'rgba(0, 0, 0, 0.1)';
+  for (let wy = y + 3; wy < y + size - 2; wy += 4) {
+    pen.fillRect(x + 2, wy, size - 4, 1);
+  }
+
+  // 16-bit 3D bevel highlights & shadow edges
+  pen.fillStyle = pal.light;
+  pen.fillRect(x, y, size, 2);
+  pen.fillRect(x, y, 2, size);
+  pen.fillStyle = 'rgba(255, 255, 255, 0.25)';
+  pen.fillRect(x + 1, y + 1, size - 2, 1);
+
+  pen.fillStyle = pal.dark;
+  pen.fillRect(x, y + size - 2, size, 2);
+  pen.fillRect(x + size - 2, y, 2, size);
+
+  // Inner stepped kilim motif unique to each dye colour
+  const r = Math.max(3, Math.floor(size * 0.31));
+  pen.fillStyle = pal.motif;
+  if (colour === 2 || colour === 5) {
+    // 8-pointed Anatolian star (yıldız)
+    pen.beginPath();
+    pen.moveTo(cx, cy - r - 1);
+    pen.lineTo(cx + r + 1, cy);
+    pen.lineTo(cx, cy + r + 1);
+    pen.lineTo(cx - r - 1, cy);
+    pen.closePath();
+    pen.fill();
+    pen.fillRect(cx - r + 1, cy - r + 1, (r - 1) * 2, (r - 1) * 2);
+    pen.fillStyle = pal.accent;
+    pen.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+  } else if (colour === 3 || colour === 6) {
+    // Stepped nested diamond (göz / su yolu)
+    pen.beginPath();
+    pen.moveTo(cx, cy - r - 1);
+    pen.lineTo(cx + r + 1, cy);
+    pen.lineTo(cx, cy + r + 1);
+    pen.lineTo(cx - r - 1, cy);
+    pen.closePath();
+    pen.fill();
+    pen.fillStyle = pal.base;
+    pen.beginPath();
+    pen.moveTo(cx, cy - Math.max(2, r - 2));
+    pen.lineTo(cx + Math.max(2, r - 2), cy);
+    pen.lineTo(cx, cy + Math.max(2, r - 2));
+    pen.lineTo(cx - Math.max(2, r - 2), cy);
+    pen.closePath();
+    pen.fill();
+    pen.fillStyle = pal.accent;
+    pen.fillRect(cx - 1, cy - 1, 2, 2);
+  } else {
+    // Classic hooked diamond & stepped corner pips (elibelinde / koçboynuzu)
+    pen.beginPath();
+    pen.moveTo(cx, cy - r);
+    pen.lineTo(cx + r, cy);
+    pen.lineTo(cx, cy + r);
+    pen.lineTo(cx - r, cy);
+    pen.closePath();
+    pen.fill();
+    pen.fillStyle = pal.base;
+    pen.fillRect(cx - 1, cy - Math.max(2, r - 2), 2, Math.max(4, (r - 2) * 2));
+    pen.fillRect(cx - Math.max(2, r - 2), cy - 1, Math.max(4, (r - 2) * 2), 2);
+    pen.fillStyle = pal.accent;
+    pen.fillRect(cx - 1, cy - 1, 2, 2);
+    if (size >= 18) {
+      pen.fillStyle = pal.motif;
+      pen.fillRect(x + 3, y + 3, 2, 2);
+      pen.fillRect(x + size - 5, y + 3, 2, 2);
+      pen.fillRect(x + 3, y + size - 5, 2, 2);
+      pen.fillRect(x + size - 5, y + size - 5, 2, 2);
+    }
+  }
+
+  // Crisp outer woven seam
+  pen.strokeStyle = 'rgba(18, 10, 6, 0.45)';
+  pen.lineWidth = 1;
   pen.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
 }
 
 function drawMiniPiece(p, boxX, boxY, boxW, boxH, dimmed) {
-  pen.fillStyle = '#e7d7b8';
+  // Cozy wool-bordered recessed loom box
+  pen.fillStyle = '#5c351c';
+  pen.fillRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4);
+
+  // Woven kilim stitch border around the preview panel
+  const stitches = ['#b3261e', '#e0a11b', '#283c8c', '#1f8f8a'];
+  for (let i = 0; i < boxW + 4; i += 6) {
+    pen.fillStyle = stitches[(i / 6) % stitches.length];
+    pen.fillRect(boxX - 2 + i, boxY - 2, Math.min(4, boxW + 4 - i), 2);
+    pen.fillRect(boxX - 2 + i, boxY + boxH, Math.min(4, boxW + 4 - i), 2);
+  }
+  for (let j = 0; j < boxH; j += 6) {
+    pen.fillStyle = stitches[(j / 6) % stitches.length];
+    pen.fillRect(boxX - 2, boxY + j, 2, Math.min(4, boxH - j));
+    pen.fillRect(boxX + boxW, boxY + j, 2, Math.min(4, boxH - j));
+  }
+
+  // Deep felt interior
+  pen.fillStyle = '#201826';
   pen.fillRect(boxX, boxY, boxW, boxH);
-  pen.strokeStyle = '#c5ae83';
+  pen.strokeStyle = 'rgba(255, 232, 185, 0.25)';
   pen.lineWidth = 1;
   pen.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
+
   if (!p) return;
-  const size = 16;
+  const size = 14;
   const pw = p.shape[0].length * size;
   const ph = p.shape.length * size;
   const ox = Math.floor(boxX + (boxW - pw) / 2);
   const oy = Math.floor(boxY + (boxH - ph) / 2);
   if (dimmed) {
     pen.save();
-    pen.globalAlpha = 0.4;
+    pen.globalAlpha = 0.38;
   }
   p.shape.forEach((line, r) => line.forEach((filled, c) => {
     if (filled) drawSquare(ox + c * size, oy + r * size, p.colour, size);
@@ -382,62 +607,94 @@ function drawMiniPiece(p, boxX, boxY, boxW, boxH, dimmed) {
   if (dimmed) pen.restore();
 }
 
-function draw() {
-  pen.fillStyle = '#f3e7cf';                            // undyed wool
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.fillStyle = '#2b1d14';                            // the well
-  pen.fillRect(0, 0, COLUMNS * CELL, ROWS * CELL);
+function drawPanelHeading(label, x, y, w) {
+  pen.fillStyle = '#4a2915';
+  pen.fillRect(x - 2, y - 13, w + 4, 16);
+  pen.fillStyle = '#d9a441';
+  pen.fillRect(x - 2, y + 2, w + 4, 1);
+  pen.fillStyle = '#fdf2d6';
+  pen.font = 'bold 11px Verdana, sans-serif';
+  pen.textAlign = 'center';
+  pen.fillText(label, x + w / 2, y - 1);
+}
 
+function draw() {
+  pen.drawImage(loomBg, 0, 0);
+
+  // Landed kilim stack
   well.forEach((row, r) => row.forEach((colour, c) => {
-    if (colour) drawSquare(c * CELL, r * CELL, colour);
+    if (colour) drawSquare(WELL_X + c * CELL, WELL_Y + r * CELL, colour);
   }));
 
+  // Golden weave flash on clearing rows
   if (state === 'clearing' && clearingRows.length) {
     const phase = Math.sin((clearTimer / CLEAR_FLASH_MS) * Math.PI * 3);
-    const alpha = 0.5 + 0.45 * Math.abs(phase);
+    const alpha = 0.55 + 0.4 * Math.abs(phase);
     clearingRows.forEach((r) => {
+      const ry = WELL_Y + r * CELL;
       pen.fillStyle = `rgba(255, 224, 102, ${alpha.toFixed(2)})`;
-      pen.fillRect(0, r * CELL, COLUMNS * CELL, CELL);
-      pen.fillStyle = 'rgba(255, 255, 230, 0.55)';
-      pen.fillRect(0, r * CELL + 5, COLUMNS * CELL, CELL - 10);
+      pen.fillRect(WELL_X, ry, COLUMNS * CELL, CELL);
+      pen.fillStyle = 'rgba(255, 252, 232, 0.7)';
+      pen.fillRect(WELL_X, ry + 5, COLUMNS * CELL, CELL - 10);
     });
   }
 
   if (state === 'playing' || state === 'paused') {
-    // A faint shadow where the piece will land
+    // Subtle woven ghost outline where the piece will land
     let ghostRow = piece.row;
     while (fits(piece.shape, ghostRow + 1, piece.column)) ghostRow++;
-    pen.fillStyle = 'rgba(255,255,255,.12)';
     piece.shape.forEach((line, r) => line.forEach((filled, c) => {
-      if (filled) pen.fillRect((piece.column + c) * CELL, (ghostRow + r) * CELL, CELL, CELL);
+      if (!filled) return;
+      const gx = WELL_X + (piece.column + c) * CELL;
+      const gy = WELL_Y + (ghostRow + r) * CELL;
+      pen.fillStyle = 'rgba(253, 242, 214, 0.1)';
+      pen.fillRect(gx + 1, gy + 1, CELL - 2, CELL - 2);
+      pen.strokeStyle = 'rgba(253, 242, 214, 0.35)';
+      pen.lineWidth = 1;
+      pen.strokeRect(gx + 1.5, gy + 1.5, CELL - 3, CELL - 3);
     }));
+
+    // Active falling kilim piece
     piece.shape.forEach((line, r) => line.forEach((filled, c) => {
-      if (filled && piece.row + r >= 0) drawSquare((piece.column + c) * CELL, (piece.row + r) * CELL, piece.colour);
+      if (filled && piece.row + r >= 0) {
+        drawSquare(WELL_X + (piece.column + c) * CELL, WELL_Y + (piece.row + r) * CELL, piece.colour);
+      }
     }));
   }
 
-  // The right-hand wool panel: Next and Hold
-  pen.fillStyle = '#6b3e1f';
-  pen.font = 'bold 12px Verdana, sans-serif';
-  pen.textAlign = 'left';
-  pen.fillText(Oyun.t('Sıradaki', 'Next'), 212, 22);
-  drawMiniPiece(next, 212, 30, 76, 54, false);
+  // Cozy wool-bordered Next and Hold preview panels
+  const panelX = WELL_X * 2 + COLUMNS * CELL + 8;
+  const panelW = 70;
+  drawPanelHeading(Oyun.t('Sıradaki', 'Next'), panelX, 26, panelW);
+  drawMiniPiece(next, panelX, 32, panelW, 56, false);
 
-  pen.fillStyle = '#6b3e1f';
-  pen.fillText(Oyun.t('Beklet', 'Hold'), 212, 108);
-  drawMiniPiece(heldPiece, 212, 116, 76, 54, !canHold);
+  drawPanelHeading(Oyun.t('Beklet', 'Hold'), panelX, 114, panelW);
+  drawMiniPiece(heldPiece, panelX, 120, panelW, 56, !canHold);
+  pen.textAlign = 'left';
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, canvas.height / 2 - 40, COLUMNS * CELL, 80);
+  const wellW = COLUMNS * CELL;
+  const cx = WELL_X + wellW / 2;
+  const cy = canvas.height / 2;
+  pen.fillStyle = 'rgba(20, 12, 8, 0.86)';
+  pen.fillRect(WELL_X + 4, cy - 44, wellW - 8, 88);
+  pen.strokeStyle = '#d9a441';
+  pen.lineWidth = 2;
+  pen.strokeRect(WELL_X + 5, cy - 43, wellW - 10, 86);
+  pen.strokeStyle = 'rgba(179, 38, 30, 0.85)';
+  pen.lineWidth = 1;
+  pen.strokeRect(WELL_X + 8, cy - 40, wellW - 16, 80);
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
-  pen.font = 'bold 20px "Courier New", monospace';
-  pen.fillText(big, COLUMNS * CELL / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
-  pen.font = '12px "Courier New", monospace';
-  pen.fillText(small, COLUMNS * CELL / 2, canvas.height / 2 + 20);
+  pen.font = 'bold 18px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  pen.fillText(big, cx + 1, cy - 3);
+  pen.fillStyle = '#ffe066';
+  pen.fillText(big, cx, cy - 4);
+  pen.fillStyle = '#fdf2d6';
+  pen.font = '11px "Courier New", monospace';
+  pen.fillText(small, cx, cy + 20);
 }
 
 /* ---------- Keys and buttons ---------- */

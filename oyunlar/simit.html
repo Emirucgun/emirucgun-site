@@ -372,9 +372,94 @@ function frame(now) {
 
 /* ---------- Drawing ---------- */
 
+// Pre-render the dark-blue tiled floor & İznik ceramic tile maze walls once for crisp 60fps
+const mazeCanvas = document.createElement('canvas');
+mazeCanvas.width = canvas.width;
+mazeCanvas.height = canvas.height;
+(function buildMazeTiles() {
+  const m = mazeCanvas.getContext('2d');
+  m.fillStyle = '#041024';
+  m.fillRect(0, 0, canvas.width, canvas.height);
+
+  const isWall = (r, c) => MAZE[r] !== undefined && MAZE[r][c] === '#';
+
+  MAZE.forEach((line, row) => {
+    line.split('').forEach((c, col) => {
+      const x = col * CELL;
+      const y = row * CELL;
+      if (c === '#') {
+        // Cobalt ceramic tile base gradient
+        const grad = m.createLinearGradient(x, y, x + CELL, y + CELL);
+        grad.addColorStop(0, '#225ba3');
+        grad.addColorStop(0.55, '#16427d');
+        grad.addColorStop(1, '#0e2d59');
+        m.fillStyle = grad;
+        m.fillRect(x, y, CELL, CELL);
+
+        // Context-aware 3D tile bevels along exposed edges
+        const topOpen = !isWall(row - 1, col);
+        const botOpen = !isWall(row + 1, col);
+        const leftOpen = !isWall(row, col - 1);
+        const rightOpen = !isWall(row, col + 1);
+
+        m.fillStyle = topOpen ? '#6ef2ec' : 'rgba(94, 218, 224, 0.22)';
+        m.fillRect(x, y, CELL, topOpen ? 2 : 1);
+        m.fillStyle = leftOpen ? '#55ded9' : 'rgba(94, 218, 224, 0.18)';
+        m.fillRect(x, y, leftOpen ? 2 : 1, CELL);
+        m.fillStyle = botOpen ? '#071733' : 'rgba(4, 15, 36, 0.55)';
+        m.fillRect(x, y + CELL - (botOpen ? 2 : 1), CELL, botOpen ? 2 : 1);
+        m.fillStyle = rightOpen ? '#091c3d' : 'rgba(4, 15, 36, 0.5)';
+        m.fillRect(x + CELL - (rightOpen ? 2 : 1), y, rightOpen ? 2 : 1, CELL);
+
+        // Crisp turquoise İznik inner border
+        m.strokeStyle = '#38ccc6';
+        m.lineWidth = 1;
+        m.strokeRect(x + 3.5, y + 3.5, CELL - 7, CELL - 7);
+
+        // Centered İznik diamond rosette motif
+        const cx = x + CELL / 2;
+        const cy = y + CELL / 2;
+        m.fillStyle = '#0d2b57';
+        m.beginPath();
+        m.moveTo(cx, cy - 4.8);
+        m.lineTo(cx + 4.8, cy);
+        m.lineTo(cx, cy + 4.8);
+        m.lineTo(cx - 4.8, cy);
+        m.closePath();
+        m.fill();
+
+        m.strokeStyle = '#62ebe4';
+        m.lineWidth = 1;
+        m.beginPath();
+        m.moveTo(cx, cy - 3.6);
+        m.lineTo(cx + 3.6, cy);
+        m.lineTo(cx, cy + 3.6);
+        m.lineTo(cx - 3.6, cy);
+        m.closePath();
+        m.stroke();
+
+        // Ivory ceramic center dot
+        m.fillStyle = '#d7faf7';
+        m.fillRect(cx - 1, cy - 1, 2, 2);
+      } else {
+        // Dark-blue tiled floor (slightly richer inside the seagulls' nest)
+        const isNest = c === 'G';
+        m.fillStyle = isNest ? '#091b3b' : ((row + col) % 2 ? '#071730' : '#051226');
+        m.fillRect(x, y, CELL, CELL);
+        m.strokeStyle = isNest ? 'rgba(92, 160, 235, 0.16)' : 'rgba(56, 132, 212, 0.1)';
+        m.lineWidth = 1;
+        m.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
+        if (!isNest) {
+          m.fillStyle = 'rgba(72, 180, 220, 0.08)';
+          m.fillRect(x + 2, y + 2, 1.5, 1.5);
+        }
+      }
+    });
+  });
+})();
+
 function draw() {
-  pen.fillStyle = '#04122b';                       // night over the Bosphorus
-  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(mazeCanvas, 0, 0);
 
   const nestWarning = gulls.some((g) => g.inNest && clock >= g.leaveAt - 0.6);
 
@@ -382,23 +467,30 @@ function draw() {
     line.split('').forEach((c, col) => {
       const x = col * CELL;
       const y = row * CELL;
-      if (c === '#') {                             // walls: blue tiles with a turquoise edge (like çini)
-        pen.fillStyle = '#1d4e89';
-        pen.fillRect(x, y, CELL, CELL);
-        pen.strokeStyle = '#40c4c0';
-        pen.strokeRect(x + 2.5, y + 2.5, CELL - 5, CELL - 5);
-      } else if (c === '-') {
+      if (c === '-') {
         const doorFlash = nestWarning && Math.floor(clock * 10) % 2;
-        pen.fillStyle = doorFlash ? '#ff5533' : '#c9a227';
-        pen.fillRect(x, y + CELL / 2 - 2, CELL, 4);
+        pen.fillStyle = doorFlash ? '#ff6438' : '#e0b338';
+        pen.fillRect(x, y + CELL / 2 - 2.5, CELL, 5);
+        pen.fillStyle = doorFlash ? '#ffe082' : '#fff0a8';
+        pen.fillRect(x + 1, y + CELL / 2 - 1.5, CELL - 2, 1.5);
+        pen.fillStyle = '#6b490c';
+        pen.fillRect(x, y + CELL / 2 + 1.5, CELL, 1.5);
       }
       const f = food[row] && food[row][col];
-      if (f === '.') {                             // a sesame seed
-        pen.fillStyle = '#f3e3b5';
+      if (f === '.') {                             // a plump toasted sesame seed
+        const sx = x + CELL / 2;
+        const sy = y + CELL / 2;
+        pen.fillStyle = '#c49345';
         pen.beginPath();
-        pen.ellipse(x + CELL / 2, y + CELL / 2, 2.2, 3.2, 0.5, 0, Math.PI * 2);
+        pen.ellipse(sx + 0.5, sy + 0.7, 2.3, 3.3, 0.5, 0, Math.PI * 2);
         pen.fill();
-      } else if (f === 'o') {                      // a tulip-shaped tea glass
+        pen.fillStyle = '#faecc2';
+        pen.beginPath();
+        pen.ellipse(sx, sy, 2.1, 3.1, 0.5, 0, Math.PI * 2);
+        pen.fill();
+        pen.fillStyle = '#ffffff';
+        pen.fillRect(sx - 1, sy - 1.5, 1.2, 1.2);
+      } else if (f === 'o') {                      // a glowing steaming ince belli tea glass
         drawTea(x + CELL / 2, y + CELL / 2);
       }
     });
@@ -417,7 +509,7 @@ function draw() {
     const g = position(gull);
     const flap = Math.sin(clock * 14 + gull.style * 2);
     const warnBob = gull.inNest && clock >= gull.leaveAt - 0.6 ? Math.sin(clock * 28) * 1.5 : 0;
-    drawGull(g.x, g.y + warnBob, scared ? (blink ? '#fff' : '#7aa7ff') : gull.colour, gull.dir === 'left', flap);
+    drawGull(g.x, g.y + warnBob, scared ? (blink ? '#fff' : '#7aa7ff') : gull.colour, gull.dir === 'left', flap, scared, blink);
   });
 
   if (dyingUntil > 0 && deathPos) {
@@ -454,101 +546,348 @@ function draw() {
 }
 
 function drawBonus(x, y, kind) {
+  const pulse = 0.5 + 0.5 * Math.sin(clock * 6);
+  const aura = pen.createRadialGradient(x, y, 1, x, y, 11 + pulse * 2);
+  aura.addColorStop(0, kind === 'cheese' ? 'rgba(255, 224, 90, 0.38)' : 'rgba(130, 220, 160, 0.34)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  pen.fillStyle = aura;
+  pen.beginPath();
+  pen.arc(x, y, 12, 0, Math.PI * 2);
+  pen.fill();
+
   if (kind === 'cheese') {
-    // Beyaz peynir / kaşar wedge
-    pen.fillStyle = '#ffd94a';
+    // Beyaz peynir / kaşar wedge with warm shading
+    const grad = pen.createLinearGradient(x - 7, y - 6, x + 7, y + 6);
+    grad.addColorStop(0, '#fff29e');
+    grad.addColorStop(0.55, '#ffd43b');
+    grad.addColorStop(1, '#d99812');
+    pen.fillStyle = grad;
     pen.beginPath();
     pen.moveTo(x - 7, y + 5);
     pen.lineTo(x + 7, y + 5);
     pen.lineTo(x + 4, y - 6);
     pen.closePath();
     pen.fill();
-    pen.strokeStyle = '#c88f12';
+    pen.strokeStyle = '#996507';
     pen.lineWidth = 1;
     pen.stroke();
-    pen.fillStyle = '#d49b1a';
+    pen.fillStyle = '#c4830c';
     pen.beginPath();
     pen.arc(x - 1, y + 2, 1.5, 0, Math.PI * 2);
     pen.arc(x + 3, y, 1.2, 0, Math.PI * 2);
     pen.fill();
   } else {
     // Shiny black olive with tiny green leaf
-    pen.fillStyle = '#2b2438';
+    const grad = pen.createRadialGradient(x - 2, y - 1, 1, x, y + 1, 7);
+    grad.addColorStop(0, '#5a4e73');
+    grad.addColorStop(0.5, '#2b223b');
+    grad.addColorStop(1, '#120d1a');
+    pen.fillStyle = grad;
     pen.beginPath();
     pen.ellipse(x, y + 1, 5, 6.5, 0.25, 0, Math.PI * 2);
     pen.fill();
-    pen.fillStyle = '#7e7496';
+    pen.fillStyle = '#b4a8cf';
     pen.beginPath();
-    pen.ellipse(x - 1.5, y - 1, 1.3, 2.5, 0.25, 0, Math.PI * 2);
+    pen.ellipse(x - 1.7, y - 1.2, 1.2, 2.3, 0.25, 0, Math.PI * 2);
     pen.fill();
-    pen.fillStyle = '#48c75e';
+    pen.fillStyle = '#4be06b';
     pen.beginPath();
-    pen.ellipse(x + 3.5, y - 5.5, 3, 1.5, -0.5, 0, Math.PI * 2);
+    pen.ellipse(x + 3.5, y - 5.5, 3.2, 1.6, -0.5, 0, Math.PI * 2);
     pen.fill();
   }
 }
 
 function drawTea(x, y) {
-  pen.fillStyle = '#b5271b';                       // the tea
+  const pulse = 0.5 + 0.5 * Math.sin(clock * 5.5 + x * 0.1);
+
+  // Warm ruby-gold power-up glow
+  const glow = pen.createRadialGradient(x, y + 1, 2, x, y + 1, 11.5 + pulse * 2.5);
+  glow.addColorStop(0, `rgba(255, 130, 70, ${0.42 + pulse * 0.18})`);
+  glow.addColorStop(0.55, `rgba(220, 50, 35, ${0.18 + pulse * 0.08})`);
+  glow.addColorStop(1, 'rgba(220, 50, 35, 0)');
+  pen.fillStyle = glow;
   pen.beginPath();
-  pen.moveTo(x - 5, y - 4);
-  pen.quadraticCurveTo(x - 2, y + 1, x - 4, y + 7);
-  pen.lineTo(x + 4, y + 7);
-  pen.quadraticCurveTo(x + 2, y + 1, x + 5, y - 4);
+  pen.arc(x, y + 1, 13.5, 0, Math.PI * 2);
+  pen.fill();
+
+  // Animated rising steam wisps
+  pen.save();
+  pen.strokeStyle = `rgba(255, 248, 232, ${0.45 + pulse * 0.25})`;
+  pen.lineWidth = 1.1;
+  pen.lineCap = 'round';
+  for (let i = -1; i <= 1; i += 2) {
+    const phase = (clock * 2.4 + (i > 0 ? 0.5 : 0)) % 1;
+    const sy = y - 6.5 - phase * 5;
+    const sx = x + i * 2.2 + Math.sin(clock * 6 + i) * 1.1;
+    pen.globalAlpha = (1 - phase) * 0.75;
+    pen.beginPath();
+    pen.moveTo(sx, sy + 2.5);
+    pen.quadraticCurveTo(sx + i * 1.4, sy + 1, sx, sy - 1.5);
+    pen.stroke();
+  }
+  pen.restore();
+
+  // İnce belli (tulip-shaped) glass silhouette filled with rich crimson Turkish tea
+  const teaGrad = pen.createLinearGradient(x - 5, y - 4, x + 5, y + 7);
+  teaGrad.addColorStop(0, '#e33b22');
+  teaGrad.addColorStop(0.45, '#b51d14');
+  teaGrad.addColorStop(1, '#5e0a07');
+  pen.fillStyle = teaGrad;
+  pen.beginPath();
+  pen.moveTo(x - 5, y - 4.5);
+  pen.quadraticCurveTo(x - 2.3, y + 0.5, x - 4.6, y + 6.5);
+  pen.lineTo(x + 4.6, y + 6.5);
+  pen.quadraticCurveTo(x + 2.3, y + 0.5, x + 5, y - 4.5);
   pen.closePath();
   pen.fill();
-  pen.fillStyle = '#e8c547';                       // gold rim and saucer
-  pen.fillRect(x - 6, y - 6, 12, 2);
-  pen.fillRect(x - 7, y + 7, 14, 2);
+
+  // Glass outline & bright left specular highlight
+  pen.strokeStyle = 'rgba(255, 240, 210, 0.65)';
+  pen.lineWidth = 0.9;
+  pen.stroke();
+  pen.fillStyle = 'rgba(255, 230, 195, 0.55)';
+  pen.beginPath();
+  pen.moveTo(x - 3.6, y - 3.2);
+  pen.quadraticCurveTo(x - 1.9, y + 0.5, x - 3.2, y + 4.8);
+  pen.lineTo(x - 2.1, y + 4.8);
+  pen.quadraticCurveTo(x - 0.9, y + 0.5, x - 2.4, y - 3.2);
+  pen.closePath();
+  pen.fill();
+
+  // Gold rim and ornate saucer
+  pen.fillStyle = '#ffe066';
+  pen.fillRect(x - 5.5, y - 5.6, 11, 1.7);
+  pen.fillStyle = '#d49d22';
+  pen.beginPath();
+  pen.ellipse(x, y + 7.2, 7.2, 1.8, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#fff0a8';
+  pen.fillRect(x - 5.2, y + 6.4, 10.4, 1);
+  pen.lineWidth = 1;
 }
 
 function drawSimit(x, y, angle, ringColor) {
-  pen.strokeStyle = ringColor || '#b86b25';        // the ring of the simit
-  pen.lineWidth = 6;
+  const rot = angle || 0;
+  pen.save();
+  pen.translate(x, y);
+
+  // Soft shadow underneath the simit
+  pen.fillStyle = 'rgba(0, 0, 0, 0.42)';
   pen.beginPath();
-  pen.arc(x, y, 6.5, 0, Math.PI * 2);
+  pen.arc(0, 1.6, 9.2, 0, Math.PI * 2);
+  pen.fill();
+
+  pen.rotate(rot);
+
+  // Outer crust dark outline
+  pen.strokeStyle = ringColor ? '#5c1414' : '#6e340a';
+  pen.lineWidth = 7.4;
+  pen.beginPath();
+  pen.arc(0, 0, 6.2, 0, Math.PI * 2);
   pen.stroke();
-  pen.lineWidth = 1;
-  pen.fillStyle = '#fff4d0';                       // sesame on top
-  const offset = angle || 0;
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4 + 0.3 + offset;
-    pen.fillRect(x + Math.cos(a) * 6.5 - 0.5, y + Math.sin(a) * 6.5 - 0.5, 1.5, 1.5);
+
+  // Rich baked golden-brown simit body
+  const crustGrad = pen.createRadialGradient(-2, -2, 2, 0, 0, 10);
+  if (ringColor) {
+    crustGrad.addColorStop(0, ringColor);
+    crustGrad.addColorStop(1, ringColor);
+  } else {
+    crustGrad.addColorStop(0, '#f5b856');
+    crustGrad.addColorStop(0.55, '#cf7a24');
+    crustGrad.addColorStop(1, '#944a10');
   }
+  pen.strokeStyle = crustGrad;
+  pen.lineWidth = 5.6;
+  pen.beginPath();
+  pen.arc(0, 0, 6.2, 0, Math.PI * 2);
+  pen.stroke();
+
+  // Braided twist ridges around the ring
+  if (!ringColor) {
+    pen.strokeStyle = '#7d3b0b';
+    pen.lineWidth = 1.2;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const x1 = Math.cos(a) * 3.7;
+      const y1 = Math.sin(a) * 3.7;
+      const x2 = Math.cos(a + 0.34) * 8.6;
+      const y2 = Math.sin(a + 0.34) * 8.6;
+      pen.beginPath();
+      pen.moveTo(x1, y1);
+      pen.lineTo(x2, y2);
+      pen.stroke();
+    }
+    // Warm golden highlight along the crown of the braid
+    pen.strokeStyle = 'rgba(255, 224, 148, 0.45)';
+    pen.lineWidth = 1.4;
+    pen.beginPath();
+    pen.arc(0, 0, 6.1, -Math.PI * 0.85, Math.PI * 0.25);
+    pen.stroke();
+  }
+
+  // Crisp toasted sesame seeds studded around the simit
+  for (let i = 0; i < 10; i++) {
+    const a = i * (Math.PI * 2 / 10) + 0.2;
+    const rad = i % 2 === 0 ? 6.6 : 5.4;
+    const sx = Math.cos(a) * rad;
+    const sy = Math.sin(a) * rad;
+    pen.save();
+    pen.translate(sx, sy);
+    pen.rotate(a + 0.6);
+    pen.fillStyle = '#fff5d1';
+    pen.fillRect(-1.1, -0.65, 2.2, 1.3);
+    pen.restore();
+  }
+
+  pen.restore();
+  pen.lineWidth = 1;
 }
 
-function drawGull(x, y, colour, facingLeft, flap) {
-  const s = facingLeft ? -1 : 1;                   // mirror the bird when it flies left
-  const wingTilt = (-0.4 + (flap || 0) * 0.35) * s;
-  const wingY = y - 1 + (flap || 0) * 1.4;
-  pen.fillStyle = colour;                          // body
+function drawGull(x, y, colour, facingLeft, flap, isScared, isBlink) {
+  const s = facingLeft ? -1 : 1;
+  const f = flap || 0;
+  const scared = Boolean(isScared);
+
+  pen.save();
+  pen.translate(x, y);
+
+  // Scared glowing-blue aura
+  if (scared) {
+    const glow = pen.createRadialGradient(0, 0, 2, 0, 0, 14);
+    glow.addColorStop(0, isBlink ? 'rgba(220, 240, 255, 0.55)' : 'rgba(65, 165, 255, 0.52)');
+    glow.addColorStop(1, 'rgba(50, 130, 255, 0)');
+    pen.fillStyle = glow;
+    pen.beginPath();
+    pen.arc(0, 0, 14, 0, Math.PI * 2);
+    pen.fill();
+  }
+
+  // Soft shadow
+  pen.fillStyle = 'rgba(0, 0, 0, 0.35)';
   pen.beginPath();
-  pen.ellipse(x, y + 1, 8, 6, 0, 0, Math.PI * 2);
+  pen.ellipse(0, 7.5, 7.5, 2.4, 0, 0, Math.PI * 2);
   pen.fill();
-  pen.fillStyle = '#8a96a3';                       // wing
+
+  pen.scale(s, 1);
+
+  const bodyTop = scared ? (isBlink ? '#f2f9ff' : '#7ec4ff') : colour;
+  const bodyBot = scared ? (isBlink ? '#b5dcff' : '#2f72e0') : '#c2cedb';
+  const wingMain = scared ? (isBlink ? '#d6ecff' : '#4a93ff') : '#8fa0b2';
+  const wingTip = scared ? (isBlink ? '#7aa7e0' : '#1b4799') : '#3b4a59';
+
+  // Far back wing
+  const backWingY = -4 - f * 5.5;
+  pen.fillStyle = wingTip;
   pen.beginPath();
-  pen.ellipse(x - 2 * s, wingY, 5, 3, wingTilt, 0, Math.PI * 2);
+  pen.moveTo(-2, -1);
+  pen.quadraticCurveTo(-5, backWingY - 2, -10, backWingY);
+  pen.lineTo(-4, 1);
+  pen.closePath();
   pen.fill();
-  pen.fillStyle = '#f2b705';                       // beak
+
+  // Tail feathers
+  pen.fillStyle = bodyBot;
   pen.beginPath();
-  pen.moveTo(x + 7 * s, y - 2);
-  pen.lineTo(x + 11 * s, y);
-  pen.lineTo(x + 7 * s, y + 1);
+  pen.moveTo(-6, 0);
+  pen.lineTo(-11, -2.5);
+  pen.lineTo(-10, 2.5);
+  pen.closePath();
   pen.fill();
-  pen.fillStyle = '#000';                          // eye
-  pen.fillRect(x + 4 * s - 1, y - 3, 2, 2);
+
+  // Plump shaded body
+  const bGrad = pen.createLinearGradient(0, -6, 0, 7);
+  bGrad.addColorStop(0, bodyTop);
+  bGrad.addColorStop(1, bodyBot);
+  pen.fillStyle = bGrad;
+  pen.beginPath();
+  pen.ellipse(0.5, 0.8, 8.2, 5.8, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = scared ? '#163c80' : '#4a5a6b';
+  pen.lineWidth = 0.9;
+  pen.stroke();
+
+  // Head crest
+  pen.fillStyle = bodyTop;
+  pen.beginPath();
+  pen.arc(5, -2.5, 4.2, 0, Math.PI * 2);
+  pen.fill();
+
+  // Foreground animated flapping wing with shaded wingtip
+  const frontWingY = -1.5 + f * 6.5;
+  pen.fillStyle = wingMain;
+  pen.beginPath();
+  pen.moveTo(2, -1);
+  pen.quadraticCurveTo(-3, frontWingY - 2, -9.5, frontWingY);
+  pen.quadraticCurveTo(-4, 3.2, 1.5, 2.5);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = wingTip;
+  pen.beginPath();
+  pen.moveTo(-4.5, frontWingY * 0.65);
+  pen.lineTo(-9.8, frontWingY);
+  pen.lineTo(-5.5, frontWingY * 0.45 + 2.2);
+  pen.closePath();
+  pen.fill();
+
+  // Orange beak (paler/trembling when scared)
+  pen.fillStyle = scared ? '#ffd166' : '#ff8c1a';
+  pen.beginPath();
+  pen.moveTo(8, -3.5);
+  pen.lineTo(13, -1.2);
+  pen.lineTo(8, 0.8);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = scared ? '#c98a18' : '#cc5500';
+  pen.beginPath();
+  pen.moveTo(8, -1);
+  pen.lineTo(12.2, -1.2);
+  pen.lineTo(8, 0.8);
+  pen.closePath();
+  pen.fill();
+
+  // Expressive eye (wide startled eyes when scared)
+  if (scared) {
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(5.8, -3.2, 2.1, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#0c1f4d';
+    pen.fillRect(5.5, -3.7, 1.4, 1.4);
+  } else {
+    pen.fillStyle = '#0e1721';
+    pen.beginPath();
+    pen.arc(5.8, -3.2, 1.5, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#ffffff';
+    pen.fillRect(6.1, -4.1, 0.9, 0.9);
+  }
+
+  pen.restore();
+  pen.lineWidth = 1;
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, canvas.height / 2 - 46, canvas.width, 92);
+  const boxY = canvas.height / 2 - 48;
+  pen.save();
+  pen.fillStyle = 'rgba(4, 16, 38, 0.86)';
+  pen.fillRect(0, boxY, canvas.width, 96);
+  pen.fillStyle = '#40d6cf';
+  pen.fillRect(0, boxY, canvas.width, 2);
+  pen.fillRect(0, boxY + 94, canvas.width, 2);
+  pen.fillStyle = '#e0b338';
+  pen.fillRect(0, boxY + 4, canvas.width, 1);
+  pen.fillRect(0, boxY + 91, canvas.width, 1);
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
-  pen.font = 'bold 24px "Courier New", monospace';
+  pen.font = 'bold 23px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffe54c';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#e2f4ff';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
+  pen.restore();
 }
 
 /* ---------- Buttons and keys ---------- */

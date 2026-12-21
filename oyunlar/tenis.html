@@ -184,47 +184,213 @@ function frame(now) {
   rafId = requestAnimationFrame(frame);
 }
 
-function draw() {
-  pen.fillStyle = '#1f6f4a';                          // the green table
-  pen.fillRect(0, 0, W, H);
-  pen.strokeStyle = '#fff';
-  pen.lineWidth = 3;
-  pen.strokeRect(1.5, 1.5, W - 3, H - 3);
-  pen.lineWidth = 1;
-  pen.beginPath();
-  pen.moveTo(0, H / 2);
-  pen.lineTo(W, H / 2);
-  pen.stroke();
-  pen.fillStyle = '#ddd';                             // the net
-  for (let y = 0; y < H; y += 12) pen.fillRect(W / 2 - 2, y, 4, 7);
+// Pre-rendered tournament emerald table surface with subtle sheen and grain
+const tableCanvas = (() => {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
 
-  pen.fillStyle = 'rgba(255,255,255,.85)';
-  pen.font = 'bold 36px "Courier New", monospace';
-  pen.textAlign = 'center';
-  pen.fillText(left.score, W / 2 - 50, 44);
-  pen.fillText(right.score, W / 2 + 50, 44);
+  // Rich tournament emerald radial stadium glow
+  const bg = g.createRadialGradient(W / 2, H / 2, 24, W / 2, H / 2, W * 0.65);
+  bg.addColorStop(0, '#228b5a');
+  bg.addColorStop(0.55, '#196e46');
+  bg.addColorStop(1, '#104c30');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
 
-  if (rally > 0 && state !== 'ready') {
-    pen.fillStyle = 'rgba(255,255,255,.72)';
-    pen.font = 'bold 12px "Courier New", monospace';
-    pen.fillText(Oyun.t('RALLİ ', 'RALLY ') + rally, W / 2, H - 10);
+  // Subtle matte surface grain
+  let seed = 9001;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 650; i++) {
+    const px = Math.floor(rand() * W);
+    const py = Math.floor(rand() * H);
+    g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    g.fillRect(px, py, 2, 2);
   }
 
-  // Short retro ball trail
-  for (let i = 0; i < trail.length; i++) {
-    const t = (i + 1) / (trail.length + 1);
-    pen.fillStyle = `rgba(255, 159, 26, ${(t * 0.38).toFixed(2)})`;
+  // Diagonal overhead sheen streak
+  const sheen = g.createLinearGradient(0, 0, W, H);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(0.35, 'rgba(255,255,255,0)');
+  sheen.addColorStop(0.65, 'rgba(255,255,255,0.04)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
+  g.fillStyle = sheen;
+  g.fillRect(0, 0, W, H);
+
+  // Crisp white court outer lines and center service line
+  g.strokeStyle = 'rgba(255,255,255,0.92)';
+  g.lineWidth = 3;
+  g.strokeRect(2.5, 2.5, W - 5, H - 5);
+
+  g.strokeStyle = 'rgba(255,255,255,0.55)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(4, H / 2);
+  g.lineTo(W - 4, H / 2);
+  g.stroke();
+
+  // 3D net cast shadow on the table
+  const netShadow = g.createLinearGradient(W / 2, 0, W / 2 + 12, 0);
+  netShadow.addColorStop(0, 'rgba(0,0,0,0.36)');
+  netShadow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = netShadow;
+  g.fillRect(W / 2 + 1, 4, 12, H - 8);
+
+  // 3D net mesh body
+  g.fillStyle = 'rgba(18, 28, 34, 0.72)';
+  g.fillRect(W / 2 - 3, 2, 6, H - 4);
+  g.strokeStyle = 'rgba(220,235,240,0.38)';
+  g.lineWidth = 1;
+  for (let y = 6; y < H - 4; y += 6) {
+    g.beginPath();
+    g.moveTo(W / 2 - 3, y);
+    g.lineTo(W / 2 + 3, y);
+    g.stroke();
+  }
+  // Crisp white top net tape
+  g.fillStyle = '#f8fafc';
+  g.fillRect(W / 2 - 1.5, 2, 3, H - 4);
+  g.fillStyle = 'rgba(0,0,0,0.22)';
+  g.fillRect(W / 2 + 1.5, 2, 1, H - 4);
+
+  // Metallic net posts / clamps at top and bottom
+  [2, H - 10].forEach((py) => {
+    g.fillStyle = '#334155';
+    g.fillRect(W / 2 - 5, py, 10, 8);
+    g.fillStyle = '#cbd5e1';
+    g.fillRect(W / 2 - 4, py + 1, 4, 6);
+  });
+
+  return c;
+})();
+
+function drawPaddle(bat, isLeft) {
+  const x = bat.x;
+  const y = bat.y - BAT_H / 2;
+  const r = 4;
+
+  pen.save();
+  // Soft table drop shadow
+  pen.fillStyle = 'rgba(0,0,0,0.34)';
+  pen.beginPath();
+  pen.roundRect(x + (isLeft ? 3 : -3), y + 4, BAT_W, BAT_H, r);
+  pen.fill();
+
+  // Wooden handle stub behind the paddle
+  const handleX = isLeft ? x - 5 : x + BAT_W - 1;
+  pen.fillStyle = '#9c6631';
+  pen.fillRect(handleX, bat.y - 6, 6, 12);
+  pen.fillStyle = '#c88b4b';
+  pen.fillRect(handleX + 1, bat.y - 5, 4, 4);
+
+  // Natural wood ply rim
+  pen.fillStyle = '#d9a467';
+  pen.beginPath();
+  pen.roundRect(x - 1, y - 1, BAT_W + 2, BAT_H + 2, r + 1);
+  pen.fill();
+
+  // Beveled rubber face (tournament crimson vs charcoal black)
+  const faceGrad = pen.createLinearGradient(x, y, x + BAT_W, y);
+  if (isLeft) {
+    faceGrad.addColorStop(0, '#a31212');
+    faceGrad.addColorStop(0.35, '#e52525');
+    faceGrad.addColorStop(0.75, '#c61818');
+    faceGrad.addColorStop(1, '#7d0c0c');
+  } else {
+    faceGrad.addColorStop(0, '#111827');
+    faceGrad.addColorStop(0.35, '#374151');
+    faceGrad.addColorStop(0.75, '#1f2937');
+    faceGrad.addColorStop(1, '#090d16');
+  }
+  pen.fillStyle = faceGrad;
+  pen.beginPath();
+  pen.roundRect(x, y, BAT_W, BAT_H, r);
+  pen.fill();
+
+  // Glossy edge bevel highlight
+  pen.fillStyle = isLeft ? 'rgba(255,220,220,0.38)' : 'rgba(255,255,255,0.22)';
+  pen.fillRect(x + 2, y + 4, 2, BAT_H - 8);
+  pen.strokeStyle = 'rgba(0,0,0,0.45)';
+  pen.lineWidth = 1;
+  pen.beginPath();
+  pen.roundRect(x, y, BAT_W, BAT_H, r);
+  pen.stroke();
+  pen.restore();
+}
+
+function drawScoreBox(cx, val, accent) {
+  pen.save();
+  pen.fillStyle = 'rgba(8, 22, 16, 0.72)';
+  pen.beginPath();
+  pen.roundRect(cx - 24, 10, 48, 38, 6);
+  pen.fill();
+  pen.strokeStyle = accent;
+  pen.lineWidth = 1.5;
+  pen.stroke();
+  pen.fillStyle = '#000';
+  pen.font = 'bold 28px "Courier New", monospace';
+  pen.textAlign = 'center';
+  pen.fillText(val, cx + 1, 39);
+  pen.fillStyle = '#f8fafc';
+  pen.fillText(val, cx, 38);
+  pen.restore();
+}
+
+function draw() {
+  pen.drawImage(tableCanvas, 0, 0);
+
+  // Polished in-canvas scoreboard plaques
+  drawScoreBox(W / 2 - 48, left.score, 'rgba(239, 68, 68, 0.75)');
+  drawScoreBox(W / 2 + 48, right.score, 'rgba(148, 163, 184, 0.75)');
+
+  if (rally > 0 && state !== 'ready') {
+    const label = Oyun.t('RALLİ ', 'RALLY ') + rally;
+    pen.save();
+    pen.fillStyle = 'rgba(8, 22, 16, 0.72)';
     pen.beginPath();
-    pen.arc(trail[i].x, trail[i].y, ball.r * (0.45 + 0.5 * t), 0, Math.PI * 2);
+    pen.roundRect(W / 2 - 46, H - 26, 92, 19, 5);
     pen.fill();
+    pen.strokeStyle = 'rgba(255, 224, 102, 0.45)';
+    pen.lineWidth = 1;
+    pen.stroke();
+    pen.fillStyle = '#ffe066';
+    pen.font = 'bold 11px "Courier New", monospace';
+    pen.textAlign = 'center';
+    pen.fillText(label, W / 2, H - 13);
+    pen.restore();
+  }
+
+  // Smooth glowing neon ball trail
+  if (trail.length > 1) {
+    pen.save();
+    for (let i = 0; i < trail.length; i++) {
+      const t = (i + 1) / (trail.length + 1);
+      const r = ball.r * (0.35 + 0.6 * t);
+      const glow = pen.createRadialGradient(trail[i].x, trail[i].y, 0, trail[i].x, trail[i].y, r * 1.9);
+      glow.addColorStop(0, `rgba(255, 220, 100, ${(t * 0.52).toFixed(2)})`);
+      glow.addColorStop(0.5, `rgba(255, 140, 20, ${(t * 0.34).toFixed(2)})`);
+      glow.addColorStop(1, 'rgba(255, 110, 0, 0)');
+      pen.fillStyle = glow;
+      pen.beginPath();
+      pen.arc(trail[i].x, trail[i].y, r * 1.9, 0, Math.PI * 2);
+      pen.fill();
+    }
+    pen.restore();
   }
 
   // Directional serve arrow during serveWait
   if (state === 'playing' && serveWait > 0) {
     const dir = ball.vx >= 0 ? 1 : -1;
     const x1 = W / 2 + dir * 15;
-    const x2 = W / 2 + dir * 40;
+    const x2 = W / 2 + dir * 42;
     const cy = H / 2;
+    pen.save();
+    pen.strokeStyle = 'rgba(255, 224, 102, 0.35)';
+    pen.lineWidth = 6;
+    pen.beginPath();
+    pen.moveTo(x1, cy);
+    pen.lineTo(x2, cy);
+    pen.stroke();
     pen.strokeStyle = '#ffe066';
     pen.fillStyle = '#ffe066';
     pen.lineWidth = 2.5;
@@ -233,31 +399,56 @@ function draw() {
     pen.lineTo(x2, cy);
     pen.stroke();
     pen.beginPath();
-    pen.moveTo(x2 + dir * 6, cy);
-    pen.lineTo(x2 - dir * 3, cy - 5);
-    pen.lineTo(x2 - dir * 3, cy + 5);
+    pen.moveTo(x2 + dir * 7, cy);
+    pen.lineTo(x2 - dir * 3, cy - 5.5);
+    pen.lineTo(x2 - dir * 3, cy + 5.5);
     pen.closePath();
     pen.fill();
+    pen.restore();
   }
 
-  pen.fillStyle = '#d01818';                          // red and black bats
-  pen.fillRect(left.x, left.y - BAT_H / 2, BAT_W, BAT_H);
-  pen.fillStyle = '#111';
-  pen.fillRect(right.x, right.y - BAT_H / 2, BAT_W, BAT_H);
-  pen.fillStyle = '#ff9f1a';                          // the orange ball
+  drawPaddle(left, true);
+  drawPaddle(right, false);
+
+  // Glowing 3D tournament ping-pong ball with drop shadow
+  pen.save();
+  pen.fillStyle = 'rgba(0,0,0,0.32)';
+  pen.beginPath();
+  pen.ellipse(ball.x + 3, ball.y + 4, ball.r * 0.95, ball.r * 0.72, 0, 0, Math.PI * 2);
+  pen.fill();
+
+  const ballAura = pen.createRadialGradient(ball.x, ball.y, ball.r * 0.4, ball.x, ball.y, ball.r * 2.4);
+  ballAura.addColorStop(0, 'rgba(255, 210, 90, 0.55)');
+  ballAura.addColorStop(1, 'rgba(255, 159, 26, 0)');
+  pen.fillStyle = ballAura;
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, ball.r * 2.4, 0, Math.PI * 2);
+  pen.fill();
+
+  const ballGrad = pen.createRadialGradient(ball.x - 2, ball.y - 2, 1, ball.x, ball.y, ball.r);
+  ballGrad.addColorStop(0, '#fff7d6');
+  ballGrad.addColorStop(0.4, '#ffb32c');
+  ballGrad.addColorStop(1, '#d96b00');
+  pen.fillStyle = ballGrad;
   pen.beginPath();
   pen.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
   pen.fill();
+  pen.restore();
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, H / 2 - 40, W, 80);
+  pen.fillStyle = 'rgba(8, 22, 16, 0.84)';
+  pen.fillRect(0, H / 2 - 42, W, 84);
+  pen.fillStyle = '#ffe066';
+  pen.fillRect(0, H / 2 - 42, W, 3);
+  pen.fillRect(0, H / 2 + 39, W, 3);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#000';
   pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, W / 2 + 2, H / 2 - 2);
+  pen.fillStyle = '#ffe066';
   pen.fillText(big, W / 2, H / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#f0fdf4';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, W / 2, H / 2 + 22);
 }

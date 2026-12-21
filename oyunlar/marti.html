@@ -217,86 +217,340 @@ function frame(now) {
   rafId = requestAnimationFrame(frame);
 }
 
+function drawSun() {
+  const sx = W - 62;
+  const sy = 64;
+  const glow = pen.createRadialGradient(sx, sy, 8, sx, sy, 68);
+  glow.addColorStop(0, 'rgba(255, 250, 210, 0.95)');
+  glow.addColorStop(0.28, 'rgba(255, 232, 150, 0.55)');
+  glow.addColorStop(0.65, 'rgba(255, 210, 120, 0.16)');
+  glow.addColorStop(1, 'rgba(255, 210, 120, 0)');
+  pen.fillStyle = glow;
+  pen.beginPath();
+  pen.arc(sx, sy, 68, 0, Math.PI * 2);
+  pen.fill();
+
+  const disc = pen.createRadialGradient(sx - 4, sy - 4, 2, sx, sy, 18);
+  disc.addColorStop(0, '#fffef0');
+  disc.addColorStop(0.65, '#ffe785');
+  disc.addColorStop(1, '#f7bc45');
+  pen.fillStyle = disc;
+  pen.beginPath();
+  pen.arc(sx, sy, 17, 0, Math.PI * 2);
+  pen.fill();
+}
+
 function drawClouds() {
-  pen.fillStyle = 'rgba(255, 255, 255, 0.78)';
   clouds.forEach((c) => {
-    const h = Math.round(c.w * 0.34);
-    pen.fillRect(c.x, c.y, c.w, h);
-    pen.fillRect(c.x + c.w * 0.18, c.y - h * 0.45, c.w * 0.55, h * 0.55);
+    const h = Math.round(c.w * 0.36);
+    const cx = c.x;
+    const cy = c.y;
+    // Soft sky-tinted cloud underside
+    pen.fillStyle = 'rgba(196, 224, 245, 0.85)';
+    pen.beginPath();
+    pen.ellipse(cx + c.w * 0.5, cy + h * 0.58, c.w * 0.52, h * 0.48, 0, 0, Math.PI * 2);
+    pen.fill();
+    // Layered bright sunlit puffs
+    pen.fillStyle = 'rgba(255, 253, 248, 0.94)';
+    pen.beginPath();
+    pen.arc(cx + c.w * 0.24, cy + h * 0.34, h * 0.56, 0, Math.PI * 2);
+    pen.arc(cx + c.w * 0.5, cy + h * 0.12, h * 0.72, 0, Math.PI * 2);
+    pen.arc(cx + c.w * 0.76, cy + h * 0.38, h * 0.5, 0, Math.PI * 2);
+    pen.fill();
+    // Crisp flat cloud base
+    pen.fillStyle = '#d7eaf7';
+    pen.fillRect(cx + c.w * 0.1, cy + h * 0.62, c.w * 0.8, h * 0.24);
   });
+}
+
+function drawIstanbulSkyline() {
+  // Distant misty Anatolian/European hills & Ottoman skyline
+  const segW = 96;
+  const offset = (scroll * 0.22) % segW;
+  const first = Math.floor((scroll * 0.22) / segW);
+
+  // Far hazy silhouette layer
+  pen.fillStyle = '#9bb5cc';
+  for (let i = -1; i < 6; i++) {
+    const x = i * segW - offset;
+    const idx = ((i + first) % 3 + 3) % 3;
+    // Gentle rolling hill base
+    pen.beginPath();
+    pen.moveTo(x, SEA);
+    pen.quadraticCurveTo(x + segW * 0.5, SEA - 34 - idx * 6, x + segW, SEA);
+    pen.closePath();
+    pen.fill();
+
+    if (idx === 0) {
+      // Ottoman mosque dome + twin slender minarets
+      pen.fillRect(x + 28, SEA - 34, 34, 34);
+      pen.beginPath();
+      pen.arc(x + 45, SEA - 34, 17, Math.PI, 0);
+      pen.fill();
+      pen.fillRect(x + 44, SEA - 55, 2, 6);
+      // Minarets
+      pen.fillRect(x + 22, SEA - 58, 3, 58);
+      pen.beginPath();
+      pen.moveTo(x + 21.5, SEA - 58);
+      pen.lineTo(x + 23.5, SEA - 66);
+      pen.lineTo(x + 25.5, SEA - 58);
+      pen.fill();
+      pen.fillRect(x + 65, SEA - 56, 3, 56);
+      pen.beginPath();
+      pen.moveTo(x + 64.5, SEA - 56);
+      pen.lineTo(x + 66.5, SEA - 64);
+      pen.lineTo(x + 68.5, SEA - 56);
+      pen.fill();
+    } else if (idx === 1) {
+      // Galata-style conical tower & hillside roofs
+      pen.fillRect(x + 40, SEA - 52, 12, 52);
+      pen.beginPath();
+      pen.moveTo(x + 39, SEA - 52);
+      pen.lineTo(x + 46, SEA - 66);
+      pen.lineTo(x + 53, SEA - 52);
+      pen.fill();
+      pen.fillRect(x + 14, SEA - 28, 22, 28);
+      pen.fillRect(x + 56, SEA - 32, 24, 32);
+    } else {
+      // Smaller waterfront mosque & terraced yalı houses
+      pen.fillRect(x + 16, SEA - 26, 20, 26);
+      pen.beginPath();
+      pen.arc(x + 26, SEA - 26, 10, Math.PI, 0);
+      pen.fill();
+      pen.fillRect(x + 12, SEA - 44, 2.5, 44);
+      pen.fillRect(x + 44, SEA - 24, 18, 24);
+      pen.fillRect(x + 66, SEA - 30, 20, 30);
+    }
+  }
+
+  // Nearer Bosphorus waterfront houses
+  const houseW = 44;
+  const hOff = (scroll * 0.34) % houseW;
+  const hFirst = Math.floor((scroll * 0.34) / houseW);
+  for (let i = -1; i < 10; i++) {
+    const x = i * houseW - hOff;
+    const h = 14 + ((((i + hFirst) * 7) % 3 + 3) % 3) * 6;
+    pen.fillStyle = '#7e9bb6';
+    pen.fillRect(x, SEA - h, 32, h);
+    pen.fillStyle = '#6b88a3';
+    pen.beginPath();
+    pen.moveTo(x - 2, SEA - h);
+    pen.lineTo(x + 16, SEA - h - 5);
+    pen.lineTo(x + 34, SEA - h);
+    pen.closePath();
+    pen.fill();
+    // Tiny warm window glints
+    pen.fillStyle = 'rgba(255, 244, 200, 0.45)';
+    pen.fillRect(x + 6, SEA - h + 4, 3, 3);
+    pen.fillRect(x + 15, SEA - h + 4, 3, 3);
+    pen.fillRect(x + 24, SEA - h + 4, 3, 3);
+  }
 }
 
 function drawFerry() {
   const fx = ferry.x;
   const fy = SEA;
-  // Smoke puffs from the funnel
-  pen.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  // Soft smoke puffs from the classic yellow funnel
   for (let i = 0; i < 3; i++) {
     const t = (ferry.phase + i * 1.1) % 3;
+    pen.fillStyle = `rgba(255, 255, 255, ${Math.max(0.08, 0.52 - t * 0.15)})`;
     pen.beginPath();
-    pen.arc(fx + 24 + t * 6, fy - 20 - t * 4, 2 + t * 0.9, 0, Math.PI * 2);
+    pen.arc(fx + 25 + t * 7, fy - 22 - t * 4.5, 2.2 + t * 1.1, 0, Math.PI * 2);
     pen.fill();
   }
-  // Funnel (classic Bosphorus yellow + black top)
-  pen.fillStyle = '#d9a426';
-  pen.fillRect(fx + 20, fy - 19, 6, 8);
-  pen.fillStyle = '#36414c';
-  pen.fillRect(fx + 20, fy - 19, 6, 3);
-  // Upper deck cabin
-  pen.fillStyle = '#eef4f8';
-  pen.fillRect(fx + 8, fy - 12, 26, 6);
-  pen.fillStyle = '#5c7388';
-  for (let wx = 11; wx <= 29; wx += 6) pen.fillRect(fx + wx, fy - 10, 3, 2);
-  // Hull
-  pen.fillStyle = '#d8e3ec';
+  // Classic Şehir Hatları funnel (golden yellow + black top)
+  pen.fillStyle = '#e6ad25';
+  pen.fillRect(fx + 21, fy - 21, 7, 10);
+  pen.fillStyle = '#2c3742';
+  pen.fillRect(fx + 21, fy - 21, 7, 3.5);
+  pen.fillStyle = '#ffd666';
+  pen.fillRect(fx + 22, fy - 17, 2, 6);
+
+  // Upper deck cabin + arched windows
+  pen.fillStyle = '#f8fbfe';
+  pen.fillRect(fx + 9, fy - 13, 28, 7);
+  pen.fillStyle = '#d3e0ec';
+  pen.fillRect(fx + 9, fy - 7, 28, 1.5);
+  pen.fillStyle = '#47627a';
+  for (let wx = 12; wx <= 31; wx += 5) pen.fillRect(fx + wx, fy - 11, 3, 3);
+
+  // Tiny Turkish flag at the stern
+  pen.fillStyle = '#5c6b78';
+  pen.fillRect(fx + 42, fy - 14, 1, 8);
+  pen.fillStyle = '#d92626';
+  pen.fillRect(fx + 43, fy - 14, 6, 4);
+
+  // Hull with dark waterline & red lower stripe
+  pen.fillStyle = '#eaf2f8';
   pen.beginPath();
-  pen.moveTo(fx, fy - 6);
-  pen.lineTo(fx + 44, fy - 6);
-  pen.lineTo(fx + 39, fy);
+  pen.moveTo(fx, fy - 6.5);
+  pen.lineTo(fx + 47, fy - 6.5);
+  pen.lineTo(fx + 42, fy);
   pen.lineTo(fx + 5, fy);
   pen.closePath();
   pen.fill();
-  pen.fillStyle = '#36414c';
-  pen.fillRect(fx + 4, fy - 2, 36, 2);
+  pen.fillStyle = '#2c3a47';
+  pen.fillRect(fx + 4, fy - 2.5, 39, 2.5);
+  pen.fillStyle = '#b83227';
+  pen.fillRect(fx + 5, fy - 1, 37, 1);
+
+  // Trailing white foam wake
+  pen.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  pen.fillRect(fx + 43, fy - 1, 14 + Math.sin(ferry.phase * 2) * 3, 2);
+}
+
+function drawColumn(x, y, height, isTop) {
+  if (height <= 0) return;
+  const capH = 15;
+  const shaftY = isTop ? y : y + capH;
+  const shaftH = Math.max(0, height - capH);
+
+  // Cylindrical travertine stone shaft gradient
+  const stoneGrad = pen.createLinearGradient(x, 0, x + COLUMN_W, 0);
+  stoneGrad.addColorStop(0, '#b59c72');
+  stoneGrad.addColorStop(0.22, '#f2e5c6');
+  stoneGrad.addColorStop(0.55, '#d4bc8e');
+  stoneGrad.addColorStop(0.84, '#a68b5d');
+  stoneGrad.addColorStop(1, '#755f3b');
+
+  if (shaftH > 0) {
+    pen.fillStyle = stoneGrad;
+    pen.fillRect(x, shaftY, COLUMN_W, shaftH);
+
+    // Classical vertical fluting grooves
+    const flutes = 5;
+    const step = (COLUMN_W - 10) / flutes;
+    for (let f = 0; f < flutes; f++) {
+      const fx = x + 6 + f * step;
+      pen.fillStyle = 'rgba(92, 72, 42, 0.34)';
+      pen.fillRect(fx, shaftY, 2, shaftH);
+      pen.fillStyle = 'rgba(255, 248, 228, 0.36)';
+      pen.fillRect(fx + 2, shaftY, 1.5, shaftH);
+    }
+
+    // Horizontal stone drum joints
+    for (let ry = shaftY + 22; ry < shaftY + shaftH - 6; ry += 28) {
+      pen.fillStyle = 'rgba(84, 65, 36, 0.35)';
+      pen.fillRect(x, ry, COLUMN_W, 1.5);
+      pen.fillStyle = 'rgba(255, 246, 222, 0.25)';
+      pen.fillRect(x, ry + 1.5, COLUMN_W, 1);
+    }
+
+    // Crisp side outlines
+    pen.fillStyle = '#5c492c';
+    pen.fillRect(x, shaftY, 1.5, shaftH);
+    pen.fillRect(x + COLUMN_W - 1.5, shaftY, 1.5, shaftH);
+
+    // Cast shadow just below/above the ornate capital overhang
+    pen.fillStyle = 'rgba(54, 40, 20, 0.32)';
+    pen.fillRect(x + 1, isTop ? shaftY + shaftH - 4 : shaftY, COLUMN_W - 2, 4);
+  }
+
+  // Ornate classical capital (abacus + echinus + Ionic volute scrolls)
+  const capY = isTop ? y + height - capH : y;
+  const capGrad = pen.createLinearGradient(x - 6, 0, x + COLUMN_W + 6, 0);
+  capGrad.addColorStop(0, '#9e845a');
+  capGrad.addColorStop(0.24, '#f7ebd0');
+  capGrad.addColorStop(0.6, '#d9c193');
+  capGrad.addColorStop(1, '#6e5936');
+
+  // Outer abacus slab
+  const slabY = isTop ? capY + capH - 6 : capY;
+  pen.fillStyle = capGrad;
+  pen.fillRect(x - 6, slabY, COLUMN_W + 12, 6);
+  pen.strokeStyle = '#574427';
+  pen.lineWidth = 1.2;
+  pen.strokeRect(x - 5.5, slabY + 0.5, COLUMN_W + 11, 5);
+
+  // Inner echinus neck molding
+  const neckY = isTop ? capY : capY + 6;
+  pen.fillStyle = capGrad;
+  pen.fillRect(x - 3, neckY, COLUMN_W + 6, capH - 6);
+  pen.strokeStyle = '#574427';
+  pen.strokeRect(x - 2.5, neckY + 0.5, COLUMN_W + 5, capH - 7);
+
+  // Decorative Ionic scroll volutes at left and right corners
+  const scrollY = neckY + (capH - 6) * 0.5;
+  [x - 2, x + COLUMN_W + 2].forEach((vx) => {
+    pen.fillStyle = '#efe0bc';
+    pen.beginPath();
+    pen.arc(vx, scrollY, 3.6, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = '#5c492c';
+    pen.lineWidth = 1;
+    pen.stroke();
+    pen.fillStyle = '#755f3b';
+    pen.beginPath();
+    pen.arc(vx, scrollY, 1.3, 0, Math.PI * 2);
+    pen.fill();
+  });
+
+  // Top highlight line on capital
+  pen.fillStyle = 'rgba(255, 252, 240, 0.55)';
+  pen.fillRect(x - 4, slabY + 1, COLUMN_W + 8, 1.2);
+}
+
+function drawSea() {
+  const seaGrad = pen.createLinearGradient(0, SEA, 0, H);
+  seaGrad.addColorStop(0, '#2784bd');
+  seaGrad.addColorStop(0.35, '#195f94');
+  seaGrad.addColorStop(1, '#0d365c');
+  pen.fillStyle = seaGrad;
+  pen.fillRect(0, SEA, W, H - SEA);
+
+  // Sunlit horizon rim on the water
+  pen.fillStyle = 'rgba(180, 236, 255, 0.65)';
+  pen.fillRect(0, SEA, W, 2);
+
+  // Animated layered wave crests
+  const waveT = performance.now() * 0.003;
+  for (let row = 0; row < 3; row++) {
+    const wy = SEA + 7 + row * 14;
+    const speedMul = 0.7 + row * 0.3;
+    const spacing = 30 + row * 6;
+    pen.fillStyle = row === 0 ? 'rgba(130, 218, 250, 0.55)' : row === 1 ? 'rgba(92, 184, 230, 0.45)' : 'rgba(66, 150, 205, 0.38)';
+    for (let i = -1; i < Math.ceil(W / spacing) + 2; i++) {
+      const wx = i * spacing - ((scroll * speedMul) % spacing);
+      const bob = Math.sin(waveT + i * 1.3 + row) * 1.3;
+      pen.fillRect(wx, wy + bob, 16 + row * 2, 2.5);
+      pen.fillStyle = 'rgba(255, 252, 235, 0.55)';
+      pen.fillRect(wx + 3, wy + bob, 6, 1);
+      pen.fillStyle = row === 0 ? 'rgba(130, 218, 250, 0.55)' : row === 1 ? 'rgba(92, 184, 230, 0.45)' : 'rgba(66, 150, 205, 0.38)';
+    }
+  }
+
+  // Sparkling golden sun-glints dancing on the Bosphorus
+  const sunX = W - 62;
+  for (let i = 0; i < 7; i++) {
+    const shimmer = 0.5 + 0.5 * Math.sin(waveT * 2.2 + i * 1.9);
+    const gx = sunX - 24 + ((i * 19 + Math.sin(waveT + i) * 6) % 52);
+    const gy = SEA + 4 + i * 6;
+    pen.fillStyle = `rgba(255, 246, 185, ${0.25 + shimmer * 0.65})`;
+    pen.fillRect(gx, gy, 5 + shimmer * 7, 1.6);
+  }
 }
 
 function draw() {
   const sky = pen.createLinearGradient(0, 0, 0, SEA);
-  sky.addColorStop(0, '#8cc8ef');
-  sky.addColorStop(1, '#e8f4fb');
+  sky.addColorStop(0, '#3a8fd6');
+  sky.addColorStop(0.55, '#7ec8f4');
+  sky.addColorStop(0.88, '#d4eef9');
+  sky.addColorStop(1, '#f8ebd2');
   pen.fillStyle = sky;
   pen.fillRect(0, 0, W, SEA);
 
+  drawSun();
   drawClouds();
-
-  // Far shore with small houses (moves slowly)
-  pen.fillStyle = '#b9c7d3';
-  const first = Math.floor(scroll * 0.25 / 44);
-  for (let i = -1; i < 9; i++) {
-    const x = i * 44 - (scroll * 0.25) % 44;
-    const height = 24 + ((((i + first) * 7) % 3 + 3) % 3) * 9;       // each house keeps its own height
-    pen.fillRect(x, SEA - height, 30, height);
-  }
-
+  drawIstanbulSkyline();
   drawFerry();
 
-  // The columns: stone with darker rings
+  // Fluted classical stone columns with ornate capitals
   columns.forEach((c) => {
-    [[0, c.gapTop], [c.gapTop + GAP, SEA - c.gapTop - GAP]].forEach(([y, height]) => {
-      pen.fillStyle = '#c9b48a';
-      pen.fillRect(c.x, y, COLUMN_W, height);
-      pen.fillStyle = '#a8916a';
-      for (let ry = y + 10; ry < y + height; ry += 26) pen.fillRect(c.x, ry, COLUMN_W, 3);
-      pen.fillStyle = '#8a7550';                           // the cap at the open end
-      pen.fillRect(c.x - 4, y === 0 ? height - 12 : y, COLUMN_W + 8, 12);
-    });
+    drawColumn(c.x, 0, c.gapTop, true);
+    drawColumn(c.x, c.gapTop + GAP, SEA - c.gapTop - GAP, false);
   });
 
-  pen.fillStyle = '#2d6f9e';                               // the sea, with a few waves
-  pen.fillRect(0, SEA, W, H - SEA);
-  pen.fillStyle = '#5b97c2';
-  for (let i = -1; i < 12; i++) pen.fillRect(i * 32 - scroll % 32, SEA + 10 + (i % 2) * 14, 16, 3);
-
+  drawSea();
   drawGull();
 
   // Subtle floating +1 & top score flash when clearing a column
@@ -318,7 +572,7 @@ function draw() {
     pen.scale(scale, scale);
     pen.textAlign = 'center';
     pen.font = 'bold 26px "Courier New", monospace';
-    pen.fillStyle = 'rgba(0,0,0,0.35)';
+    pen.fillStyle = 'rgba(0,0,0,0.4)';
     pen.fillText(String(score), 2, 2);
     pen.fillStyle = scoreFlash > 0 ? '#ffef62' : '#ffffff';
     pen.fillText(String(score), 0, 0);
@@ -328,89 +582,248 @@ function draw() {
 
 function drawGull() {
   const tilt = state === 'ready' ? Math.sin(idleTime * 4) * 0.1 : Math.max(-0.5, Math.min(0.9, gull.vy / 500));
-  let wingY;
+  let wingPhase;
   if (state === 'ready') {
-    wingY = Math.sin(idleTime * 6) * 11 - 2;
+    wingPhase = Math.sin(idleTime * 6.5);
   } else if (gull.flapTimer > 0) {
     const p = 1 - gull.flapTimer / 0.24;
-    wingY = -14 + Math.sin(p * Math.PI) * 24;
+    wingPhase = -Math.cos(p * Math.PI * 2);
   } else {
-    wingY = gull.vy < 40 ? -8 : 7;
+    wingPhase = gull.vy < 40 ? -0.55 : 0.45;
   }
+  const wingY = wingPhase * 13;
+
   pen.save();
   pen.translate(gull.x, gull.y);
   pen.rotate(tilt);
-  pen.fillStyle = '#fff';
+
+  // Far background wing (slightly darker for 3D depth)
+  pen.fillStyle = '#9aa8b8';
   pen.beginPath();
-  pen.ellipse(0, 0, 13, 8, 0, 0, Math.PI * 2);
+  pen.moveTo(-2, -3);
+  pen.quadraticCurveTo(3, -5 + wingY * 0.72, -8, -4 + wingY * 0.85);
+  pen.lineTo(-7, 0);
+  pen.closePath();
   pen.fill();
-  pen.strokeStyle = '#999';
+
+  // Fanned tail feathers with dark slate tip
+  pen.fillStyle = '#e4edf5';
+  pen.beginPath();
+  pen.moveTo(-10, -1);
+  pen.lineTo(-19, -4.5);
+  pen.lineTo(-18, 2.5);
+  pen.lineTo(-10, 3);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#4a5a6a';
+  pen.beginPath();
+  pen.moveTo(-15.5, -3.2);
+  pen.lineTo(-19, -4.5);
+  pen.lineTo(-18, 2.5);
+  pen.lineTo(-15, 2.6);
+  pen.closePath();
+  pen.fill();
+
+  // Sculpted white seagull body with soft pearl belly shading
+  const bodyGrad = pen.createLinearGradient(0, -8, 0, 9);
+  bodyGrad.addColorStop(0, '#ffffff');
+  bodyGrad.addColorStop(0.6, '#f2f7fc');
+  bodyGrad.addColorStop(1, '#c4d3e0');
+  pen.fillStyle = bodyGrad;
+  pen.beginPath();
+  pen.ellipse(0, 0.5, 13, 7.6, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = '#607488';
   pen.lineWidth = 1;
   pen.stroke();
-  pen.fillStyle = '#8a96a3';                               // timed wing flap
+
+  // Rounded head & neck
+  pen.fillStyle = '#ffffff';
   pen.beginPath();
-  pen.moveTo(-4, -2);
-  pen.lineTo(6, -2);
-  pen.lineTo(-2, wingY);
+  pen.arc(8.5, -2.8, 5.4, 0, Math.PI * 2);
   pen.fill();
-  pen.fillStyle = '#f2b705';                               // beak
+
+  // Foreground articulated flapping wing with shaded charcoal wingtips
+  const wingGrad = pen.createLinearGradient(0, -12, 0, 12);
+  wingGrad.addColorStop(0, '#eef4fa');
+  wingGrad.addColorStop(0.55, '#b6c4d1');
+  wingGrad.addColorStop(1, '#7c8e9e');
+  pen.fillStyle = wingGrad;
   pen.beginPath();
-  pen.moveTo(11, -2);
-  pen.lineTo(18, 0);
-  pen.lineTo(11, 2);
+  pen.moveTo(4, -1.5);
+  pen.quadraticCurveTo(0, wingY * 0.55 - 2, -10, wingY);
+  pen.quadraticCurveTo(-7, wingY * 0.45 + 3.5, -4, 3);
+  pen.closePath();
   pen.fill();
-  pen.fillStyle = '#000';
-  pen.fillRect(6, -4, 2, 2);
+  pen.strokeStyle = '#536578';
+  pen.lineWidth = 0.9;
+  pen.stroke();
+
+  // Dark shaded primary wingtips
+  pen.fillStyle = '#2e3c4a';
+  pen.beginPath();
+  pen.moveTo(-4.5, wingY * 0.62);
+  pen.lineTo(-10.5, wingY);
+  pen.lineTo(-6.2, wingY * 0.55 + 2.8);
+  pen.closePath();
+  pen.fill();
+
+  // Bright orange-gold hooked beak with tiny crimson gull spot
+  pen.fillStyle = '#ff981a';
+  pen.beginPath();
+  pen.moveTo(12.5, -4.2);
+  pen.lineTo(20.5, -1.2);
+  pen.lineTo(12.5, 1.2);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#d96000';
+  pen.beginPath();
+  pen.moveTo(12.5, -1.2);
+  pen.lineTo(19.5, -1.2);
+  pen.lineTo(12.5, 1.2);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#e02424';
+  pen.fillRect(16, -1.2, 1.8, 1.4);
+
+  // Expressive eye with crisp white glint
+  pen.fillStyle = '#111a24';
+  pen.beginPath();
+  pen.arc(9.8, -3.6, 1.6, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(10.2, -4.5, 0.9, 0.9);
+
   pen.restore();
+  pen.lineWidth = 1;
+}
+
+function drawStar(cx, cy, outerR, innerR, points) {
+  pen.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = (i * Math.PI) / points - Math.PI / 2;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) pen.moveTo(px, py);
+    else pen.lineTo(px, py);
+  }
+  pen.closePath();
+  pen.fill();
 }
 
 function drawGameOver() {
   const medal = getMedal(score);
-  const boxH = medal ? 124 : 88;
+  const boxH = medal ? 132 : 92;
   const topY = H / 2 - boxH / 2;
-  pen.fillStyle = 'rgba(0,0,0,.68)';
+  pen.save();
+  pen.fillStyle = 'rgba(10, 24, 42, 0.86)';
   pen.fillRect(0, topY, W, boxH);
+  pen.fillStyle = '#f5c542';
+  pen.fillRect(0, topY, W, 2);
+  pen.fillRect(0, topY + boxH - 2, W, 2);
+  pen.fillStyle = 'rgba(126, 200, 244, 0.55)';
+  pen.fillRect(0, topY + 4, W, 1);
+  pen.fillRect(0, topY + boxH - 5, W, 1);
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
   pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  pen.fillText(Oyun.t('ŞAPŞAL MARTI!', 'CLUMSY GULL!'), W / 2 + 2, topY + 36);
+  pen.fillStyle = '#ffe54c';
   pen.fillText(Oyun.t('ŞAPŞAL MARTI!', 'CLUMSY GULL!'), W / 2, topY + 34);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#eaf6ff';
   pen.font = '12px "Courier New", monospace';
   pen.fillText(Oyun.t('Puan: ', 'Score: ') + score + Oyun.t(' — tekrar için dokun', ' — tap to try again'), W / 2, topY + 58);
 
   if (medal) {
-    const my = topY + 92;
+    const my = topY + 96;
     const mx = W / 2 - 42;
-    // Retro medal badge
-    pen.fillStyle = '#c62828';
-    pen.fillRect(mx - 5, my - 18, 10, 8);
-    pen.fillStyle = medal.fill;
+
+    // Crimson & gold striped medal ribbon
+    pen.fillStyle = '#b71c1c';
     pen.beginPath();
-    pen.arc(mx, my, 13, 0, Math.PI * 2);
+    pen.moveTo(mx - 9, my - 22);
+    pen.lineTo(mx + 9, my - 22);
+    pen.lineTo(mx + 6, my - 9);
+    pen.lineTo(mx - 6, my - 9);
+    pen.closePath();
+    pen.fill();
+    pen.fillStyle = '#f5c542';
+    pen.fillRect(mx - 2, my - 22, 4, 13);
+
+    // Soft gleam behind medal
+    const gleam = pen.createRadialGradient(mx, my, 4, mx, my, 21);
+    gleam.addColorStop(0, 'rgba(255, 245, 190, 0.45)');
+    gleam.addColorStop(1, 'rgba(255, 245, 190, 0)');
+    pen.fillStyle = gleam;
+    pen.beginPath();
+    pen.arc(mx, my, 21, 0, Math.PI * 2);
+    pen.fill();
+
+    // Metallic shaded medal disc
+    const mGrad = pen.createRadialGradient(mx - 5, my - 5, 2, mx, my, 16);
+    mGrad.addColorStop(0, medal.shine);
+    mGrad.addColorStop(0.5, medal.fill);
+    mGrad.addColorStop(1, medal.rim);
+    pen.fillStyle = mGrad;
+    pen.beginPath();
+    pen.arc(mx, my, 15, 0, Math.PI * 2);
     pen.fill();
     pen.strokeStyle = medal.rim;
     pen.lineWidth = 2;
     pen.stroke();
+
+    // Inner bevel ring
+    pen.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    pen.lineWidth = 1;
+    pen.beginPath();
+    pen.arc(mx, my, 11.5, 0, Math.PI * 2);
+    pen.stroke();
+
+    // Embossed 5-point star
+    pen.fillStyle = medal.rim;
+    drawStar(mx + 0.8, my + 0.8, 6.2, 2.8, 5);
     pen.fillStyle = medal.shine;
-    pen.fillRect(mx - 5, my - 6, 4, 4);
+    drawStar(mx, my, 5.8, 2.5, 5);
+
+    // Gleaming 4-point retro sparkles around the badge
+    pen.fillStyle = '#ffffff';
+    drawStar(mx - 12, my - 10, 4.2, 1.1, 4);
+    drawStar(mx + 12, my + 8, 3.2, 0.9, 4);
 
     pen.textAlign = 'left';
-    pen.fillStyle = medal.fill;
-    pen.font = 'bold 14px "Courier New", monospace';
-    pen.fillText(medal.label, mx + 22, my + 5);
+    pen.font = 'bold 15px "Courier New", monospace';
+    pen.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    pen.fillText(medal.label, mx + 24, my + 6);
+    pen.fillStyle = medal.shine;
+    pen.fillText(medal.label, mx + 23, my + 5);
   }
+  pen.restore();
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.6)';
-  pen.fillRect(0, H / 2 - 44, W, 88);
+  const topY = H / 2 - 46;
+  pen.save();
+  pen.fillStyle = 'rgba(10, 24, 42, 0.82)';
+  pen.fillRect(0, topY, W, 92);
+  pen.fillStyle = '#f5c542';
+  pen.fillRect(0, topY, W, 2);
+  pen.fillRect(0, topY + 90, W, 2);
+  pen.fillStyle = 'rgba(126, 200, 244, 0.5)';
+  pen.fillRect(0, topY + 4, W, 1);
+  pen.fillRect(0, topY + 87, W, 1);
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
   pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  pen.fillText(big, W / 2 + 2, H / 2 - 2);
+  pen.fillStyle = '#ffe54c';
   pen.fillText(big, W / 2, H / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#eaf6ff';
   pen.font = '12px "Courier New", monospace';
   pen.fillText(small, W / 2, H / 2 + 22);
+  pen.restore();
 }
 
 document.addEventListener('keydown', (event) => {

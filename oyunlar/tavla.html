@@ -9,7 +9,15 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { background: #6b3e1f; cursor: pointer; image-rendering: auto; }
+  canvas.screen {
+    background: #4e2a12;
+    border-color: #2b1508;
+    outline-color: #b58d4c;
+    border-radius: 4px;
+    box-shadow: 0 7px 18px rgba(24, 12, 4, .34);
+    cursor: pointer;
+    image-rendering: auto;
+  }
   .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
   .btn:disabled { opacity: 0.45; cursor: default; }
   .score-reset {
@@ -584,49 +592,344 @@ function drawMoveArrow(from, to, alpha) {
   pen.restore();
 }
 
+let boardCache = null;
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawBrassHinge(ctx, cx, cy) {
+  ctx.save();
+  // Hinge shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, .42)';
+  roundRectPath(ctx, cx - 9, cy - 11, 20, 24, 2.5);
+  ctx.fill();
+
+  // Left & right brass plates
+  const plateGrad = ctx.createLinearGradient(cx - 10, cy - 12, cx + 10, cy + 12);
+  plateGrad.addColorStop(0, '#f3d98b');
+  plateGrad.addColorStop(0.45, '#c99b3b');
+  plateGrad.addColorStop(1, '#7d5917');
+  ctx.fillStyle = plateGrad;
+  roundRectPath(ctx, cx - 10, cy - 12, 20, 24, 2);
+  ctx.fill();
+  ctx.strokeStyle = '#472f09';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Center knuckle pin
+  const pinGrad = ctx.createLinearGradient(cx - 3, cy, cx + 3, cy);
+  pinGrad.addColorStop(0, '#7a5715');
+  pinGrad.addColorStop(0.35, '#fff0b3');
+  pinGrad.addColorStop(0.7, '#c79938');
+  pinGrad.addColorStop(1, '#5c3f0c');
+  ctx.fillStyle = pinGrad;
+  ctx.fillRect(cx - 2.5, cy - 13, 5, 26);
+  ctx.strokeStyle = '#3f2907';
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(cx - 2.5, cy - 13, 5, 26);
+
+  // Knuckle segment lines
+  ctx.beginPath();
+  ctx.moveTo(cx - 2.5, cy - 4); ctx.lineTo(cx + 2.5, cy - 4);
+  ctx.moveTo(cx - 2.5, cy + 4); ctx.lineTo(cx + 2.5, cy + 4);
+  ctx.stroke();
+
+  // Four tiny brass screws
+  const screws = [[-6.5, -7], [6.5, -7], [-6.5, 7], [6.5, 7]];
+  screws.forEach(([sx, sy]) => {
+    ctx.beginPath();
+    ctx.arc(cx + sx, cy + sy, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#5e400c';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + sx - 0.3, cy + sy - 0.3, 0.7, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2d98c';
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function getBoardCanvas() {
+  if (boardCache) return boardCache;
+  boardCache = document.createElement('canvas');
+  boardCache.width = W;
+  boardCache.height = H;
+  const ctx = boardCache.getContext('2d');
+
+  // Rich dark walnut outer box
+  const frameGrad = ctx.createLinearGradient(0, 0, W, H);
+  frameGrad.addColorStop(0, '#5c3318');
+  frameGrad.addColorStop(0.5, '#46240f');
+  frameGrad.addColorStop(1, '#33190a');
+  ctx.fillStyle = frameGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle walnut wood grain on outer frame
+  ctx.strokeStyle = 'rgba(255, 215, 165, .045)';
+  ctx.lineWidth = 1;
+  for (let y = 2; y < H; y += 5) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y + ((y % 10) ? 1 : -1));
+    ctx.stroke();
+  }
+
+  // Ornate Turkish marquetry inlay strip along top and bottom walnut rails
+  for (let x = LEFT + 4; x < TRAY_X - 8; x += 12) {
+    if (x > BAR_X - 4 && x < RIGHT + 2) continue;
+    [5, H - 5].forEach((my) => {
+      ctx.beginPath();
+      ctx.moveTo(x, my - 2.6);
+      ctx.lineTo(x + 3.5, my);
+      ctx.lineTo(x, my + 2.6);
+      ctx.lineTo(x - 3.5, my);
+      ctx.closePath();
+      ctx.fillStyle = ((x / 12) | 0) % 2 ? '#e6cfa2' : '#b83526';
+      ctx.fill();
+    });
+  }
+
+  // Brass inlay border hairline around outer edge
+  ctx.strokeStyle = 'rgba(218, 178, 98, .5)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
+  // Playing beds (left & right halves) — warm satin honey-maple wood
+  const drawHalfBed = (bx) => {
+    const bw = 6 * COL;
+    const bh = H - 20;
+    const bedGrad = ctx.createLinearGradient(bx, 10, bx, H - 10);
+    bedGrad.addColorStop(0, '#cfab72');
+    bedGrad.addColorStop(0.5, '#dec08c');
+    bedGrad.addColorStop(1, '#c9a468');
+    ctx.fillStyle = bedGrad;
+    ctx.fillRect(bx, 10, bw, bh);
+
+    // Delicate wood grain lines inside the bed
+    ctx.strokeStyle = 'rgba(122, 76, 30, .06)';
+    ctx.lineWidth = 1;
+    for (let y = 14; y < H - 12; y += 6) {
+      ctx.beginPath();
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx + bw, y);
+      ctx.stroke();
+    }
+
+    // Recessed inner frame shadow
+    ctx.strokeStyle = 'rgba(42, 20, 6, .45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx + 0.5, 10.5, bw - 1, bh - 1);
+  };
+  drawHalfBed(LEFT);
+  drawHalfBed(RIGHT);
+
+  // Center walnut bar with beveled edges & brass pinstripes
+  const barGrad = ctx.createLinearGradient(BAR_X, 0, BAR_X + 30, 0);
+  barGrad.addColorStop(0, '#2e1608');
+  barGrad.addColorStop(0.2, '#542e15');
+  barGrad.addColorStop(0.5, '#472510');
+  barGrad.addColorStop(0.85, '#3b1e0c');
+  barGrad.addColorStop(1, '#261106');
+  ctx.fillStyle = barGrad;
+  ctx.fillRect(BAR_X, 0, 30, H);
+
+  ctx.strokeStyle = 'rgba(218, 178, 98, .38)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(BAR_X + 1.5, 4); ctx.lineTo(BAR_X + 1.5, H - 4);
+  ctx.moveTo(BAR_X + 28.5, 4); ctx.lineTo(BAR_X + 28.5, H - 4);
+  ctx.stroke();
+
+  // Brass hinges on the bar (safely clear of checker stacks)
+  drawBrassHinge(ctx, BAR_X + 15, 34);
+  drawBrassHinge(ctx, BAR_X + 15, H - 34);
+
+  // Right-hand bear-off tray (recessed dark walnut pocket with brass divider)
+  const trayW = W - TRAY_X - 6;
+  const trayGrad = ctx.createLinearGradient(TRAY_X, 10, TRAY_X + trayW, 10);
+  trayGrad.addColorStop(0, '#241207');
+  trayGrad.addColorStop(0.5, '#361b0b');
+  trayGrad.addColorStop(1, '#291408');
+  ctx.fillStyle = trayGrad;
+  ctx.fillRect(TRAY_X, 10, trayW, H - 20);
+  ctx.strokeStyle = 'rgba(218, 178, 98, .4)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(TRAY_X + 0.5, 10.5, trayW - 1, H - 21);
+
+  // Tray center divider
+  ctx.fillStyle = '#5c3418';
+  ctx.fillRect(TRAY_X + 1, H / 2 - 2, trayW - 2, 4);
+  ctx.fillStyle = '#c89e4c';
+  ctx.fillRect(TRAY_X + 2, H / 2 - 0.5, trayW - 4, 1);
+
+  // 24 inlaid crimson & cream marquetry points with crisp outlines
+  for (let i = 0; i < 24; i++) {
+    const x = pointX(i);
+    const top = isTop(i);
+    const base = top ? 10 : H - 10;
+    const tip = top ? 10 + POINT_H : H - 10 - POINT_H;
+    const isCrimson = Boolean(i % 2);
+
+    ctx.beginPath();
+    ctx.moveTo(x - COL / 2 + 1, base);
+    ctx.lineTo(x + COL / 2 - 1, base);
+    ctx.lineTo(x, tip);
+    ctx.closePath();
+
+    const pGrad = ctx.createLinearGradient(x, base, x, tip);
+    if (isCrimson) {
+      pGrad.addColorStop(0, '#a3241c');
+      pGrad.addColorStop(1, '#751510');
+    } else {
+      pGrad.addColorStop(0, '#f7ebd1');
+      pGrad.addColorStop(1, '#e1cca0');
+    }
+    ctx.fillStyle = pGrad;
+    ctx.fill();
+
+    // Crisp walnut marquetry outline
+    ctx.strokeStyle = '#3b200e';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Small inlaid diamond motif near base of each point
+    const dy = top ? base + 14 : base - 14;
+    ctx.beginPath();
+    ctx.moveTo(x, dy - 4);
+    ctx.lineTo(x + 3.2, dy);
+    ctx.lineTo(x, dy + 4);
+    ctx.lineTo(x - 3.2, dy);
+    ctx.closePath();
+    ctx.fillStyle = isCrimson ? 'rgba(245, 224, 178, .35)' : 'rgba(154, 38, 28, .28)';
+    ctx.fill();
+  }
+
+  return boardCache;
+}
+
 function drawChecker(x, y, side, ring, ringWidth) {
+  pen.save();
+
+  // Soft cast drop shadow
+  pen.beginPath();
+  pen.arc(x + 1.4, y + 2.2, R - 0.8, 0, Math.PI * 2);
+  pen.fillStyle = 'rgba(18, 9, 3, .4)';
+  pen.fill();
+
+  // Glossy 3D radial body (ivory vs mahogany)
   pen.beginPath();
   pen.arc(x, y, R - 1, 0, Math.PI * 2);
-  pen.fillStyle = side === 'w' ? '#f4eee0' : '#2b1a12';
+  const grad = pen.createRadialGradient(x - R * 0.32, y - R * 0.35, 1.5, x, y, R);
+  if (side === 'w') {
+    grad.addColorStop(0, '#fffef9');
+    grad.addColorStop(0.55, '#f2e5c9');
+    grad.addColorStop(1, '#c3ae83');
+  } else {
+    grad.addColorStop(0, '#7c452b');
+    grad.addColorStop(0.5, '#3b1d10');
+    grad.addColorStop(1, '#150804');
+  }
+  pen.fillStyle = grad;
   pen.fill();
-  pen.lineWidth = ringWidth || 2;
-  pen.strokeStyle = ring || (side === 'w' ? '#998' : '#000');
+
+  // Outer rim or selection/movable highlight ring
+  pen.lineWidth = ring ? (ringWidth || 2.5) : 1.5;
+  pen.strokeStyle = ring || (side === 'w' ? '#6c583a' : '#0a0402');
   pen.stroke();
+
+  // Concentric lathe-turned grooves
+  [R - 4.8, R - 8.8].forEach((rad) => {
+    pen.beginPath();
+    pen.arc(x, y, rad, 0, Math.PI * 2);
+    pen.strokeStyle = side === 'w' ? 'rgba(130, 105, 68, .38)' : 'rgba(255, 200, 155, .18)';
+    pen.lineWidth = 1;
+    pen.stroke();
+  });
+
+  // Subtle upper-left specular crescent
   pen.beginPath();
-  pen.arc(x, y, R - 6, 0, Math.PI * 2);
-  pen.strokeStyle = side === 'w' ? '#ccb' : '#4a3020';
-  pen.lineWidth = 1;
-  pen.stroke();
+  pen.ellipse(x - 4.2, y - 4.8, 4.5, 2.2, -0.55, 0, Math.PI * 2);
+  pen.fillStyle = side === 'w' ? 'rgba(255, 255, 255, .62)' : 'rgba(255, 224, 192, .24)';
+  pen.fill();
+
+  pen.restore();
 }
 
 function drawDie(x, y, value, used) {
-  pen.fillStyle = used ? '#bbb' : '#fff';
-  pen.fillRect(x, y, 30, 30);
-  pen.strokeStyle = '#000';
-  pen.lineWidth = 1;
-  pen.strokeRect(x + 0.5, y + 0.5, 29, 29);
-  const spots = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]],
-                  5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
-  pen.fillStyle = '#000';
+  pen.save();
+
+  // Drop shadow
+  pen.fillStyle = used ? 'rgba(0, 0, 0, .2)' : 'rgba(16, 8, 2, .42)';
+  roundRectPath(pen, x + 2, y + 3, 30, 30, 6);
+  pen.fill();
+
+  // Rounded 3D ivory die body
+  const bodyGrad = pen.createLinearGradient(x, y, x + 30, y + 30);
+  if (used) {
+    bodyGrad.addColorStop(0, '#c2bcb0');
+    bodyGrad.addColorStop(1, '#9b9486');
+  } else {
+    bodyGrad.addColorStop(0, '#fffef9');
+    bodyGrad.addColorStop(0.65, '#f3ebd8');
+    bodyGrad.addColorStop(1, '#d8cab0');
+  }
+  roundRectPath(pen, x, y, 30, 30, 6);
+  pen.fillStyle = bodyGrad;
+  pen.fill();
+
+  // Crisp bevel outline
+  pen.strokeStyle = used ? '#635d52' : '#4a3824';
+  pen.lineWidth = 1.2;
+  pen.stroke();
+
+  // Subtle concave inner face
+  pen.beginPath();
+  pen.arc(x + 15, y + 15, 11.5, 0, Math.PI * 2);
+  pen.fillStyle = used ? 'rgba(255, 255, 255, .06)' : 'rgba(255, 255, 255, .36)';
+  pen.fill();
+
+  // Crisp drilled pips
+  const spots = {
+    1: [[1, 1]],
+    2: [[0, 0], [2, 2]],
+    3: [[0, 0], [1, 1], [2, 2]],
+    4: [[0, 0], [2, 0], [0, 2], [2, 2]],
+    5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]],
+    6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]]
+  };
   spots[value].forEach(([sx, sy]) => {
+    const px = x + 7 + sx * 8;
+    const py = y + 7 + sy * 8;
     pen.beginPath();
-    pen.arc(x + 7 + sx * 8, y + 7 + sy * 8, 2.6, 0, Math.PI * 2);
+    pen.arc(px, py + 0.5, 2.7, 0, Math.PI * 2);
+    pen.fillStyle = used ? 'rgba(255, 255, 255, .25)' : 'rgba(255, 255, 255, .75)';
+    pen.fill();
+
+    pen.beginPath();
+    pen.arc(px, py, 2.65, 0, Math.PI * 2);
+    pen.fillStyle = used ? '#524c44' : '#1b110b';
     pen.fill();
   });
+
+  pen.restore();
 }
 
 function draw() {
   pipWEl.textContent = pipCount(game, 'w');
   pipBEl.textContent = pipCount(game, 'b');
 
-  pen.fillStyle = '#6b3e1f';                         // the wooden box
-  pen.fillRect(0, 0, W, H);
-  pen.fillStyle = '#d9b77e';                         // the felt inside
-  pen.fillRect(LEFT, 10, 6 * COL, H - 20);
-  pen.fillRect(RIGHT, 10, 6 * COL, H - 20);
-  pen.fillStyle = '#4e2c14';                         // the bar and the tray
-  pen.fillRect(BAR_X, 0, 30, H);
-  pen.fillRect(TRAY_X, 10, W - TRAY_X - 6, H - 20);
+  pen.drawImage(getBoardCanvas(), 0, 0);
 
   const steps = state === 'move' ? allowedSteps(game, 'w', dice) : [];
   const movableFrom = new Set(steps.map((s) => s.from));
@@ -636,16 +939,6 @@ function draw() {
 
   for (let i = 0; i < 24; i++) {
     const x = pointX(i);
-    pen.beginPath();                                 // the triangle
-    const base = isTop(i) ? 10 : H - 10;
-    const tip = isTop(i) ? 10 + POINT_H : H - 10 - POINT_H;
-    pen.moveTo(x - COL / 2 + 1, base);
-    pen.lineTo(x + COL / 2 - 1, base);
-    pen.lineTo(x, tip);
-    pen.closePath();
-    pen.fillStyle = i % 2 ? '#a3261b' : '#f2e6c9';
-    pen.fill();
-
     const side = game.points[i] > 0 ? 'w' : 'b';
     const total = Math.abs(game.points[i]);
     for (let n = 0; n < total; n++) {
@@ -653,7 +946,7 @@ function draw() {
       let ringWidth = 2;
       if (n === total - 1) {
         if (side === 'w' && state === 'move') {
-          if (picked === i) { ring = '#ff0'; ringWidth = 2.8; }
+          if (picked === i) { ring = '#ffd43b'; ringWidth = 2.8; }
           else if (movableFrom.has(i)) { ring = '#2ecc40'; ringWidth = 2.2; }
         } else if (side === 'b' && cpuToPoints.has(i)) {
           ring = '#ff9100';
@@ -662,20 +955,32 @@ function draw() {
       }
       drawChecker(x, stackY(i, n, total), side, ring, ringWidth);
     }
-    if (targets.includes(i)) {                       // a green dot where the picked checker can go
-      pen.beginPath();
-      pen.arc(x, stackY(i, Math.min(total, 4), 5), 7, 0, Math.PI * 2);
-      pen.fillStyle = '#1db31d';
-      pen.fill();
-    } else if (combos.has(i)) {                      // a ringed green dot for unambiguous 2-die moves
+    if (targets.includes(i)) {                       // glossy green dot where the picked checker can go
       const dotY = stackY(i, Math.min(total, 4), 5);
+      pen.save();
       pen.beginPath();
-      pen.arc(x, dotY, 7, 0, Math.PI * 2);
+      pen.arc(x, dotY, 7.2, 0, Math.PI * 2);
+      const dg = pen.createRadialGradient(x - 2, dotY - 2, 1, x, dotY, 7.5);
+      dg.addColorStop(0, '#5ef078');
+      dg.addColorStop(0.7, '#18a632');
+      dg.addColorStop(1, '#0e6e1f');
+      pen.fillStyle = dg;
+      pen.fill();
+      pen.lineWidth = 1.6;
+      pen.strokeStyle = 'rgba(255, 255, 255, .85)';
+      pen.stroke();
+      pen.restore();
+    } else if (combos.has(i)) {                      // ringed green dot for unambiguous 2-die moves
+      const dotY = stackY(i, Math.min(total, 4), 5);
+      pen.save();
+      pen.beginPath();
+      pen.arc(x, dotY, 7.2, 0, Math.PI * 2);
       pen.fillStyle = '#9bf09b';
       pen.fill();
-      pen.lineWidth = 2;
-      pen.strokeStyle = '#148a14';
+      pen.lineWidth = 2.2;
+      pen.strokeStyle = '#128522';
       pen.stroke();
+      pen.restore();
     }
   }
 
@@ -684,26 +989,45 @@ function draw() {
     let ring = null;
     let ringWidth = 2;
     if (n === game.bar.w - 1 && state === 'move') {
-      if (picked === 'bar') { ring = '#ff0'; ringWidth = 2.8; }
+      if (picked === 'bar') { ring = '#ffd43b'; ringWidth = 2.8; }
       else if (movableFrom.has('bar')) { ring = '#2ecc40'; ringWidth = 2.2; }
     }
     drawChecker(BAR_X + 15, H / 2 + 30 + n * 12, 'w', ring, ringWidth);
   }
   for (let n = 0; n < game.bar.b; n++) drawChecker(BAR_X + 15, H / 2 - 30 - n * 12, 'b');
 
-  // Checkers taken off: thin slices in the tray.
+  // Checkers taken off: beveled 3D checker edge slices in the tray.
+  const sliceW = W - TRAY_X - 14;
   for (let n = 0; n < game.off.w; n++) {
-    pen.fillStyle = '#f4eee0';
-    pen.fillRect(TRAY_X + 4, H - 16 - n * 9, W - TRAY_X - 14, 7);
+    const sy = H - 18 - n * 9;
+    const sg = pen.createLinearGradient(TRAY_X + 4, sy, TRAY_X + 4 + sliceW, sy);
+    sg.addColorStop(0, '#cfc09f');
+    sg.addColorStop(0.35, '#fffcf2');
+    sg.addColorStop(1, '#bda982');
+    roundRectPath(pen, TRAY_X + 4, sy, sliceW, 7, 2);
+    pen.fillStyle = sg;
+    pen.fill();
+    pen.strokeStyle = '#5e4b30';
+    pen.lineWidth = 0.8;
+    pen.stroke();
   }
   for (let n = 0; n < game.off.b; n++) {
-    pen.fillStyle = '#2b1a12';
-    pen.fillRect(TRAY_X + 4, 14 + n * 9, W - TRAY_X - 14, 7);
+    const sy = 14 + n * 9;
+    const sg = pen.createLinearGradient(TRAY_X + 4, sy, TRAY_X + 4 + sliceW, sy);
+    sg.addColorStop(0, '#241109');
+    sg.addColorStop(0.35, '#6e3d25');
+    sg.addColorStop(1, '#1a0b05');
+    roundRectPath(pen, TRAY_X + 4, sy, sliceW, 7, 2);
+    pen.fillStyle = sg;
+    pen.fill();
+    pen.strokeStyle = '#0c0502';
+    pen.lineWidth = 0.8;
+    pen.stroke();
   }
   if (targets.includes('off') || combos.has('off')) {
-    pen.strokeStyle = '#1db31d';
+    pen.strokeStyle = '#2ecc40';
     pen.lineWidth = 3;
-    pen.strokeRect(TRAY_X + 1, H / 2, W - TRAY_X - 8, H / 2 - 12);
+    pen.strokeRect(TRAY_X + 1, H / 2 + 2, W - TRAY_X - 8, H / 2 - 14);
   }
   if (cpuToPoints.has('off')) {
     pen.strokeStyle = '#ff9100';

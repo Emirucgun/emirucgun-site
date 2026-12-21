@@ -9,44 +9,151 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
+  /* Warm retro puzzle-paper letter grid */
   .letters {
     display: grid;
     grid-template-columns: repeat(10, 1fr);
-    width: min(400px, 100%);
+    gap: 2px;
+    width: min(408px, 100%);
     margin: 0 auto;
-    border: 2px inset #ccc;
-    background: #fffdf5;
+    padding: 5px;
+    border: 2px solid #8c7858;
+    border-radius: 6px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(140, 120, 88, .08) 1px, transparent 0) 0 0 / 10px 10px,
+      linear-gradient(180deg, #fffdf5 0%, #f8f0dc 100%);
+    box-shadow:
+      inset 0 1px 6px rgba(95, 74, 40, .12),
+      0 5px 14px rgba(45, 36, 20, .14);
     user-select: none;
     -webkit-user-select: none;
     touch-action: none;
   }
   .letters button {
+    position: relative;
     aspect-ratio: 1;
     padding: 0;
-    border: 0;
-    background: transparent;
-    font: bold 18px var(--mono);
+    border: 1px solid rgba(154, 132, 96, .24);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .42);
+    color: #2b2317;
+    font: bold 18px/1 var(--mono);
     cursor: pointer;
     touch-action: none;
-    transition: background-color .1s;
+    transition: background-color .12s, border-color .12s, transform .1s, border-radius .12s;
   }
-  .letters .found { background: #b8e0b0; }
+  @media (hover: hover) {
+    .letters button:not(.found):not(.selecting):not(.start):hover {
+      background: rgba(224, 198, 146, .34);
+      border-color: rgba(154, 132, 96, .5);
+    }
+  }
+  /* Bright translucent highlight pills for found & dragging words */
+  .letters .found {
+    background: rgba(68, 196, 110, .34);
+    border-color: rgba(40, 146, 76, .52);
+    border-radius: 999px;
+    color: #104724;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
+  }
   .letters .start,
-  .letters .selecting { background: #ffe680; }
-  .letters .hint { background: #ffd24d; outline: 2px solid #c60; outline-offset: -2px; }
-  .letters .invalid { background: #f6a5a5; }
+  .letters .selecting {
+    background: rgba(255, 206, 46, .66);
+    border-color: rgba(212, 138, 0, .78);
+    border-radius: 999px;
+    color: #3a2200;
+    box-shadow: 0 1px 4px rgba(196, 130, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
+    transform: scale(1.05);
+    z-index: 2;
+  }
+  .letters .hint {
+    background: rgba(255, 162, 36, .62);
+    border-color: #cc6400;
+    border-radius: 999px;
+    color: #3a1d00;
+    box-shadow: 0 0 0 2px rgba(235, 128, 18, .5);
+    animation: hintPulse .55s ease-in-out infinite alternate;
+    z-index: 3;
+  }
+  .letters .invalid {
+    background: rgba(235, 76, 76, .46);
+    border-color: rgba(196, 38, 38, .7);
+    border-radius: 999px;
+    color: #6b1010;
+  }
+  @keyframes hintPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+  }
+  /* Tactile word-list chips with crisp green checkmarks when found */
   .words {
     list-style: none;
     padding: 0;
-    margin: 10px auto 0;
+    margin: 12px auto 0;
+    max-width: 424px;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 4px 14px;
-    font: bold 13px var(--mono);
+    gap: 6px 8px;
+    font: bold 12px/1 var(--mono);
   }
-  .words .done { text-decoration: line-through; color: #888; }
-  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  .words li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fffdf7 0%, #f1e8d3 100%);
+    border: 1px solid #c7b695;
+    box-shadow: 0 1px 2px rgba(60, 45, 20, .11), inset 0 1px 0 rgba(255, 255, 255, .9);
+    color: #2e2517;
+    letter-spacing: .6px;
+    transition: background .18s, border-color .18s, color .18s;
+  }
+  .words li.done {
+    background: linear-gradient(180deg, #eaf9ee 0%, #d4f0dc 100%);
+    border-color: #68b882;
+    color: #28633c;
+    text-decoration: line-through;
+    text-decoration-color: rgba(40, 99, 60, .6);
+    box-shadow: inset 0 1px 2px rgba(30, 96, 52, .12);
+  }
+  .words li.done::before {
+    content: '✓';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #229448;
+    color: #ffffff;
+    font: bold 10px/1 var(--verdana);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  /* Polished puzzle toolbar */
+  .game-btns {
+    display: inline-flex;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #f7f3e8 0%, #ece4d0 100%);
+    border: 1px solid #cfc2a6;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 1px 3px rgba(55, 42, 20, .08);
+  }
+  .game-btns .btn {
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-weight: bold;
+  }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; color: #1f5c35; }
+  @media (max-width: 420px) {
+    .letters { padding: 3px; gap: 1px; }
+    .letters button { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .letters .hint { animation: none; }
+  }
 </style>
 </head>
 <body data-title-en="Word Hunt — Games — Emir Uçgun">

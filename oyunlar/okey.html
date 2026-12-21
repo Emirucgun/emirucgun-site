@@ -9,89 +9,244 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
+  /* Rich emerald kahvehane felt table with radial overhead lamp lighting & walnut wood trim */
   .table {
-    background: #1f6f4a;
-    border: 3px ridge #8b5a2b;
-    padding: 8px;
-    color: #fff;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, .016) 0px,
+        rgba(255, 255, 255, .016) 1px,
+        transparent 1px,
+        transparent 4px
+      ),
+      radial-gradient(ellipse at 50% 34%, #258055 0%, #175c3b 62%, #0e3d26 100%);
+    border: 6px solid #593317;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 0 28px rgba(4, 22, 12, .48),
+      inset 0 0 0 1px rgba(226, 186, 112, .32),
+      0 7px 18px rgba(14, 30, 20, .32);
+    padding: 10px 9px 9px;
+    color: #f4f7f1;
   }
-  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-  .seat { font-size: 12px; text-align: center; min-width: 90px; }
-  .seat b { display: block; }
-  .middle { display: flex; justify-content: center; align-items: flex-start; gap: 12px; margin: 10px 0; flex-wrap: wrap; font-size: 12px; text-align: center; }
-  .middle > span { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-  /* A tile: cream with a coloured number */
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .seat {
+    font-size: 11px;
+    text-align: center;
+    min-width: 96px;
+    padding: 5px 8px;
+    background: rgba(6, 28, 17, .36);
+    border: 1px solid rgba(240, 222, 180, .18);
+    border-radius: 5px;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, .28);
+    color: #dbe8de;
+  }
+  .seat b {
+    display: block;
+    color: #f7e6bd;
+    font-size: 12px;
+    margin-bottom: 1px;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .45);
+  }
+  /* Table indicator, okey, draw stack & discard slots */
+  .middle {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 10px 0 8px;
+    padding: 8px 10px;
+    background: rgba(5, 24, 15, .26);
+    border: 1px solid rgba(235, 208, 148, .22);
+    border-radius: 6px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, .26);
+    flex-wrap: wrap;
+    font-size: 11px;
+    text-align: center;
+  }
+  .middle > span {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #e4d8ba;
+    font-weight: bold;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .45);
+  }
+  /* Crisp beveled ivory Okey tiles with soft drop shadow & sharp typography */
   .tile {
     display: inline-grid;
     place-items: center;
-    width: 32px;
-    height: 44px;
+    width: 34px;
+    height: 46px;
     margin: 2px;
-    padding: 0;
-    background: #fbf6ea;
-    border: 2px outset #fff;
-    font: bold 18px var(--verdana);
+    padding: 0 0 3px;
+    background: linear-gradient(180deg, #fffdf8 0%, #f6eedb 76%, #e4d5b6 100%);
+    border: 1px solid #c4b08a;
+    border-top-color: #fff;
+    border-bottom: 3px solid #b89f74;
+    border-radius: 4px;
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, .42),
+      inset 0 1px 0 rgba(255, 255, 255, .95);
+    font: 800 18px/1 var(--verdana);
+    letter-spacing: -0.5px;
     position: relative;
     vertical-align: middle;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    transition: transform .1s ease, box-shadow .1s ease;
   }
-  .tile.c0 { color: #d01818; }
-  .tile.c1 { color: #1d4e89; }
-  .tile.c2 { color: #222; }
-  .tile.c3 { color: #c98a00; }
-  .tile.wild::after { content: "OK"; position: absolute; bottom: 1px; font-size: 7px; color: #2f8f2f; line-height: 1; }
-  .tile.picked { transform: translateY(-6px); border-color: #ff0; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
-  .tile.newly-drawn { background: #fffbe0; box-shadow: inset 0 0 0 2px #00b7ff; }
-  .tile.newly-drawn::before { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; background: #0099dd; border-radius: 50%; }
-  .tile.win-discard { box-shadow: 0 0 0 2px #2dff6a; border-color: #2dff6a; }
-  .tile.picked.win-discard { box-shadow: 0 0 0 2px #2dff6a, 0 3px 0 rgba(0,0,0,.35); }
-  .tile.empty { background: transparent; border: 2px dashed rgba(255,255,255,.4); cursor: default; }
-  .deck { background: #e8dcc0; color: #6b3e1f; font-size: 11px; width: 44px; }
-  /* Two-row wooden rack (ıstaka) */
+  .tile.c0 { color: #c81919; }
+  .tile.c1 { color: #164d94; }
+  .tile.c2 { color: #1b1a18; }
+  .tile.c3 { color: #c47e00; text-shadow: 0 0.5px 0 rgba(120, 68, 0, .22); }
+  .tile.wild::after {
+    content: "OK";
+    position: absolute;
+    bottom: 2px;
+    font: bold 7px/1 var(--verdana);
+    letter-spacing: .3px;
+    color: #167a32;
+    background: rgba(34, 168, 72, .14);
+    padding: 1px 2px;
+    border-radius: 2px;
+  }
+  .tile.picked {
+    transform: translateY(-6px);
+    border-color: #f5c82e;
+    border-bottom-color: #c79300;
+    box-shadow:
+      0 0 0 2px rgba(255, 214, 64, .75),
+      0 6px 9px rgba(0, 0, 0, .48);
+  }
+  .tile.newly-drawn {
+    background: linear-gradient(180deg, #fffef0 0%, #f4f7e6 78%, #dce5d0 100%);
+    box-shadow:
+      inset 0 0 0 2px #009fe3,
+      0 2px 4px rgba(0, 0, 0, .42);
+  }
+  .tile.newly-drawn::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 6px;
+    height: 6px;
+    background: #0096db;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .85);
+  }
+  .tile.win-discard {
+    border-color: #26d95c;
+    box-shadow:
+      0 0 0 2px #2dff6a,
+      0 0 10px rgba(45, 255, 106, .45),
+      0 2px 4px rgba(0, 0, 0, .42);
+  }
+  .tile.picked.win-discard {
+    box-shadow:
+      0 0 0 2px #2dff6a,
+      0 0 10px rgba(45, 255, 106, .55),
+      0 6px 9px rgba(0, 0, 0, .48);
+  }
+  .tile.empty {
+    background: rgba(0, 0, 0, .2);
+    border: 1.5px dashed rgba(235, 218, 174, .38);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, .3);
+    cursor: default;
+  }
+  /* Stacked face-down tile deck */
+  .deck {
+    background: linear-gradient(180deg, #efe2c4 0%, #d8c399 100%);
+    color: #5b3315;
+    font: bold 13px/1 var(--mono);
+    width: 44px;
+    padding: 0;
+    border: 1px solid #9d7d4e;
+    border-top-color: #f8efda;
+    border-bottom: 4px solid #8a6739;
+    box-shadow:
+      0 3px 0 #b89a6a,
+      0 5px 7px rgba(0, 0, 0, .45),
+      inset 0 1px 0 rgba(255, 252, 240, .85);
+  }
+  /* Varnished wood-grain 2-row ıstaka rack with recessed ledges */
   .rack {
-    background: linear-gradient(180deg, #9a6635 0%, #7d4f24 50%, #9a6635 51%, #73471f 100%);
-    border: 3px outset #b57e45;
-    padding: 6px 5px;
-    margin-top: 8px;
+    background:
+      repeating-linear-gradient(
+        2deg,
+        rgba(46, 20, 6, .09) 0px,
+        rgba(46, 20, 6, .09) 2px,
+        rgba(255, 215, 165, .04) 2px,
+        rgba(255, 215, 165, .04) 5px,
+        transparent 5px,
+        transparent 9px
+      ),
+      linear-gradient(180deg, #9c6531 0%, #7f4d20 48%, #915c2a 52%, #6b3e17 100%);
+    border: 2px solid #44240b;
+    border-top-color: #bc854a;
+    border-radius: 5px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 224, 178, .38),
+      inset 0 -2px 4px rgba(32, 14, 4, .45),
+      0 5px 12px rgba(0, 0, 0, .46);
+    padding: 8px 6px 9px;
+    margin-top: 9px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
   .rack-row {
     display: grid;
     grid-template-columns: repeat(11, minmax(0, 1fr));
     gap: 3px;
-    padding-bottom: 4px;
-    border-bottom: 3px ridge #5a3414;
+    padding: 3px 3px 5px;
+    background: linear-gradient(180deg, rgba(24, 10, 2, .22) 0%, rgba(24, 10, 2, .05) 60%, rgba(24, 10, 2, .26) 100%);
+    border-bottom: 5px solid #45240b;
+    border-radius: 3px;
+    box-shadow:
+      0 2px 0 rgba(235, 188, 126, .28),
+      inset 0 2px 4px rgba(0, 0, 0, .28);
     min-height: 48px;
     align-items: center;
   }
-  .rack-row:last-child { border-bottom-color: #4d2c10; }
+  .rack-row:last-child { border-bottom-color: #3a1d08; }
   .rack-slot {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 46px;
     padding: 0;
-    background: rgba(0, 0, 0, .14);
-    border: 1px inset rgba(255, 255, 255, .14);
+    background: rgba(24, 10, 2, .16);
+    border: 1px solid rgba(255, 224, 176, .12);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .22);
     cursor: pointer;
+    transition: background .1s ease;
   }
-  .rack-slot:hover { background: rgba(255, 255, 255, .12); }
+  .rack-slot:hover { background: rgba(255, 232, 190, .14); }
   .rack-row .tile {
     width: 100%;
     max-width: 38px;
-    height: 44px;
+    height: 46px;
     margin: 0;
     font-size: 16px;
   }
   .win-banner {
-    margin: 6px 0 0;
-    padding: 4px 8px;
-    background: #145c2c;
-    border: 2px outset #4ee07a;
+    margin: 8px 0 0;
+    padding: 6px 10px;
+    background: linear-gradient(180deg, #1b783a 0%, #125428 100%);
+    border: 1.5px solid #59e883;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .32);
     color: #eaffef;
     font-size: 12px;
     font-weight: bold;
@@ -99,18 +254,31 @@
   }
   .winner-hand {
     margin-top: 8px;
-    padding: 6px;
-    background: rgba(0, 0, 0, .25);
-    border: 1px solid rgba(255, 255, 255, .25);
+    padding: 7px 8px;
+    background: rgba(5, 22, 13, .42);
+    border: 1px solid rgba(235, 215, 165, .28);
+    border-radius: 5px;
     font-size: 12px;
   }
-  .winner-hand b { display: block; margin-bottom: 4px; }
+  .winner-hand b { display: block; margin-bottom: 5px; color: #f7e6bd; }
   .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
-  .can-draw { outline: 3px solid #ff0; }
-  .btn-win { background: #1e8740 !important; color: #fff !important; border-color: #62e88a !important; }
+  .can-draw {
+    outline: none;
+    box-shadow:
+      0 0 0 2.5px #ffd43b,
+      0 0 12px rgba(255, 212, 59, .62),
+      0 2px 4px rgba(0, 0, 0, .42);
+  }
+  .btn-win {
+    background: linear-gradient(180deg, #249e4b 0%, #177535 100%) !important;
+    color: #fff !important;
+    border-color: #62e88a !important;
+  }
   @media (max-width: 480px) {
+    .table { padding: 7px 5px; border-width: 4px; }
+    .rack { padding: 6px 4px 7px; }
     .rack-row { gap: 2px; }
-    .rack-row .tile { font-size: 14px; height: 40px; }
+    .rack-row .tile { font-size: 14px; height: 42px; }
     .rack-slot { height: 42px; }
   }
 </style>

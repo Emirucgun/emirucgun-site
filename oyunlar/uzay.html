@@ -50,7 +50,24 @@ let score, lives, wave, waveLeft, spawnTimer, reload, state, lastTime, finger;
 let shakeTime, shakeMag, waveBanner, twinTimer, rapidTimer;
 let shownScore = -1, shownLives = -1, shownWave = -1, shownBest = -1;
 
-stars = Array.from({ length: 60 }, () => ({ x: Math.random() * W, y: Math.random() * H, speed: 20 + Math.random() * 60 }));
+stars = Array.from({ length: 85 }, (_, i) => {
+  const layer = i < 42 ? 0 : i < 70 ? 1 : 2;
+  const speeds = [14 + Math.random() * 14, 34 + Math.random() * 24, 72 + Math.random() * 38];
+  const palette = layer === 0
+    ? ['#9bb4ff', '#c9d6ff', '#a8b8e6']
+    : layer === 1
+      ? ['#ffffff', '#c7e9ff', '#ffe6ba']
+      : ['#ffffff', '#9beeff', '#fff0a8'];
+  return {
+    x: Math.random() * W,
+    y: Math.random() * H,
+    speed: speeds[layer],
+    layer,
+    size: layer === 0 ? 1 : layer === 1 ? 1.5 : 2.1,
+    color: palette[i % palette.length],
+    twinkle: Math.random() * Math.PI * 2
+  };
+});
 
 function clearKeys() {
   Object.keys(keys).forEach((k) => { keys[k] = false; });
@@ -123,8 +140,18 @@ function addSparks(x, y, colour, count) {
   const n = count || 10;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const spd = 60 + Math.random() * 110;
-    sparks.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.25 + Math.random() * 0.25, colour });
+    const spd = 50 + Math.random() * 130;
+    const life = 0.22 + Math.random() * 0.3;
+    sparks.push({
+      x,
+      y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      life,
+      maxLife: life,
+      size: 1.6 + Math.random() * 2.2,
+      colour
+    });
   }
 }
 
@@ -333,7 +360,293 @@ function frame(now) {
 
 /* ---------- Drawing ---------- */
 
+// Pre-rendered deep cosmic nebula backdrop
+const spaceBg = document.createElement('canvas');
+spaceBg.width = W + 20;
+spaceBg.height = H + 20;
+(function buildSpaceBg() {
+  const b = spaceBg.getContext('2d');
+  const bg = b.createLinearGradient(0, 0, 0, spaceBg.height);
+  bg.addColorStop(0, '#040512');
+  bg.addColorStop(0.45, '#0b0a24');
+  bg.addColorStop(0.8, '#081226');
+  bg.addColorStop(1, '#040610');
+  b.fillStyle = bg;
+  b.fillRect(0, 0, spaceBg.width, spaceBg.height);
+
+  // Layered cosmic nebula clouds (violet, magenta, teal-cyan)
+  const nebulae = [
+    { x: W * 0.22, y: H * 0.26, r: 170, c0: 'rgba(116, 46, 186, 0.28)', c1: 'rgba(65, 22, 128, 0.08)' },
+    { x: W * 0.82, y: H * 0.42, r: 155, c0: 'rgba(28, 125, 178, 0.22)', c1: 'rgba(14, 72, 118, 0.06)' },
+    { x: W * 0.35, y: H * 0.72, r: 165, c0: 'rgba(168, 38, 118, 0.18)', c1: 'rgba(92, 18, 70, 0.05)' },
+    { x: W * 0.68, y: H * 0.14, r: 120, c0: 'rgba(54, 178, 170, 0.16)', c1: 'rgba(24, 92, 108, 0.04)' }
+  ];
+  nebulae.forEach((n) => {
+    const g = b.createRadialGradient(n.x, n.y, 10, n.x, n.y, n.r);
+    g.addColorStop(0, n.c0);
+    g.addColorStop(0.55, n.c1);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    b.fillStyle = g;
+    b.beginPath();
+    b.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    b.fill();
+  });
+})();
+
+function drawMeteor(m) {
+  const r = m.size * 7;
+  if (!m.shape) {
+    // Deterministic bumpy asteroid silhouette + crater layout per meteor
+    m.shape = Array.from({ length: 9 }, (_, k) => 0.78 + ((Math.sin(m.spin * 13 + k * 2.7) * 0.5 + 0.5) * 0.28));
+  }
+  pen.save();
+  pen.translate(m.x, m.y);
+  pen.rotate(m.spin);
+
+  pen.beginPath();
+  for (let k = 0; k < m.shape.length; k++) {
+    const a = (k / m.shape.length) * Math.PI * 2;
+    const rr = r * m.shape[k];
+    if (k === 0) pen.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    else pen.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  pen.closePath();
+
+  const rockGrad = pen.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
+  rockGrad.addColorStop(0, '#c4a47c');
+  rockGrad.addColorStop(0.45, '#8c6e4e');
+  rockGrad.addColorStop(0.85, '#59422c');
+  rockGrad.addColorStop(1, '#362618');
+  pen.fillStyle = rockGrad;
+  pen.fill();
+  pen.strokeStyle = '#2b1d12';
+  pen.lineWidth = 1.2;
+  pen.stroke();
+
+  // Recessed craters with rim highlights
+  const craters = [
+    { x: -r * 0.28, y: -r * 0.2, cr: r * 0.24 },
+    { x: r * 0.28, y: r * 0.18, cr: r * 0.18 },
+    { x: -r * 0.05, y: r * 0.36, cr: r * 0.13 }
+  ];
+  craters.forEach((c) => {
+    if (c.cr < 2) return;
+    pen.fillStyle = '#423020';
+    pen.beginPath();
+    pen.arc(c.x, c.y, c.cr, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = 'rgba(225, 198, 160, 0.4)';
+    pen.lineWidth = 1;
+    pen.beginPath();
+    pen.arc(c.x, c.y, c.cr, 0.3, Math.PI * 0.9);
+    pen.stroke();
+  });
+
+  pen.restore();
+}
+
+function drawSaucer(u, nowMs) {
+  const flashing = u.flash > 0;
+  pen.save();
+  pen.translate(u.x, u.y);
+
+  // Soft green alien energy glow under/around the UFO
+  if (!flashing) {
+    const aura = pen.createRadialGradient(0, -2, 3, 0, 0, 22);
+    aura.addColorStop(0, 'rgba(65, 255, 130, 0.34)');
+    aura.addColorStop(1, 'rgba(65, 255, 130, 0)');
+    pen.fillStyle = aura;
+    pen.beginPath();
+    pen.arc(0, 0, 22, 0, Math.PI * 2);
+    pen.fill();
+  }
+
+  // Lower metallic saucer undercarriage
+  pen.fillStyle = flashing ? '#ffffff' : '#425066';
+  pen.beginPath();
+  pen.ellipse(0, 2.2, 11, 3.6, 0, 0, Math.PI * 2);
+  pen.fill();
+
+  // Glowing emerald-green glass dome
+  if (flashing) {
+    pen.fillStyle = '#ffffff';
+  } else {
+    const domeGrad = pen.createRadialGradient(-2.5, -6.5, 1, 0, -4, 9);
+    domeGrad.addColorStop(0, '#e6ffef');
+    domeGrad.addColorStop(0.35, '#52ff8a');
+    domeGrad.addColorStop(0.8, '#17a34a');
+    domeGrad.addColorStop(1, '#0b4f24');
+    pen.fillStyle = domeGrad;
+  }
+  pen.beginPath();
+  pen.ellipse(0, -3.5, 8.2, 6.8, 0, Math.PI, 0);
+  pen.closePath();
+  pen.fill();
+  pen.strokeStyle = flashing ? '#ffffff' : '#8cffb3';
+  pen.lineWidth = 0.9;
+  pen.stroke();
+
+  // Brushed metallic saucer hull
+  if (flashing) {
+    pen.fillStyle = '#ffffff';
+  } else {
+    const hullGrad = pen.createLinearGradient(-17, -4, 17, 5);
+    hullGrad.addColorStop(0, '#cbd5e1');
+    hullGrad.addColorStop(0.35, '#f8fafc');
+    hullGrad.addColorStop(0.65, '#94a3b8');
+    hullGrad.addColorStop(1, '#475569');
+    pen.fillStyle = hullGrad;
+  }
+  pen.beginPath();
+  pen.ellipse(0, 0, 17, 5.2, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = flashing ? '#ffffff' : '#1e293b';
+  pen.lineWidth = 1;
+  pen.stroke();
+
+  // Blinking chasing rim lights
+  if (!flashing) {
+    const step = Math.floor(nowMs / 130);
+    const lightXs = [-11.5, -5.8, 0, 5.8, 11.5];
+    lightXs.forEach((lx, idx) => {
+      const lit = (step + idx) % 3 === 0;
+      pen.fillStyle = lit ? '#6eff9c' : (idx % 2 === 0 ? '#ff62b0' : '#4ce6ff');
+      pen.beginPath();
+      pen.arc(lx, 0.8, lit ? 2 : 1.3, 0, Math.PI * 2);
+      pen.fill();
+    });
+  }
+
+  pen.restore();
+
+  // Mini health pips above saucer
+  const maxHp = u.maxHp || 3;
+  const pipW = 6;
+  const gap = 2;
+  const totalW = maxHp * pipW + (maxHp - 1) * gap;
+  const startX = u.x - totalW / 2;
+  for (let i = 0; i < maxHp; i++) {
+    pen.fillStyle = i < u.hp ? '#62ff9a' : 'rgba(255,255,255,0.22)';
+    pen.fillRect(startX + i * (pipW + gap), u.y - 16, pipW, 3);
+  }
+}
+
+function drawShip(nowMs) {
+  pen.save();
+  pen.translate(ship.x, ship.y);
+
+  // Subtle energy shield ring (brighter when freshly hit / invulnerable)
+  const isSafe = nowMs <= ship.safeUntil;
+  const shieldPulse = 0.5 + 0.5 * Math.sin(nowMs * 0.008);
+  const shieldAlpha = isSafe ? 0.45 + shieldPulse * 0.35 : (lives > 1 ? 0.16 + shieldPulse * 0.1 : 0.07);
+  pen.strokeStyle = isSafe
+    ? `rgba(120, 245, 255, ${shieldAlpha})`
+    : `rgba(70, 210, 255, ${shieldAlpha})`;
+  pen.lineWidth = isSafe ? 2 : 1.3;
+  pen.beginPath();
+  pen.arc(0, 1, 20 + (isSafe ? shieldPulse * 1.5 : 0), 0, Math.PI * 2);
+  pen.stroke();
+
+  // Animated multi-layered thruster flame
+  const flameH = 8 + Math.random() * 6 + (rapidTimer > 0 ? 3 : 0);
+  const outerFlame = pen.createLinearGradient(0, 7, 0, 7 + flameH);
+  outerFlame.addColorStop(0, '#fff7b0');
+  outerFlame.addColorStop(0.45, '#ff9c1a');
+  outerFlame.addColorStop(1, 'rgba(255, 50, 20, 0)');
+  pen.fillStyle = outerFlame;
+  pen.beginPath();
+  pen.moveTo(-4, 7);
+  pen.lineTo(0, 7 + flameH);
+  pen.lineTo(4, 7);
+  pen.closePath();
+  pen.fill();
+
+  pen.fillStyle = '#e0ffff';
+  pen.beginPath();
+  pen.moveTo(-1.8, 7);
+  pen.lineTo(0, 7 + flameH * 0.52);
+  pen.lineTo(1.8, 7);
+  pen.closePath();
+  pen.fill();
+
+  // Swept metallic wings with crimson arcade trim
+  const wingGrad = pen.createLinearGradient(-15, 0, 15, 11);
+  wingGrad.addColorStop(0, '#94a3b8');
+  wingGrad.addColorStop(0.5, '#e2e8f0');
+  wingGrad.addColorStop(1, '#64748b');
+  pen.fillStyle = wingGrad;
+  pen.beginPath();
+  pen.moveTo(-4, -3);
+  pen.lineTo(-15, 10);
+  pen.lineTo(-12, 12);
+  pen.lineTo(-4, 8);
+  pen.closePath();
+  pen.fill();
+  pen.beginPath();
+  pen.moveTo(4, -3);
+  pen.lineTo(15, 10);
+  pen.lineTo(12, 12);
+  pen.lineTo(4, 8);
+  pen.closePath();
+  pen.fill();
+
+  // Crimson wing stripes & wingtip laser pods
+  pen.fillStyle = '#e11d48';
+  pen.beginPath();
+  pen.moveTo(-5, 1);
+  pen.lineTo(-13, 9.5);
+  pen.lineTo(-9, 10);
+  pen.lineTo(-4.5, 5.5);
+  pen.closePath();
+  pen.fill();
+  pen.beginPath();
+  pen.moveTo(5, 1);
+  pen.lineTo(13, 9.5);
+  pen.lineTo(9, 10);
+  pen.lineTo(4.5, 5.5);
+  pen.closePath();
+  pen.fill();
+
+  pen.fillStyle = twinTimer > 0 ? '#5ef2ff' : '#cbd5e1';
+  pen.fillRect(-14.5, 4, 2, 6);
+  pen.fillRect(12.5, 4, 2, 6);
+
+  // Sculpted metallic central fuselage
+  const hullGrad = pen.createLinearGradient(-6, 0, 6, 0);
+  hullGrad.addColorStop(0, '#94a3b8');
+  hullGrad.addColorStop(0.35, '#ffffff');
+  hullGrad.addColorStop(0.7, '#cbd5e1');
+  hullGrad.addColorStop(1, '#64748b');
+  pen.fillStyle = hullGrad;
+  pen.beginPath();
+  pen.moveTo(0, -17);
+  pen.lineTo(5.5, -2);
+  pen.lineTo(6.5, 8);
+  pen.lineTo(-6.5, 8);
+  pen.lineTo(-5.5, -2);
+  pen.closePath();
+  pen.fill();
+  pen.strokeStyle = '#1e293b';
+  pen.lineWidth = 1;
+  pen.stroke();
+
+  // Glossy cyan cockpit canopy
+  const glassGrad = pen.createLinearGradient(-2.5, -9, 2.5, -1);
+  glassGrad.addColorStop(0, '#a5f3fc');
+  glassGrad.addColorStop(0.45, '#22d3ee');
+  glassGrad.addColorStop(1, '#0369a1');
+  pen.fillStyle = glassGrad;
+  pen.beginPath();
+  pen.ellipse(0, -4.5, 2.8, 4.6, 0, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(-1.2, -7.2, 1.2, 2.4);
+
+  pen.restore();
+}
+
 function draw() {
+  const nowMs = performance.now();
   pen.save();
   if (shakeTime > 0 && shakeMag > 0) {
     const ox = (Math.random() * 2 - 1) * shakeMag;
@@ -341,57 +654,42 @@ function draw() {
     pen.translate(ox, oy);
   }
 
-  pen.fillStyle = '#05060f';
-  pen.fillRect(-10, -10, W + 20, H + 20);
-  pen.fillStyle = '#fff';
-  stars.forEach((s) => pen.fillRect(s.x, s.y, s.speed > 60 ? 2 : 1, s.speed > 60 ? 2 : 1));
+  pen.drawImage(spaceBg, -10, -10);
 
-  meteors.forEach((m) => {
-    const r = m.size * 7;
-    pen.fillStyle = '#8a6d4f';
-    pen.beginPath();
-    for (let k = 0; k < 8; k++) {                      // a bumpy, rocky outline
-      const a = m.spin + k * Math.PI / 4;
-      const rr = r * (k % 2 ? 0.8 : 1);
-      pen.lineTo(m.x + Math.cos(a) * rr, m.y + Math.sin(a) * rr);
-    }
-    pen.fill();
-    pen.fillStyle = '#5e4a35';
-    pen.beginPath();
-    pen.arc(m.x - r * 0.3, m.y - r * 0.2, r * 0.25, 0, Math.PI * 2);
-    pen.fill();
-  });
-
-  saucers.forEach((u) => {
-    const flashing = u.flash > 0;
-    pen.fillStyle = flashing ? '#ffffff' : '#7fe0ff';
-    pen.beginPath();
-    pen.ellipse(u.x, u.y - 4, 7, 6, 0, Math.PI, 0);
-    pen.fill();
-    pen.fillStyle = flashing ? '#ffffff' : '#b0b8c8';
-    pen.beginPath();
-    pen.ellipse(u.x, u.y, 16, 5, 0, 0, Math.PI * 2);
-    pen.fill();
-    // Mini health pips above saucer
-    const maxHp = u.maxHp || 3;
-    const pipW = 6;
-    const gap = 2;
-    const totalW = maxHp * pipW + (maxHp - 1) * gap;
-    const startX = u.x - totalW / 2;
-    for (let i = 0; i < maxHp; i++) {
-      pen.fillStyle = i < u.hp ? '#7fe0ff' : 'rgba(255,255,255,0.22)';
-      pen.fillRect(startX + i * (pipW + gap), u.y - 15, pipW, 3);
+  // Multi-layer twinkling parallax starfield
+  stars.forEach((s) => {
+    const tw = 0.55 + 0.45 * Math.sin(nowMs * 0.0045 + s.twinkle);
+    pen.globalAlpha = s.layer === 0 ? 0.35 + tw * 0.3 : s.layer === 1 ? 0.55 + tw * 0.35 : 0.75 + tw * 0.25;
+    pen.fillStyle = s.color;
+    pen.fillRect(s.x, s.y, s.size, s.size);
+    if (s.layer === 2 && tw > 0.85) {
+      pen.fillRect(s.x - 1.5, s.y + 0.5, s.size + 3, 1);
+      pen.fillRect(s.x + 0.5, s.y - 1.5, 1, s.size + 3);
     }
   });
+  pen.globalAlpha = 1;
 
-  // Power-ups
+  meteors.forEach(drawMeteor);
+  saucers.forEach((u) => drawSaucer(u, nowMs));
+
+  // Power-ups with glowing aura
   powerups.forEach((p) => {
-    const pulse = 0.85 + 0.15 * Math.sin(p.phase);
+    const pulse = 0.88 + 0.12 * Math.sin(p.phase);
     const col = p.kind === 'twin' ? '#40e0ff' : p.kind === 'rapid' ? '#ffb830' : '#50e878';
     const glyph = p.kind === 'twin' ? '2' : p.kind === 'rapid' ? 'R' : '+';
     pen.save();
     pen.translate(p.x, p.y);
-    pen.fillStyle = 'rgba(5, 6, 15, 0.85)';
+    const aura = pen.createRadialGradient(0, 0, 2, 0, 0, 15 * pulse);
+    aura.addColorStop(0, col);
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    pen.globalAlpha = 0.35;
+    pen.fillStyle = aura;
+    pen.beginPath();
+    pen.arc(0, 0, 15 * pulse, 0, Math.PI * 2);
+    pen.fill();
+    pen.globalAlpha = 1;
+
+    pen.fillStyle = 'rgba(6, 10, 24, 0.9)';
     pen.beginPath();
     pen.arc(0, 0, 10 * pulse, 0, Math.PI * 2);
     pen.fill();
@@ -406,36 +704,52 @@ function draw() {
     pen.restore();
   });
 
-  pen.fillStyle = '#ff4fa3';
-  bolts.forEach((b) => pen.fillRect(b.x - 2, b.y - 5, 4, 10));
-  pen.fillStyle = twinTimer > 0 ? '#6ef0ff' : '#ffe14f';
-  shots.forEach((s) => pen.fillRect(s.x - 1.5, s.y - 6, 3, 12));
-  sparks.forEach((p) => {
-    pen.fillStyle = p.colour;
-    pen.fillRect(p.x, p.y, 2, 2);
+  // Glowing alien plasma bolts
+  bolts.forEach((b) => {
+    pen.fillStyle = 'rgba(255, 65, 165, 0.35)';
+    pen.beginPath();
+    pen.ellipse(b.x, b.y, 5, 8.5, 0, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#ff4fa3';
+    pen.fillRect(b.x - 2, b.y - 5.5, 4, 11);
+    pen.fillStyle = '#ffd9ef';
+    pen.fillRect(b.x - 1, b.y - 4, 2, 8);
   });
 
-  if (performance.now() > ship.safeUntil || Math.floor(performance.now() / 100) % 2) {
-    // Your ship: a white arrow with red wings and a blue window
-    pen.fillStyle = '#e8e8e8';
+  // Glowing player laser bolts
+  const shotGlow = twinTimer > 0 ? 'rgba(80, 240, 255, 0.38)' : rapidTimer > 0 ? 'rgba(255, 185, 50, 0.38)' : 'rgba(255, 230, 80, 0.35)';
+  const shotCol = twinTimer > 0 ? '#5ef2ff' : rapidTimer > 0 ? '#ffc442' : '#ffe552';
+  shots.forEach((s) => {
+    pen.fillStyle = shotGlow;
     pen.beginPath();
-    pen.moveTo(ship.x, ship.y - 16);
-    pen.lineTo(ship.x + 6, ship.y + 6);
-    pen.lineTo(ship.x - 6, ship.y + 6);
+    pen.ellipse(s.x, s.y, 4.2, 9, 0, 0, Math.PI * 2);
     pen.fill();
-    pen.fillStyle = '#d01818';
+    pen.fillStyle = shotCol;
+    pen.fillRect(s.x - 1.6, s.y - 6.5, 3.2, 13);
+    pen.fillStyle = '#ffffff';
+    pen.fillRect(s.x - 0.8, s.y - 5, 1.6, 10);
+  });
+
+  // Rich glowing explosion particles with fading trails
+  sparks.forEach((p) => {
+    const ratio = Math.max(0, Math.min(1, p.life / (p.maxLife || 0.4)));
+    const sz = (p.size || 2.2) * (0.45 + ratio * 0.65);
+    pen.save();
+    pen.globalAlpha = ratio;
+    pen.strokeStyle = p.colour;
+    pen.lineWidth = sz;
+    pen.lineCap = 'round';
     pen.beginPath();
-    pen.moveTo(ship.x - 5, ship.y);
-    pen.lineTo(ship.x - 14, ship.y + 10);
-    pen.lineTo(ship.x - 4, ship.y + 8);
-    pen.moveTo(ship.x + 5, ship.y);
-    pen.lineTo(ship.x + 14, ship.y + 10);
-    pen.lineTo(ship.x + 4, ship.y + 8);
-    pen.fill();
-    pen.fillStyle = '#40c4ff';
-    pen.fillRect(ship.x - 2, ship.y - 6, 4, 5);
-    pen.fillStyle = '#ff9f1a';                          // engine flame
-    pen.fillRect(ship.x - 2, ship.y + 7, 4, 4 + Math.random() * 4);
+    pen.moveTo(p.x, p.y);
+    pen.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025);
+    pen.stroke();
+    pen.fillStyle = '#ffffff';
+    pen.fillRect(p.x - sz * 0.35, p.y - sz * 0.35, sz * 0.7, sz * 0.7);
+    pen.restore();
+  });
+
+  if (nowMs > ship.safeUntil || Math.floor(nowMs / 100) % 2) {
+    drawShip(nowMs);
   }
 
   // Floating pickup popups
@@ -443,8 +757,10 @@ function draw() {
     pen.save();
     pen.globalAlpha = Math.min(1, p.life * 1.4);
     pen.textAlign = 'center';
-    pen.fillStyle = p.colour;
     pen.font = 'bold 12px "Courier New", monospace';
+    pen.fillStyle = '#000';
+    pen.fillText(p.text, p.x + 1, p.y + 1);
+    pen.fillStyle = p.colour;
     pen.fillText(p.text, p.x, p.y);
     pen.restore();
   });
@@ -457,16 +773,19 @@ function draw() {
   if (twinTimer > 0) activeBuffs.push({ label: Oyun.t('ÇİFT', 'TWIN'), ratio: twinTimer / 9, col: '#40e0ff' });
   if (rapidTimer > 0) activeBuffs.push({ label: Oyun.t('SERİ', 'RAPID'), ratio: rapidTimer / 9, col: '#ffb830' });
   activeBuffs.forEach((b) => {
-    pen.fillStyle = 'rgba(0,0,0,0.55)';
-    pen.fillRect(8, buffY, 102, 16);
+    pen.fillStyle = 'rgba(5, 8, 22, 0.75)';
+    pen.fillRect(8, buffY, 104, 16);
+    pen.strokeStyle = b.col;
+    pen.lineWidth = 1;
+    pen.strokeRect(8.5, buffY + 0.5, 103, 15);
     pen.fillStyle = b.col;
     pen.textAlign = 'left';
     pen.font = 'bold 10px "Courier New", monospace';
     pen.fillText(b.label, 12, buffY + 11);
-    pen.fillStyle = 'rgba(255,255,255,0.2)';
-    pen.fillRect(50, buffY + 5, 54, 6);
+    pen.fillStyle = 'rgba(255,255,255,0.18)';
+    pen.fillRect(50, buffY + 5, 56, 6);
     pen.fillStyle = b.col;
-    pen.fillRect(50, buffY + 5, 54 * Math.max(0, Math.min(1, b.ratio)), 6);
+    pen.fillRect(50, buffY + 5, 56 * Math.max(0, Math.min(1, b.ratio)), 6);
     buffY += 20;
   });
 
@@ -476,26 +795,43 @@ function draw() {
     const alpha = t < 0.25 ? t / 0.25 : (t > 0.85 ? (1 - t) / 0.15 : 1);
     pen.save();
     pen.globalAlpha = Math.max(0, Math.min(1, alpha));
-    pen.fillStyle = 'rgba(0,0,0,0.55)';
-    pen.fillRect(W / 2 - 86, 110, 172, 34);
+    pen.fillStyle = 'rgba(6, 10, 28, 0.82)';
+    pen.fillRect(W / 2 - 88, 110, 176, 36);
+    pen.strokeStyle = '#5ef2ff';
+    pen.lineWidth = 1.5;
+    pen.strokeRect(W / 2 - 88, 110, 176, 36);
     pen.textAlign = 'center';
-    pen.fillStyle = '#ff0';
     pen.font = 'bold 18px "Courier New", monospace';
+    pen.fillStyle = 'rgba(0,0,0,0.75)';
+    pen.fillText(waveBanner.text, W / 2 + 1.5, 134.5);
+    pen.fillStyle = '#ffe54c';
     pen.fillText(waveBanner.text, W / 2, 133);
     pen.restore();
   }
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, H / 2 - 44, W, 88);
+  const topY = H / 2 - 46;
+  pen.save();
+  pen.fillStyle = 'rgba(5, 8, 24, 0.86)';
+  pen.fillRect(0, topY, W, 92);
+  pen.fillStyle = '#5ef2ff';
+  pen.fillRect(0, topY, W, 2);
+  pen.fillRect(0, topY + 90, W, 2);
+  pen.fillStyle = 'rgba(255, 229, 76, 0.55)';
+  pen.fillRect(0, topY + 4, W, 1);
+  pen.fillRect(0, topY + 87, W, 1);
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
   pen.font = 'bold 22px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.8)';
+  pen.fillText(big, W / 2 + 2, H / 2 - 2);
+  pen.fillStyle = '#ffe54c';
   pen.fillText(big, W / 2, H / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#e2f4ff';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, W / 2, H / 2 + 22);
+  pen.restore();
 }
 
 /* ---------- Keys and finger ---------- */

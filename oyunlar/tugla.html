@@ -241,6 +241,16 @@ function updateEffects(seconds) {
     slowTimer = Math.max(0, slowTimer - seconds);
   }
 
+  for (const b of balls) {
+    if (!b.trail) b.trail = [];
+    if (b.stuck) {
+      b.trail.length = 0;
+    } else {
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > 9) b.trail.shift();
+    }
+  }
+
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
     pt.x += pt.vx * seconds;
@@ -417,23 +427,377 @@ function frame(now) {
 
 /* ---------- Drawing ---------- */
 
-function draw() {
-  pen.fillStyle = '#0f1d33';
-  pen.fillRect(0, 0, W, H);
+const BRICK_PALETTES = {
+  '#1d4e89': { light: '#4d88cf', base: '#1d4e89', dark: '#0f2c52', accent: '#aee2ff' },
+  '#1f8f8a': { light: '#4ecdc4', base: '#1b8580', dark: '#0e4c49', accent: '#d6fffb' },
+  '#40c4c0': { light: '#8ef0ec', base: '#2db0ad', dark: '#156665', accent: '#ffffff' },
+  '#b3261e': { light: '#e85d52', base: '#b3261e', dark: '#69120e', accent: '#ffd6c2' },
+  '#e0a11b': { light: '#ffda66', base: '#d99816', dark: '#855706', accent: '#fff6cc' },
+  '#2f8f2f': { light: '#66cc66', base: '#2b8536', dark: '#144d1d', accent: '#d8ffd8' }
+};
 
-  // Active buff indicators at top
+const BG_STARS = Array.from({ length: 34 }, (_, i) => ({
+  x: ((i * 73 + 29) % (W - 20)) + 10,
+  y: ((i * 131 + 47) % (H - 50)) + 34,
+  r: i % 5 === 0 ? 1.5 : 1,
+  phase: i * 0.9
+}));
+
+const bgCanvas = document.createElement('canvas');
+bgCanvas.width = W;
+bgCanvas.height = H;
+(function buildBackdrop() {
+  const g = bgCanvas.getContext('2d');
+  // Deep-indigo arcade gradient
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#09142b');
+  grad.addColorStop(0.5, '#102145');
+  grad.addColorStop(1, '#081124');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle İznik diamond-tile lattice
+  g.strokeStyle = 'rgba(84, 146, 224, 0.065)';
+  g.lineWidth = 1;
+  const step = 25;
+  for (let y = 25; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      g.beginPath();
+      g.moveTo(x + step / 2, y);
+      g.lineTo(x + step, y + step / 2);
+      g.lineTo(x + step / 2, y + step);
+      g.lineTo(x, y + step / 2);
+      g.closePath();
+      g.stroke();
+    }
+  }
+
+  // Faint CRT scanlines
+  g.fillStyle = 'rgba(0, 0, 0, 0.09)';
+  for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
+
+  // Recessed top HUD strip
+  const hudGrad = g.createLinearGradient(0, 0, 0, 28);
+  hudGrad.addColorStop(0, '#070f21');
+  hudGrad.addColorStop(1, '#122447');
+  g.fillStyle = hudGrad;
+  g.fillRect(0, 0, W, 28);
+  g.fillStyle = 'rgba(232, 197, 71, 0.35)';
+  g.fillRect(0, 27, W, 1);
+  g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  g.fillRect(0, 28, W, 2);
+
+  // Subtle side cabinet bezel rails
+  g.fillStyle = 'rgba(130, 185, 255, 0.14)';
+  g.fillRect(0, 0, 2, H);
+  g.fillRect(W - 2, 0, 2, H);
+})();
+
+function drawRoundedRect(x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  pen.beginPath();
+  pen.moveTo(x + rr, y);
+  pen.lineTo(x + w - rr, y);
+  pen.quadraticCurveTo(x + w, y, x + w, y + rr);
+  pen.lineTo(x + w, y + h - rr);
+  pen.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  pen.lineTo(x + rr, y + h);
+  pen.quadraticCurveTo(x, y + h, x, y + h - rr);
+  pen.lineTo(x, y + rr);
+  pen.quadraticCurveTo(x, y, x + rr, y);
+  pen.closePath();
+}
+
+function drawBrick(b) {
+  const pal = BRICK_PALETTES[b.colour] || { light: '#88a', base: b.colour, dark: '#223', accent: '#fff' };
+  const x = b.x + 1;
+  const y = b.y + 1;
+  const w = BRICK_W - 2;
+  const h = BRICK_H - 2;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  // Ceramic glaze body gradient
+  const grad = pen.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, pal.light);
+  grad.addColorStop(0.28, pal.base);
+  grad.addColorStop(1, pal.dark);
+  pen.fillStyle = grad;
+  pen.fillRect(x, y, w, h);
+
+  // 16-bit 3D bevel edges
+  pen.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  pen.fillRect(x, y, w, 1.5);
+  pen.fillRect(x, y, 1.5, h);
+  pen.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  pen.fillRect(x, y + h - 2, w, 2);
+  pen.fillRect(x + w - 1.5, y, 1.5, h);
+
+  // Glossy top specular sheen
+  const sheen = pen.createLinearGradient(x, y + 1, x, y + 6);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  pen.fillStyle = sheen;
+  pen.fillRect(x + 2, y + 1.5, w - 4, 4.5);
+
+  // Ornate İznik inner diamond & side petal motifs
+  pen.fillStyle = 'rgba(253, 246, 227, 0.85)';
+  pen.beginPath();
+  pen.moveTo(cx, cy - 5);
+  pen.lineTo(cx + 6, cy);
+  pen.lineTo(cx, cy + 5);
+  pen.lineTo(cx - 6, cy);
+  pen.closePath();
+  pen.fill();
+
+  // Inner jewel pip inside diamond
+  pen.fillStyle = pal.dark;
+  pen.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+  pen.fillStyle = pal.accent;
+  pen.fillRect(cx - 0.5, cy - 0.5, 1.5, 1.5);
+
+  // Flanking miniature diamonds
+  for (const dx of [-13, 13]) {
+    pen.fillStyle = 'rgba(253, 246, 227, 0.72)';
+    pen.beginPath();
+    pen.moveTo(cx + dx, cy - 2.5);
+    pen.lineTo(cx + dx + 3.5, cy);
+    pen.lineTo(cx + dx, cy + 2.5);
+    pen.lineTo(cx + dx - 3.5, cy);
+    pen.closePath();
+    pen.fill();
+  }
+
+  // Armored gold frame for intact 2-hit bricks
+  if (b.hits > 1) {
+    pen.strokeStyle = '#ffe58f';
+    pen.lineWidth = 1.5;
+    pen.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    pen.strokeStyle = 'rgba(138, 90, 8, 0.8)';
+    pen.lineWidth = 1;
+    pen.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    // Corner gold studs
+    pen.fillStyle = '#fff5cc';
+    pen.fillRect(x + 2, y + 2, 2, 2);
+    pen.fillRect(x + w - 4, y + 2, 2, 2);
+    pen.fillRect(x + 2, y + h - 4, 2, 2);
+    pen.fillRect(x + w - 4, y + h - 4, 2, 2);
+  } else if (b.maxHits > 1) {
+    // Crisp fracture cracks on damaged 2-hit ceramic bricks
+    pen.strokeStyle = 'rgba(10, 18, 36, 0.92)';
+    pen.lineWidth = 1.6;
+    pen.beginPath();
+    pen.moveTo(x + 9, y + 1);
+    pen.lineTo(x + 16, y + 7);
+    pen.lineTo(x + 13, y + h - 1);
+    pen.moveTo(x + 16, y + 7);
+    pen.lineTo(x + 27, y + 10);
+    pen.lineTo(x + 34, y + 2);
+    pen.moveTo(x + 27, y + 10);
+    pen.lineTo(x + 32, y + h - 1);
+    pen.stroke();
+
+    pen.strokeStyle = 'rgba(255, 250, 235, 0.6)';
+    pen.lineWidth = 0.9;
+    pen.beginPath();
+    pen.moveTo(x + 10.2, y + 1);
+    pen.lineTo(x + 17.2, y + 7);
+    pen.lineTo(x + 28.2, y + 10);
+    pen.lineTo(x + 35, y + 2.5);
+    pen.stroke();
+  }
+}
+
+function drawPaddle() {
+  const px = paddle.x - paddle.w / 2;
+  const py = paddle.y;
+  const pw = paddle.w;
+  const ph = 11;
+  const capW = 10;
+
+  // Soft under-glow
+  pen.save();
+  pen.shadowColor = wideTimer > 0 ? 'rgba(62, 224, 140, 0.45)' : 'rgba(255, 136, 26, 0.45)';
+  pen.shadowBlur = 10;
+  drawRoundedRect(px, py, pw, ph, 5);
+  pen.fillStyle = '#1b263b';
+  pen.fill();
+  pen.restore();
+
+  // Metallic beveled center bar
+  const bodyX = px + capW - 2;
+  const bodyW = pw - (capW - 2) * 2;
+  const metal = pen.createLinearGradient(0, py, 0, py + ph);
+  if (wideTimer > 0) {
+    metal.addColorStop(0, '#d8ffe8');
+    metal.addColorStop(0.25, '#6de0a1');
+    metal.addColorStop(0.55, '#2b9c63');
+    metal.addColorStop(0.85, '#19633e');
+    metal.addColorStop(1, '#4cd48c');
+  } else {
+    metal.addColorStop(0, '#f4f8fc');
+    metal.addColorStop(0.24, '#c4d3e3');
+    metal.addColorStop(0.52, '#7b8fa8');
+    metal.addColorStop(0.82, '#495a70');
+    metal.addColorStop(1, '#8ea2ba');
+  }
+  pen.fillStyle = metal;
+  pen.fillRect(bodyX, py + 0.5, bodyW, ph - 1);
+
+  // Recessed center metallic core groove & rivets
+  pen.fillStyle = 'rgba(12, 20, 36, 0.38)';
+  pen.fillRect(bodyX + 6, py + 4, bodyW - 12, 3);
+  pen.fillStyle = wideTimer > 0 ? '#a8ffcf' : '#7ae8ff';
+  pen.fillRect(paddle.x - 10, py + 4.5, 20, 2);
+
+  // Glowing orange end-caps (left & right)
+  for (const isRight of [false, true]) {
+    const cx = isRight ? px + pw - capW : px;
+    const capGrad = pen.createLinearGradient(0, py, 0, py + ph);
+    capGrad.addColorStop(0, '#ffe099');
+    capGrad.addColorStop(0.3, '#ff941a');
+    capGrad.addColorStop(0.75, '#d94800');
+    capGrad.addColorStop(1, '#ff7a14');
+
+    pen.save();
+    pen.beginPath();
+    if (isRight) {
+      pen.moveTo(cx, py + 0.5);
+      pen.lineTo(cx + capW - 5, py + 0.5);
+      pen.arc(cx + capW - 5, py + ph / 2, ph / 2 - 0.5, -Math.PI / 2, Math.PI / 2);
+      pen.lineTo(cx, py + ph - 0.5);
+    } else {
+      pen.moveTo(cx + capW, py + 0.5);
+      pen.lineTo(cx + 5, py + 0.5);
+      pen.arc(cx + 5, py + ph / 2, ph / 2 - 0.5, -Math.PI / 2, Math.PI / 2, true);
+      pen.lineTo(cx + capW, py + ph - 0.5);
+    }
+    pen.closePath();
+    pen.fillStyle = capGrad;
+    pen.fill();
+
+    // Hot specular glint on cap
+    pen.fillStyle = 'rgba(255, 250, 220, 0.7)';
+    pen.fillRect(isRight ? cx + 2 : cx + 3, py + 2, capW - 5, 2);
+    // Metallic collar seam
+    pen.fillStyle = '#243147';
+    pen.fillRect(isRight ? cx : cx + capW - 1.5, py + 0.5, 1.5, ph - 1);
+    pen.restore();
+  }
+
+  // Crisp outer rim + top specular highlight
+  drawRoundedRect(px + 0.5, py + 0.5, pw - 1, ph - 1, 5);
+  pen.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+  pen.lineWidth = 1;
+  pen.stroke();
+  pen.fillStyle = 'rgba(255, 255, 255, 0.45)';
+  pen.fillRect(bodyX + 2, py + 1.5, bodyW - 4, 1.5);
+}
+
+function drawPowerup(p) {
+  const x = p.x - p.w / 2;
+  const y = p.y - p.h / 2;
+  const r = p.h / 2;
+
+  pen.save();
+  pen.shadowColor = p.colour;
+  pen.shadowBlur = 8;
+  drawRoundedRect(x, y, p.w, p.h, r);
+  const grad = pen.createLinearGradient(x, y, x, y + p.h);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.22, p.colour);
+  grad.addColorStop(0.82, p.colour);
+  grad.addColorStop(1, '#121826');
+  pen.fillStyle = grad;
+  pen.fill();
+  pen.restore();
+
+  // Jewel top sheen
+  drawRoundedRect(x + 3, y + 2, p.w - 6, p.h * 0.36, 3);
+  pen.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  pen.fill();
+
+  // Crisp gold-ivory rim
+  drawRoundedRect(x + 0.5, y + 0.5, p.w - 1, p.h - 1, r);
+  pen.strokeStyle = 'rgba(255, 248, 220, 0.9)';
+  pen.lineWidth = 1.25;
+  pen.stroke();
+
+  // Shadowed label
+  pen.font = 'bold 10px Verdana, sans-serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  pen.fillText(p.label, p.x + 0.7, p.y + 1.2);
+  pen.fillStyle = '#ffffff';
+  pen.fillText(p.label, p.x, p.y + 0.5);
+}
+
+function drawBall(b) {
+  const isSlow = slowTimer > 0;
+  // Motion trail
+  if (b.trail && b.trail.length > 1) {
+    for (let i = 0; i < b.trail.length; i++) {
+      const t = b.trail[i];
+      const frac = (i + 1) / (b.trail.length + 1);
+      pen.beginPath();
+      pen.arc(t.x, t.y, Math.max(1.5, b.r * (0.35 + 0.58 * frac)), 0, Math.PI * 2);
+      pen.fillStyle = isSlow
+        ? `rgba(195, 145, 245, ${(frac * 0.34).toFixed(2)})`
+        : `rgba(105, 225, 255, ${(frac * 0.34).toFixed(2)})`;
+      pen.fill();
+    }
+  }
+
+  // Outer energy aura
+  const aura = pen.createRadialGradient(b.x, b.y, 1, b.x, b.y, b.r * 2.1);
+  aura.addColorStop(0, isSlow ? 'rgba(225, 190, 255, 0.7)' : 'rgba(255, 245, 190, 0.75)');
+  aura.addColorStop(0.5, isSlow ? 'rgba(175, 110, 240, 0.3)' : 'rgba(80, 215, 255, 0.3)');
+  aura.addColorStop(1, 'rgba(80, 215, 255, 0)');
+  pen.fillStyle = aura;
+  pen.beginPath();
+  pen.arc(b.x, b.y, b.r * 2.1, 0, Math.PI * 2);
+  pen.fill();
+
+  // Energy orb body
+  const core = pen.createRadialGradient(b.x - 1.8, b.y - 1.8, 0.8, b.x, b.y, b.r);
+  core.addColorStop(0, '#ffffff');
+  core.addColorStop(0.55, isSlow ? '#e5ccff' : '#fff6d6');
+  core.addColorStop(1, isSlow ? '#9b59b6' : '#3ec9ff');
+  pen.fillStyle = core;
+  pen.beginPath();
+  pen.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+  pen.fill();
+
+  // Specular glint
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(b.x - 2.5, b.y - 2.8, 2, 2);
+}
+
+function draw() {
+  pen.drawImage(bgCanvas, 0, 0);
+
+  // Subtle twinkling arcade stars
+  const tSec = performance.now() * 0.0025;
+  for (const s of BG_STARS) {
+    const a = 0.16 + 0.2 * (0.5 + 0.5 * Math.sin(tSec + s.phase));
+    pen.fillStyle = `rgba(200, 225, 255, ${a.toFixed(2)})`;
+    pen.fillRect(s.x, s.y, s.r, s.r);
+  }
+
+  // Active buff indicators at top HUD
   if (wideTimer > 0 || slowTimer > 0) {
     pen.font = 'bold 11px Verdana, sans-serif';
     pen.textAlign = 'left';
-    let ix = 8;
+    let ix = 10;
     if (wideTimer > 0) {
-      pen.fillStyle = '#2ecc71';
+      pen.fillStyle = '#58e69a';
       const label = `${Oyun.t('GENİŞ', 'WIDE')} ${Math.ceil(wideTimer)}s`;
       pen.fillText(label, ix, 18);
-      ix += 76;
+      ix += 82;
     }
     if (slowTimer > 0) {
-      pen.fillStyle = '#bb8fce';
+      pen.fillStyle = '#cfa3f0';
       pen.fillText(`${Oyun.t('YAVAŞ', 'SLOW')} ${Math.ceil(slowTimer)}s`, ix, 18);
     }
   }
@@ -441,109 +805,83 @@ function draw() {
     pen.font = 'bold 11px Verdana, sans-serif';
     pen.textAlign = 'right';
     pen.fillStyle = '#ffe066';
-    pen.fillText(`x${Math.min(5, combo)}`, W - 8, 18);
+    pen.fillText(`x${Math.min(5, combo)}`, W - 10, 18);
   }
 
+  // İznik ceramic bricks
   bricks.forEach((b) => {
-    if (!b.hits) return;
-    pen.fillStyle = b.colour;
-    pen.fillRect(b.x + 1, b.y + 1, BRICK_W - 2, BRICK_H - 2);
-    // a small tulip-like flower in the middle of each tile; strong tiles have a white frame
-    pen.fillStyle = 'rgba(255,255,255,.75)';
-    pen.beginPath();
-    pen.arc(b.x + BRICK_W / 2, b.y + BRICK_H / 2, 3, 0, Math.PI * 2);
-    pen.fill();
-    pen.fillRect(b.x + BRICK_W / 2 - 9, b.y + BRICK_H / 2 - 1, 18, 2);
-    if (b.hits > 1) {
-      pen.strokeStyle = '#fff';
-      pen.lineWidth = 2;
-      pen.strokeRect(b.x + 3, b.y + 3, BRICK_W - 6, BRICK_H - 6);
-    } else if (b.maxHits > 1) {
-      // Crack lines on damaged 2-hit İznik tiles
-      pen.strokeStyle = 'rgba(15, 29, 51, 0.85)';
-      pen.lineWidth = 1.5;
-      pen.beginPath();
-      pen.moveTo(b.x + 10, b.y + 2);
-      pen.lineTo(b.x + 18, b.y + 9);
-      pen.lineTo(b.x + 14, b.y + BRICK_H - 2);
-      pen.moveTo(b.x + 18, b.y + 9);
-      pen.lineTo(b.x + 28, b.y + 12);
-      pen.lineTo(b.x + 35, b.y + 3);
-      pen.stroke();
-      pen.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      pen.lineWidth = 1;
-      pen.beginPath();
-      pen.moveTo(b.x + 11, b.y + 2);
-      pen.lineTo(b.x + 19, b.y + 9);
-      pen.lineTo(b.x + 29, b.y + 12);
-      pen.stroke();
-    }
+    if (b.hits) drawBrick(b);
   });
 
-  // Shatter particles
+  // Ceramic shatter particles
   for (const pt of particles) {
     pen.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
     pen.fillStyle = pt.colour;
     pen.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    pen.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    pen.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, 1);
   }
   pen.globalAlpha = 1;
 
-  // Power-up capsules
-  for (const p of powerups) {
-    pen.fillStyle = p.colour;
-    pen.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-    pen.strokeStyle = '#fff';
-    pen.lineWidth = 1.5;
-    pen.strokeRect(p.x - p.w / 2 + 0.5, p.y - p.h / 2 + 0.5, p.w - 1, p.h - 1);
-    pen.fillStyle = '#fff';
-    pen.font = 'bold 11px Verdana, sans-serif';
-    pen.textAlign = 'center';
-    pen.textBaseline = 'middle';
-    pen.fillText(p.label, p.x, p.y + 0.5);
-  }
+  // Jewel power-up capsules
+  for (const p of powerups) drawPowerup(p);
   pen.textBaseline = 'alphabetic';
 
-  // Paddle
-  pen.fillStyle = wideTimer > 0 ? '#58d68d' : '#e8c547';
-  pen.fillRect(paddle.x - paddle.w / 2, paddle.y, paddle.w, 10);
-  pen.fillStyle = 'rgba(255,255,255,.35)';
-  pen.fillRect(paddle.x - paddle.w / 2 + 2, paddle.y + 1, paddle.w - 4, 3);
-
-  // Balls
-  for (const b of balls) {
-    pen.fillStyle = slowTimer > 0 ? '#d2b4de' : '#fff';
-    pen.beginPath();
-    pen.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-    pen.fill();
-  }
+  // Metallic paddle & energy balls
+  drawPaddle();
+  for (const b of balls) drawBall(b);
 
   // Floating combo / power-up popups
   for (const pop of popups) {
     pen.globalAlpha = Math.max(0, Math.min(1, pop.life / pop.maxLife));
-    pen.fillStyle = pop.colour;
     pen.font = 'bold 12px "Courier New", monospace';
     pen.textAlign = 'center';
+    pen.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    pen.fillText(pop.text, pop.x + 1, pop.y + 1);
+    pen.fillStyle = pop.colour;
     pen.fillText(pop.text, pop.x, pop.y);
   }
   pen.globalAlpha = 1;
 
   if (state === 'playing' && hasStuckBall()) {
-    pen.fillStyle = '#fff';
-    pen.font = '13px Verdana, sans-serif';
+    const prompt = Oyun.t('Atmak için tıkla ya da Boşluk', 'Click or press Space to launch');
+    pen.font = 'bold 12px Verdana, sans-serif';
     pen.textAlign = 'center';
-    pen.fillText(Oyun.t('Atmak için tıkla ya da Boşluk', 'Click or press Space to launch'), W / 2, H / 2 + 40);
+    pen.fillStyle = 'rgba(8, 16, 36, 0.65)';
+    drawRoundedRect(W / 2 - 122, H / 2 + 24, 244, 24, 6);
+    pen.fill();
+    pen.strokeStyle = 'rgba(232, 197, 71, 0.5)';
+    pen.lineWidth = 1;
+    pen.stroke();
+    pen.fillStyle = '#fff6d6';
+    pen.fillText(prompt, W / 2, H / 2 + 40);
   }
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, H / 2 - 44, W, 88);
+  const bx = 26;
+  const by = H / 2 - 48;
+  const bw = W - 52;
+  const bh = 96;
+  pen.fillStyle = 'rgba(6, 13, 28, 0.84)';
+  drawRoundedRect(bx, by, bw, bh, 8);
+  pen.fill();
+  pen.strokeStyle = '#e8c547';
+  pen.lineWidth = 2;
+  pen.stroke();
+  drawRoundedRect(bx + 4, by + 4, bw - 8, bh - 8, 5);
+  pen.strokeStyle = 'rgba(64, 196, 192, 0.65)';
+  pen.lineWidth = 1;
+  pen.stroke();
+
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
-  pen.font = 'bold 24px "Courier New", monospace';
+  pen.font = 'bold 23px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  pen.fillText(big, W / 2 + 1.5, H / 2 - 2.5);
+  pen.fillStyle = '#ffe066';
   pen.fillText(big, W / 2, H / 2 - 4);
-  pen.fillStyle = '#fff';
-  pen.font = '14px "Courier New", monospace';
+  pen.font = '13px "Courier New", monospace';
+  pen.fillStyle = '#e6f0ff';
   pen.fillText(small, W / 2, H / 2 + 22);
 }
 

@@ -9,30 +9,68 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
+  /* Rich deep-teal felt table container with subtle weave and brass trim. */
   .cards {
     display: grid;
-    gap: 6px;
-    width: min(420px, 100%);
+    gap: 8px;
+    width: min(444px, 100%);
     margin: 0 auto;
+    padding: 12px;
+    border-radius: 8px;
+    background:
+      radial-gradient(circle at 50% 35%, rgba(34, 134, 128, .32) 0%, rgba(7, 42, 42, .52) 100%),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, .022) 0 2px, transparent 2px 5px),
+      repeating-linear-gradient(-45deg, rgba(0, 0, 0, .04) 0 2px, transparent 2px 5px),
+      #0e4948;
+    border: 3px solid #264947;
+    outline: 1px solid #082828;
+    box-shadow:
+      inset 0 2px 16px rgba(0, 0, 0, .5),
+      inset 0 0 0 1px rgba(218, 178, 92, .3),
+      0 6px 16px rgba(10, 34, 34, .24);
+    perspective: 700px;
   }
-  /* A closed card shows a small kilim pattern on its back; an open card shows its picture. */
+  /* Closed card: ornate Anatolian kilim geometric motif with ivory card rim. */
   .cards button {
+    position: relative;
     aspect-ratio: 3 / 4;
     padding: 0;
     line-height: 1;
     font-size: clamp(22px, 7vw, 34px);
-    border: 2px outset #ddd;
-    background:
-      repeating-linear-gradient(45deg, #b3261e 0 6px, #8e1b1b 6px 12px),
-      #b3261e;
+    border: 2px solid #f2e5ca;
+    border-radius: 6px;
+    background-color: #9e1f1b;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%239b1e1a'/%3E%3Cpath d='M12 1 L23 12 L12 23 L1 12 Z' fill='%231c3354' stroke='%23e2ad42' stroke-width='1.2'/%3E%3Cpath d='M12 5 L19 12 L12 19 L5 12 Z' fill='%23b82b23' stroke='%23f4e8ce' stroke-width='1'/%3E%3Cpath d='M12 8.5 L15.5 12 L12 15.5 L8.5 12 Z' fill='%23e2ad42'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%231c3354'/%3E%3Cpath d='M0 0 L4 0 L0 4 Z M24 0 L20 0 L24 4 Z M0 24 L4 24 L0 20 Z M24 24 L20 24 L24 20 Z' fill='%23e2ad42'/%3E%3C/svg%3E");
+    background-size: 24px 24px;
+    background-position: center;
+    box-shadow:
+      0 3px 6px rgba(0, 0, 0, .4),
+      inset 0 0 0 2px rgba(226, 173, 66, .55);
     cursor: pointer;
     touch-action: manipulation;
+    transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+  }
+  @media (hover: hover) {
+    .cards button:not(.open):not(.done):hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 6px 11px rgba(0, 0, 0, .46),
+        inset 0 0 0 2px rgba(242, 198, 98, .85);
+    }
+  }
+  .cards button:not(.open):not(.done):active {
+    transform: translateY(0) scale(.97);
   }
   .cards.size-24 button,
   .cards.size-36 button {
     font-size: clamp(18px, 5.6vw, 28px);
+    background-size: 20px 20px;
   }
   @media (max-width: 420px) {
+    .cards {
+      padding: 8px;
+      gap: 6px;
+    }
     .cards.size-24,
     .cards.size-36 {
       gap: 4px;
@@ -42,22 +80,63 @@
       font-size: clamp(16px, 5.2vw, 22px);
     }
   }
+  /* Open card: glossy ivory face with crisp inner bevel and depth shadow. */
   .cards button.open,
   .cards button.done {
-    background: #fbf6ea;
-    border-style: inset;
+    background-image: linear-gradient(150deg, #fffef9 0%, #f8f0dc 58%, #eee0bf 100%);
+    background-color: #fbf5e6;
+    background-size: auto;
+    border-color: #e4d2ad;
+    box-shadow:
+      0 3px 8px rgba(0, 0, 0, .34),
+      inset 0 1px 0 rgba(255, 255, 255, .95),
+      inset 0 0 0 2px rgba(255, 255, 255, .5);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .14);
     cursor: default;
   }
+  .cards button.open {
+    animation: cardFlip .22s ease-out;
+  }
   .cards button.done {
-    opacity: .55;
-    animation: matchPop .32s ease-out;
+    opacity: .66;
+    border-color: #7cc495;
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, .24),
+      inset 0 0 0 2px rgba(96, 196, 132, .38);
+    animation: matchPop .38s ease-out;
+  }
+  @keyframes cardFlip {
+    0% { transform: rotateY(78deg) scale(.94); }
+    100% { transform: rotateY(0deg) scale(1); }
   }
   @keyframes matchPop {
-    0% { background: #fbf6ea; transform: scale(1); opacity: 1; }
-    45% { background: #c8f5c8; border-color: #2e8b57; transform: scale(1.07); opacity: 1; }
-    100% { background: #fbf6ea; transform: scale(1); opacity: .55; }
+    0% {
+      transform: scale(1);
+      opacity: 1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, .34);
+    }
+    45% {
+      transform: scale(1.08);
+      opacity: 1;
+      border-color: #46cf7e;
+      box-shadow: 0 0 0 3px rgba(70, 207, 126, .65), 0 0 18px rgba(102, 232, 152, .85);
+    }
+    100% {
+      transform: scale(1);
+      opacity: .66;
+      border-color: #7cc495;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .24), inset 0 0 0 2px rgba(96, 196, 132, .38);
+    }
   }
-  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .cards button,
+    .cards button.open,
+    .cards button.done {
+      animation: none;
+      transition: none;
+    }
+  }
+  .turn { min-height: 1.6em; font-weight: bold; margin: 8px 0 0; color: #1b365d; }
 </style>
 </head>
 <body data-title-en="Memory Cards — Games — Emir Uçgun">

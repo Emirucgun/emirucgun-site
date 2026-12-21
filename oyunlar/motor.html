@@ -294,23 +294,96 @@ function crash() {
 
 /* ---------- Drawing ---------- */
 
+function drawCloud(x, y, scale) {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(scale, scale);
+  // Soft underside shadow
+  pen.fillStyle = 'rgba(175, 206, 232, 0.72)';
+  pen.beginPath();
+  pen.arc(-16, 4, 13, 0, Math.PI * 2);
+  pen.arc(0, 2, 17, 0, Math.PI * 2);
+  pen.arc(17, 4, 12, 0, Math.PI * 2);
+  pen.fill();
+  // Fluffy bright top
+  pen.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  pen.beginPath();
+  pen.arc(-15, 0, 12, 0, Math.PI * 2);
+  pen.arc(-2, -6, 16, 0, Math.PI * 2);
+  pen.arc(14, -1, 12, 0, Math.PI * 2);
+  pen.arc(24, 3, 8, 0, Math.PI * 2);
+  pen.fill();
+  pen.restore();
+}
+
 function draw(crashed) {
   const left = bike.x - BIKE_X;                        // nominal world x at left edge at zoom = 1
   const zoom = cameraZoom || 1;
 
+  // Scenic sky-to-horizon gradient
   const sky = pen.createLinearGradient(0, 0, 0, canvas.height);
-  sky.addColorStop(0, '#7ec8f0');
-  sky.addColorStop(1, '#d8f0ff');
+  sky.addColorStop(0, '#3b82c4');
+  sky.addColorStop(0.45, '#7cc2ea');
+  sky.addColorStop(0.82, '#d5eefc');
+  sky.addColorStop(1, '#fff3d6');
   pen.fillStyle = sky;
   pen.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Far mountains move slower than the road (parallax), which makes it look deep.
-  pen.fillStyle = '#9fb8c8';
+  // Warm sun with soft concentric halo
+  const sunX = canvas.width - 78;
+  const sunY = 54;
+  const sunGlow = pen.createRadialGradient(sunX, sunY, 10, sunX, sunY, 68);
+  sunGlow.addColorStop(0, 'rgba(255,250,210,0.95)');
+  sunGlow.addColorStop(0.35, 'rgba(255,232,140,0.45)');
+  sunGlow.addColorStop(1, 'rgba(255,232,140,0)');
+  pen.fillStyle = sunGlow;
+  pen.beginPath();
+  pen.arc(sunX, sunY, 68, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#fff9d2';
+  pen.beginPath();
+  pen.arc(sunX, sunY, 18, 0, Math.PI * 2);
+  pen.fill();
+
+  // Fluffy parallax clouds
+  const cloudScroll = ((left * 0.12) % 640 + 640) % 640;
+  [
+    { x: 90, y: 48, s: 0.85 },
+    { x: 260, y: 74, s: 0.65 },
+    { x: 430, y: 42, s: 1.0 },
+    { x: 580, y: 82, s: 0.72 }
+  ].forEach((c) => {
+    let cx = c.x - cloudScroll;
+    if (cx < -60) cx += 640;
+    drawCloud(cx, c.y, c.s);
+  });
+
+  // Far alpine mountain ridge (slowest parallax)
+  const farGrad = pen.createLinearGradient(0, 95, 0, canvas.height);
+  farGrad.addColorStop(0, '#7c9eb8');
+  farGrad.addColorStop(1, '#a9c3d4');
+  pen.fillStyle = farGrad;
   pen.beginPath();
   pen.moveTo(0, canvas.height);
-  for (let sx = 0; sx <= canvas.width; sx += 10) {
-    const wx = left * 0.3 + sx;
-    pen.lineTo(sx, 150 + 40 * Math.sin(wx * 0.006) + 20 * Math.sin(wx * 0.017));
+  for (let sx = 0; sx <= canvas.width; sx += 8) {
+    const wx = left * 0.16 + sx;
+    const my = 148 + 38 * Math.sin(wx * 0.0052) + 22 * Math.sin(wx * 0.013 + 0.7) + 9 * Math.sin(wx * 0.029);
+    pen.lineTo(sx, my);
+  }
+  pen.lineTo(canvas.width, canvas.height);
+  pen.fill();
+
+  // Mid-distance pine-tinted hills (medium parallax)
+  const midGrad = pen.createLinearGradient(0, 145, 0, canvas.height);
+  midGrad.addColorStop(0, '#5a8b68');
+  midGrad.addColorStop(1, '#3e6a50');
+  pen.fillStyle = midGrad;
+  pen.beginPath();
+  pen.moveTo(0, canvas.height);
+  for (let sx = 0; sx <= canvas.width; sx += 8) {
+    const wx = left * 0.34 + sx;
+    const my = 186 + 28 * Math.sin(wx * 0.0072 + 1.4) + 14 * Math.sin(wx * 0.019 + 2.1);
+    pen.lineTo(sx, my);
   }
   pen.lineTo(canvas.width, canvas.height);
   pen.fill();
@@ -321,34 +394,136 @@ function draw(crashed) {
   pen.scale(zoom, zoom);
   pen.translate(-BIKE_X, -BIKE_SCREEN_Y);
 
-  const viewLeft = BIKE_X - BIKE_X / zoom - 20;
-  const viewRight = BIKE_X + (canvas.width - BIKE_X) / zoom + 20;
-  const viewBottom = BIKE_SCREEN_Y + (canvas.height - BIKE_SCREEN_Y) / zoom + 40;
+  const viewLeft = BIKE_X - BIKE_X / zoom - 24;
+  const viewRight = BIKE_X + (canvas.width - BIKE_X) / zoom + 24;
+  const viewBottom = BIKE_SCREEN_Y + (canvas.height - BIKE_SCREEN_Y) / zoom + 50;
 
-  // The ground
-  pen.fillStyle = '#7a5230';
+  // Build terrain top curve path once for fill + clipped strata/stones
+  const terrainPts = [];
+  for (let sx = viewLeft; sx <= viewRight; sx += 4) {
+    terrainPts.push({ sx, sy: groundY(left + sx) - cameraY });
+  }
+
+  // Rich layered dirt/stone cross-section
+  pen.save();
   pen.beginPath();
   pen.moveTo(viewLeft, viewBottom);
-  for (let sx = viewLeft; sx <= viewRight; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
+  for (let i = 0; i < terrainPts.length; i++) pen.lineTo(terrainPts[i].sx, terrainPts[i].sy);
   pen.lineTo(viewRight, viewBottom);
+  pen.closePath();
+
+  const dirtGrad = pen.createLinearGradient(0, 120, 0, viewBottom);
+  dirtGrad.addColorStop(0, '#8c5a32');
+  dirtGrad.addColorStop(0.28, '#6e4425');
+  dirtGrad.addColorStop(0.65, '#52331d');
+  dirtGrad.addColorStop(1, '#3b2516');
+  pen.fillStyle = dirtGrad;
   pen.fill();
-  pen.strokeStyle = '#3f8f2f';                         // grass on top
-  pen.lineWidth = 6;
+
+  // Clip inside dirt to draw earthy strata & embedded stones anchored in world x
+  pen.clip();
+  // Deeper subsoil band following the hill contour
   pen.beginPath();
-  for (let sx = viewLeft; sx <= viewRight; sx += 4) pen.lineTo(sx, groundY(left + sx) - cameraY);
+  pen.moveTo(viewLeft, viewBottom);
+  for (let i = 0; i < terrainPts.length; i++) pen.lineTo(terrainPts[i].sx, terrainPts[i].sy + 26);
+  pen.lineTo(viewRight, viewBottom);
+  pen.closePath();
+  pen.fillStyle = 'rgba(42, 24, 12, 0.34)';
+  pen.fill();
+
+  const stoneStart = Math.floor((left + viewLeft) / 36) * 36;
+  const stoneEnd = left + viewRight + 36;
+  for (let wx = stoneStart; wx < stoneEnd; wx += 36) {
+    const h1 = Math.abs(Math.sin(wx * 12.9898) * 43758.5453) % 1;
+    const h2 = Math.abs(Math.sin(wx * 78.233) * 19341.23) % 1;
+    const sx = wx - left;
+    const gy = groundY(wx) - cameraY;
+    // Upper soil pebble
+    pen.fillStyle = h1 > 0.5 ? '#5b3920' : '#9c6b43';
+    pen.beginPath();
+    pen.ellipse(sx + h1 * 18, gy + 15 + h2 * 18, 4 + h1 * 4, 2.5 + h2 * 2, h1 * 0.8, 0, Math.PI * 2);
+    pen.fill();
+    // Deeper stone chunk
+    pen.fillStyle = h2 > 0.5 ? '#6d625a' : '#4d443e';
+    pen.beginPath();
+    pen.ellipse(sx + (1 - h2) * 22, gy + 44 + h1 * 38, 6 + h2 * 5, 4 + h1 * 3, -h2 * 0.6, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = 'rgba(255,255,255,0.12)';
+    pen.fillRect(sx + (1 - h2) * 22 - 3, gy + 44 + h1 * 38 - 2, 4, 1.5);
+  }
+  pen.restore();
+
+  // Grass tufts & wildflowers anchored along the hill surface
+  const tuftStart = Math.floor((left + viewLeft) / 26) * 26;
+  const tuftEnd = left + viewRight + 26;
+  for (let wx = tuftStart; wx < tuftEnd; wx += 26) {
+    const h = Math.abs(Math.sin(wx * 39.346) * 14251.13) % 1;
+    if (h < 0.25) continue;
+    const sx = wx - left;
+    const gy = groundY(wx) - cameraY;
+    pen.strokeStyle = h > 0.6 ? '#4db83b' : '#2e7c24';
+    pen.lineWidth = 1.6;
+    pen.beginPath();
+    pen.moveTo(sx, gy - 1);
+    pen.lineTo(sx - 3, gy - 7 - h * 3);
+    pen.moveTo(sx, gy - 1);
+    pen.lineTo(sx + 2, gy - 8 - h * 2);
+    pen.stroke();
+    if (h > 0.78) {
+      pen.fillStyle = h > 0.89 ? '#ffeb3b' : '#ff6f91';
+      pen.beginPath();
+      pen.arc(sx + 2, gy - 9 - h * 2, 2, 0, Math.PI * 2);
+      pen.fill();
+    }
+  }
+
+  // Lush layered grass top strip (dark base, vibrant mid, sunlit rim)
+  pen.lineCap = 'round';
+  pen.lineJoin = 'round';
+  pen.strokeStyle = '#245c1b';
+  pen.lineWidth = 10;
+  pen.beginPath();
+  for (let i = 0; i < terrainPts.length; i++) {
+    if (i === 0) pen.moveTo(terrainPts[i].sx, terrainPts[i].sy + 3);
+    else pen.lineTo(terrainPts[i].sx, terrainPts[i].sy + 3);
+  }
   pen.stroke();
 
-  // A marker every 100 metres
-  pen.fillStyle = '#fff';
-  pen.font = 'bold 11px Verdana, sans-serif';
-  pen.textAlign = 'center';
+  pen.strokeStyle = '#3d992e';
+  pen.lineWidth = 7;
+  pen.beginPath();
+  for (let i = 0; i < terrainPts.length; i++) {
+    if (i === 0) pen.moveTo(terrainPts[i].sx, terrainPts[i].sy + 1);
+    else pen.lineTo(terrainPts[i].sx, terrainPts[i].sy + 1);
+  }
+  pen.stroke();
+
+  pen.strokeStyle = '#73cc4b';
+  pen.lineWidth = 2.2;
+  pen.beginPath();
+  for (let i = 0; i < terrainPts.length; i++) {
+    if (i === 0) pen.moveTo(terrainPts[i].sx, terrainPts[i].sy - 1.5);
+    else pen.lineTo(terrainPts[i].sx, terrainPts[i].sy - 1.5);
+  }
+  pen.stroke();
+
+  // Polished retro wooden signpost every 100 metres
   const startMark = Math.max(0, Math.ceil((left + viewLeft) / 1000) * 1000);
   const endMark = left + viewRight;
   for (let m = startMark; m < endMark; m += 1000) {
     const sx = m - left;
     const gy = groundY(m) - cameraY;
-    pen.fillRect(sx - 1, gy - 30, 2, 30);
-    pen.fillText(m / 10 + ' m', sx, gy - 34);
+    pen.fillStyle = '#5c3a1e';
+    pen.fillRect(sx - 2, gy - 32, 4, 32);
+    pen.fillStyle = '#f8f5ea';
+    pen.fillRect(sx - 20, gy - 44, 40, 16);
+    pen.strokeStyle = '#3b2516';
+    pen.lineWidth = 1.5;
+    pen.strokeRect(sx - 20, gy - 44, 40, 16);
+    pen.fillStyle = '#1e293b';
+    pen.font = 'bold 10px "Courier New", monospace';
+    pen.textAlign = 'center';
+    pen.fillText(m / 10 + 'm', sx, gy - 33);
   }
 
   // Particles (exhaust, dust, sparks)
@@ -366,14 +541,17 @@ function draw(crashed) {
   drawBike(BIKE_X, bike.y - cameraY, bike.angle, crashed);
   pen.restore();
 
-  // Live speed HUD (top-left)
+  // Live speed HUD (top-left retro pill)
   const kmh = Math.round(bike.vx * 0.22);
-  pen.fillStyle = 'rgba(0,0,0,0.45)';
-  pen.fillRect(8, 8, 82, 22);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = 'rgba(15,23,42,0.72)';
+  pen.fillRect(8, 8, 90, 24);
+  pen.strokeStyle = 'rgba(255,255,255,0.28)';
+  pen.lineWidth = 1;
+  pen.strokeRect(8.5, 8.5, 89, 23);
+  pen.fillStyle = '#ffe066';
   pen.font = 'bold 12px "Courier New", monospace';
   pen.textAlign = 'left';
-  pen.fillText(kmh + ' km/h', 14, 23);
+  pen.fillText(kmh + ' km/h', 15, 24);
 
   // Live airborne flip progress feedback
   if (!bike.onGround && state === 'playing') {
@@ -383,113 +561,287 @@ function draw(crashed) {
       const dir = airTurn < 0 ? '↺ ' : '↻ ';
       pen.textAlign = 'right';
       pen.font = 'bold 14px "Courier New", monospace';
-      pen.fillStyle = 'rgba(0,0,0,0.5)';
-      pen.fillRect(canvas.width - 96, 8, 88, 22);
+      pen.fillStyle = 'rgba(15,23,42,0.75)';
+      pen.fillRect(canvas.width - 98, 8, 90, 24);
+      pen.strokeStyle = ready ? '#ffeb3b' : 'rgba(255,255,255,0.28)';
+      pen.lineWidth = 1.5;
+      pen.strokeRect(canvas.width - 97.5, 8.5, 89, 23);
       pen.fillStyle = ready ? '#ffeb3b' : '#fff';
-      pen.fillText(dir + deg + '°' + (ready ? '!' : ''), canvas.width - 14, 23);
+      pen.fillText(dir + deg + '°' + (ready ? '!' : ''), canvas.width - 14, 24);
     }
   }
 
   if (performance.now() < bonusUntil) {
     pen.textAlign = 'center';
-    pen.fillStyle = '#ff0';
-    pen.strokeStyle = '#000';
-    pen.lineWidth = 3;
+    pen.fillStyle = '#ffeb3b';
+    pen.strokeStyle = '#111';
+    pen.lineWidth = 4;
     pen.font = 'bold 22px "Courier New", monospace';
     pen.strokeText(bonusText, canvas.width / 2, 42);
     pen.fillText(bonusText, canvas.width / 2, 42);
   }
 }
 
-// The bike and its rider, drawn around the point where the wheels touch the ground.
+// Detailed motocross dirtbike and helmeted rider, drawn around the point where the wheels touch the ground.
 function drawBike(x, y, angle, crashed) {
   pen.save();
   pen.translate(x, y);
   pen.rotate(angle);
   pen.lineCap = 'round';
-  // wheels with spinning spokes
-  [-18, 18].forEach((wx) => {
-    pen.strokeStyle = '#111';
-    pen.lineWidth = 4;
-    pen.beginPath();
-    pen.arc(wx, -10, 9, 0, Math.PI * 2);
-    pen.stroke();
+  pen.lineJoin = 'round';
 
-    // spinning spokes
-    pen.strokeStyle = '#bbb';
-    pen.lineWidth = 1.4;
-    for (let s = 0; s < 2; s++) {
-      const a = bike.wheelAngle + (s * Math.PI) / 2;
-      const dx = Math.cos(a) * 7;
-      const dy = Math.sin(a) * 7;
+  // Ground shadow when on or near ground
+  if (bike.onGround) {
+    pen.fillStyle = 'rgba(0,0,0,0.24)';
+    pen.beginPath();
+    pen.ellipse(0, 1, 26, 4, 0, 0, Math.PI * 2);
+    pen.fill();
+  }
+
+  // Knobby tires with spinning spokes & metallic rims
+  [-18, 18].forEach((wx) => {
+    // Knobby tire treads
+    pen.fillStyle = '#141414';
+    for (let k = 0; k < 10; k++) {
+      const a = bike.wheelAngle + (k * Math.PI * 2) / 10;
+      const kx = wx + Math.cos(a) * 10.5;
+      const ky = -10 + Math.sin(a) * 10.5;
+      pen.beginPath();
+      pen.arc(kx, ky, 1.8, 0, Math.PI * 2);
+      pen.fill();
+    }
+    // Tire body
+    pen.strokeStyle = '#1a1c20';
+    pen.lineWidth = 4.2;
+    pen.beginPath();
+    pen.arc(wx, -10, 8.8, 0, Math.PI * 2);
+    pen.stroke();
+    // Metallic rim
+    pen.strokeStyle = '#9aa4b2';
+    pen.lineWidth = 1.6;
+    pen.beginPath();
+    pen.arc(wx, -10, 6.2, 0, Math.PI * 2);
+    pen.stroke();
+    // Spinning spokes
+    pen.strokeStyle = '#dce3ec';
+    pen.lineWidth = 1.1;
+    for (let s = 0; s < 3; s++) {
+      const a = bike.wheelAngle + (s * Math.PI) / 3;
+      const dx = Math.cos(a) * 6;
+      const dy = Math.sin(a) * 6;
       pen.beginPath();
       pen.moveTo(wx - dx, -10 - dy);
       pen.lineTo(wx + dx, -10 + dy);
       pen.stroke();
     }
-    pen.fillStyle = '#555';
+    // Hub & brake disc
+    pen.fillStyle = '#64748b';
     pen.beginPath();
-    pen.arc(wx, -10, 2, 0, Math.PI * 2);
+    pen.arc(wx, -10, 2.5, 0, Math.PI * 2);
     pen.fill();
   });
-  // frame and seat
-  pen.strokeStyle = '#d01818';
-  pen.lineWidth = 4;
-  pen.beginPath();
-  pen.moveTo(-18, -10);
-  pen.lineTo(-4, -20);
-  pen.lineTo(12, -20);
-  pen.lineTo(18, -10);
-  pen.stroke();
-  pen.fillStyle = '#555';                              // engine
-  pen.fillRect(-6, -18, 14, 9);
-  pen.fillStyle = '#d01818';                           // fuel tank
-  pen.fillRect(2, -26, 12, 6);
-  pen.strokeStyle = '#999';                            // exhaust pipe
+
+  // Rear swingarm & coil shock
+  pen.strokeStyle = '#cbd5e1';
   pen.lineWidth = 3;
   pen.beginPath();
-  pen.moveTo(-6, -12);
-  pen.lineTo(-24, -16);
+  pen.moveTo(-18, -10);
+  pen.lineTo(-4, -14);
   pen.stroke();
-  pen.strokeStyle = '#333';
-  pen.lineWidth = 4;
+  pen.strokeStyle = '#facc15';
+  pen.lineWidth = 2.2;
   pen.beginPath();
-  pen.moveTo(12, -20);
-  pen.lineTo(10, -30);                                 // handlebar
+  pen.moveTo(-10, -13);
+  pen.lineTo(-4, -21);
   pen.stroke();
+
+  // Chrome exhaust pipe & muffler
+  pen.strokeStyle = '#94a3b8';
+  pen.lineWidth = 3.2;
+  pen.beginPath();
+  pen.moveTo(2, -13);
+  pen.lineTo(-10, -13);
+  pen.lineTo(-24, -17);
+  pen.stroke();
+  pen.strokeStyle = '#e2e8f0';
+  pen.lineWidth = 1.2;
+  pen.beginPath();
+  pen.moveTo(-12, -14);
+  pen.lineTo(-23, -17.5);
+  pen.stroke();
+
+  // Engine block with cooling fins
+  pen.fillStyle = '#475569';
+  pen.fillRect(-6, -20, 14, 10);
+  pen.fillStyle = '#94a3b8';
+  pen.fillRect(-5, -19, 12, 2);
+  pen.fillRect(-5, -16, 12, 1.5);
+  pen.fillRect(-5, -13, 12, 1.5);
+
+  // Red motocross frame
+  pen.strokeStyle = '#d91b1b';
+  pen.lineWidth = 3.6;
+  pen.beginPath();
+  pen.moveTo(-6, -20);
+  pen.lineTo(10, -24);
+  pen.lineTo(6, -12);
+  pen.lineTo(-6, -13);
+  pen.stroke();
+
+  // Front telescopic suspension forks
+  pen.strokeStyle = '#e2e8f0';
+  pen.lineWidth = 3;
+  pen.beginPath();
+  pen.moveTo(18, -10);
+  pen.lineTo(10, -30);
+  pen.stroke();
+  pen.strokeStyle = '#d91b1b';
+  pen.lineWidth = 3.6;
+  pen.beginPath();
+  pen.moveTo(13, -23);
+  pen.lineTo(10, -30);
+  pen.stroke();
+
+  // High front mudguard & rear tail fender
+  pen.strokeStyle = '#e52525';
+  pen.lineWidth = 3.2;
+  pen.beginPath();
+  pen.moveTo(12, -23);
+  pen.quadraticCurveTo(21, -24, 26, -19);
+  pen.stroke();
+  pen.beginPath();
+  pen.moveTo(-10, -22);
+  pen.quadraticCurveTo(-20, -24, -26, -21);
+  pen.stroke();
+
+  // Sculpted seat & red fuel tank with white accent
+  pen.fillStyle = '#1e293b';
+  pen.beginPath();
+  pen.moveTo(-14, -22);
+  pen.lineTo(1, -21);
+  pen.lineTo(2, -25);
+  pen.lineTo(-12, -25);
+  pen.closePath();
+  pen.fill();
+
+  pen.fillStyle = '#e52525';
+  pen.beginPath();
+  pen.moveTo(0, -21);
+  pen.lineTo(11, -23);
+  pen.lineTo(10, -28);
+  pen.lineTo(1, -26);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#fff';
+  pen.fillRect(3, -26, 6, 2);
+
+  // Number plate & handlebars
+  pen.fillStyle = '#f8fafc';
+  pen.fillRect(10, -31, 4, 7);
+  pen.strokeStyle = '#1e293b';
+  pen.lineWidth = 2.6;
+  pen.beginPath();
+  pen.moveTo(10, -30);
+  pen.lineTo(7, -33);
+  pen.stroke();
+
   if (!crashed) {
-    // rider: body, arm, leg and a helmet
-    pen.strokeStyle = '#1e3f8a';
-    pen.lineWidth = 4;
+    // Rider leg & motocross boot
+    pen.strokeStyle = '#1e3a8a';
+    pen.lineWidth = 4.6;
     pen.beginPath();
-    pen.moveTo(-4, -22);
-    pen.lineTo(0, -40);
-    pen.lineTo(10, -30);
-    pen.moveTo(-4, -22);
-    pen.lineTo(6, -14);
+    pen.moveTo(-6, -24);
+    pen.lineTo(2, -19);
+    pen.lineTo(-1, -12);
     pen.stroke();
-    pen.fillStyle = '#ffcc00';
+    pen.fillStyle = '#111827';
+    pen.fillRect(-3, -13, 7, 3.5);
+
+    // Rider torso / racing jersey
+    pen.strokeStyle = '#1d4ed8';
+    pen.lineWidth = 6.5;
     pen.beginPath();
-    pen.arc(2, -46, 6, 0, Math.PI * 2);
+    pen.moveTo(-6, -25);
+    pen.lineTo(-1, -39);
+    pen.stroke();
+    // Jersey racing stripe
+    pen.strokeStyle = '#facc15';
+    pen.lineWidth = 2;
+    pen.beginPath();
+    pen.moveTo(-5, -28);
+    pen.lineTo(-1, -37);
+    pen.stroke();
+
+    // Rider arm & glove gripping handlebar
+    pen.strokeStyle = '#2563eb';
+    pen.lineWidth = 3.8;
+    pen.beginPath();
+    pen.moveTo(-1, -37);
+    pen.lineTo(5, -34);
+    pen.lineTo(9, -31);
+    pen.stroke();
+    pen.fillStyle = '#111';
+    pen.beginPath();
+    pen.arc(9, -31, 2.2, 0, Math.PI * 2);
     pen.fill();
+
+    // Full-face motocross helmet with peak & goggles
+    pen.fillStyle = '#facc15';
+    pen.beginPath();
+    pen.arc(1, -46, 6.8, 0, Math.PI * 2);
+    pen.fill();
+    pen.strokeStyle = '#b45309';
+    pen.lineWidth = 1;
+    pen.stroke();
+    // Helmet stripe
+    pen.fillStyle = '#dc2626';
+    pen.fillRect(-4, -51, 8, 2.5);
+    // Helmet visor peak
+    pen.fillStyle = '#dc2626';
+    pen.beginPath();
+    pen.moveTo(4, -50);
+    pen.lineTo(11, -49);
+    pen.lineTo(6, -47);
+    pen.closePath();
+    pen.fill();
+    // Goggles with glossy cyan glint
+    pen.fillStyle = '#0f172a';
+    pen.fillRect(3, -47.5, 5, 3.5);
+    pen.fillStyle = '#38bdf8';
+    pen.fillRect(4, -47, 3.5, 2.2);
+    pen.fillStyle = '#fff';
+    pen.fillRect(5.5, -46.8, 1.5, 1);
   }
   pen.restore();
-  if (crashed) {                                       // the rider flies off
-    pen.fillStyle = '#ffcc00';
+
+  if (crashed) {                                       // the helmeted rider flies off
+    pen.save();
+    pen.translate(x + 30, y - 12);
+    pen.fillStyle = '#facc15';
     pen.beginPath();
-    pen.arc(x + 30, y - 12, 6, 0, Math.PI * 2);
+    pen.arc(0, 0, 6.5, 0, Math.PI * 2);
     pen.fill();
+    pen.fillStyle = '#dc2626';
+    pen.fillRect(-4, -5, 7, 2.5);
+    pen.fillStyle = '#38bdf8';
+    pen.fillRect(2, -1.5, 4, 2.5);
+    pen.restore();
   }
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.6)';
+  pen.fillStyle = 'rgba(15,23,42,0.78)';
   pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 88);
+  pen.fillStyle = '#facc15';
+  pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 3);
+  pen.fillRect(0, canvas.height / 2 + 41, canvas.width, 3);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#000';
   pen.font = 'bold 26px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffeb3b';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#f8fafc';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
 }

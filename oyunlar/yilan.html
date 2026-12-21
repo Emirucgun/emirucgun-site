@@ -59,7 +59,50 @@ let wrapMode = false;
 let endedAt = 0;
 let flashTimer = null;
 let flashTint = null;
+let stepCount = 0;
 // state is one of: 'ready' (before the first game), 'playing', 'paused', 'over', 'won'
+
+// Pre-rendered 16-bit dark-emerald arcade board with beveled tiles & vignette
+const bgCanvas = document.createElement('canvas');
+bgCanvas.width = canvas.width;
+bgCanvas.height = canvas.height;
+(function buildBoardBg() {
+  const b = bgCanvas.getContext('2d');
+  b.fillStyle = '#05120a';
+  b.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < SIZE; y++) {
+      const px = x * CELL;
+      const py = y * CELL;
+      const alt = (x + y) % 2;
+      b.fillStyle = alt ? '#0b2214' : '#07180e';
+      b.fillRect(px, py, CELL, CELL);
+      // Subtle 16-bit tile bevel
+      b.fillStyle = alt ? 'rgba(90, 235, 145, 0.055)' : 'rgba(90, 235, 145, 0.03)';
+      b.fillRect(px, py, CELL, 1);
+      b.fillRect(px, py, 1, CELL);
+      b.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      b.fillRect(px, py + CELL - 1, CELL, 1);
+      b.fillRect(px + CELL - 1, py, 1, CELL);
+    }
+  }
+
+  // Subtle radial vignette
+  const vig = b.createRadialGradient(
+    canvas.width / 2, canvas.height / 2, canvas.width * 0.24,
+    canvas.width / 2, canvas.height / 2, canvas.width * 0.72
+  );
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(1, 'rgba(0, 8, 4, 0.56)');
+  b.fillStyle = vig;
+  b.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Inner arcade frame line
+  b.strokeStyle = 'rgba(62, 198, 114, 0.22)';
+  b.lineWidth = 2;
+  b.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+})();
 
 function updateModeButton() {
   modeButton.textContent = wrapMode ? Oyun.t('Geçişli', 'Wrap') : Oyun.t('Duvarlar', 'Walls');
@@ -70,6 +113,7 @@ function newGame(initialDir) {
   clearTimeout(timer);
   clearTimeout(flashTimer);
   flashTint = null;
+  stepCount = 0;
   snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
   direction = (initialDir && initialDir !== 'left') ? initialDir : 'right';
   nextTurns = [];        // turns pressed quickly one after the other wait here
@@ -107,6 +151,7 @@ function placeApple() {
 function tick() {
   if (state !== 'playing') return;
 
+  stepCount++;
   if (nextTurns.length) direction = nextTurns.shift();
   const head = { x: snake[0].x + moves[direction][0], y: snake[0].y + moves[direction][1] };
 
@@ -188,60 +233,183 @@ function gameOver() {
   flashStep();
 }
 
-function draw() {
-  pen.fillStyle = '#000';
-  pen.fillRect(0, 0, canvas.width, canvas.height);
+function drawRoundedRect(x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  pen.beginPath();
+  pen.moveTo(x + rr, y);
+  pen.arcTo(x + w, y, x + w, y + h, rr);
+  pen.arcTo(x + w, y + h, x, y + h, rr);
+  pen.arcTo(x, y + h, x, y, rr);
+  pen.arcTo(x, y, x + w, y, rr);
+  pen.closePath();
+}
 
-  // a faint grid, like an old LCD screen
-  pen.fillStyle = '#0a1a0a';
-  for (let x = 0; x < SIZE; x++) {
-    for (let y = 0; y < SIZE; y++) {
-      if ((x + y) % 2) pen.fillRect(x * CELL, y * CELL, CELL, CELL);
-    }
-  }
+function drawApple(ax, ay) {
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006 + stepCount * 0.4);
+  const glowR = CELL * (0.72 + pulse * 0.16);
+
+  // Soft warm crimson glow pulse
+  const glow = pen.createRadialGradient(ax, ay + 1, 2, ax, ay + 1, glowR);
+  glow.addColorStop(0, `rgba(255, 70, 70, ${0.34 + pulse * 0.16})`);
+  glow.addColorStop(0.55, `rgba(235, 35, 45, ${0.14 + pulse * 0.08})`);
+  glow.addColorStop(1, 'rgba(235, 35, 45, 0)');
+  pen.fillStyle = glow;
+  pen.beginPath();
+  pen.arc(ax, ay + 1, glowR, 0, Math.PI * 2);
+  pen.fill();
+
+  // Contact shadow
+  pen.fillStyle = 'rgba(0, 0, 0, 0.42)';
+  pen.beginPath();
+  pen.ellipse(ax, ay + CELL * 0.38, CELL * 0.34, CELL * 0.14, 0, 0, Math.PI * 2);
+  pen.fill();
+
+  // Plump glossy shaded apple body
+  const r = CELL * 0.39;
+  const bodyGrad = pen.createRadialGradient(ax - 2.6, ay - 2.2, 1.2, ax, ay + 1.5, r * 1.25);
+  bodyGrad.addColorStop(0, '#ff7b7b');
+  bodyGrad.addColorStop(0.32, '#ef2330');
+  bodyGrad.addColorStop(0.78, '#b80f20');
+  bodyGrad.addColorStop(1, '#6e0612');
+  pen.fillStyle = bodyGrad;
+  pen.beginPath();
+  pen.moveTo(ax, ay - r + 2.2);
+  pen.bezierCurveTo(ax + r * 0.95, ay - r - 1.5, ax + r * 1.25, ay + r * 0.75, ax + 1.2, ay + r + 1.2);
+  pen.quadraticCurveTo(ax, ay + r + 0.4, ax - 1.2, ay + r + 1.2);
+  pen.bezierCurveTo(ax - r * 1.25, ay + r * 0.75, ax - r * 0.95, ay - r - 1.5, ax, ay - r + 2.2);
+  pen.closePath();
+  pen.fill();
+  pen.strokeStyle = '#52040d';
+  pen.lineWidth = 1;
+  pen.stroke();
+
+  // Glossy specular shine & subtle rim highlight
+  pen.fillStyle = 'rgba(255, 235, 235, 0.85)';
+  pen.beginPath();
+  pen.ellipse(ax - 3.1, ay - 2.1, 2.2, 1.3, -0.55, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = 'rgba(255, 190, 190, 0.38)';
+  pen.beginPath();
+  pen.arc(ax + 3.2, ay + 3.2, 1.2, 0, Math.PI * 2);
+  pen.fill();
+
+  // Curved wooden stem
+  pen.strokeStyle = '#7a451d';
+  pen.lineWidth = 2;
+  pen.lineCap = 'round';
+  pen.beginPath();
+  pen.moveTo(ax, ay - r + 2.2);
+  pen.quadraticCurveTo(ax + 0.5, ay - r - 1.2, ax + 1.6, ay - r - 2.6);
+  pen.stroke();
+  pen.lineCap = 'butt';
+
+  // Shaded emerald leaf
+  pen.fillStyle = '#38d964';
+  pen.beginPath();
+  pen.ellipse(ax + 4.1, ay - r + 0.4, 3.6, 1.9, -0.45, 0, Math.PI * 2);
+  pen.fill();
+  pen.strokeStyle = '#146e2c';
+  pen.lineWidth = 0.8;
+  pen.stroke();
+  pen.fillStyle = '#a9ffbe';
+  pen.beginPath();
+  pen.ellipse(ax + 3.5, ay - r - 0.1, 1.5, 0.6, -0.45, 0, Math.PI * 2);
+  pen.fill();
+  pen.lineWidth = 1;
+}
+
+function draw() {
+  pen.drawImage(bgCanvas, 0, 0);
 
   // Subtle dashed edge indicator when wrap-around mode is active.
   if (wrapMode) {
     pen.save();
-    pen.strokeStyle = 'rgba(80, 220, 140, 0.35)';
+    pen.strokeStyle = 'rgba(85, 240, 165, 0.48)';
     pen.lineWidth = 2;
     pen.setLineDash([6, 6]);
-    pen.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+    pen.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
     pen.restore();
   }
 
   if (apple) {
-    const ax = apple.x * CELL + CELL / 2;
-    const ay = apple.y * CELL + CELL / 2;
-    pen.fillStyle = '#e22';
-    pen.beginPath();
-    pen.arc(ax, ay + 1, CELL / 2 - 2.5, 0, Math.PI * 2);
-    pen.fill();
-    // highlight dot
-    pen.fillStyle = '#f88';
-    pen.fillRect(ax - 3.5, ay - 2.5, 2.5, 2.5);
-    // stem
-    pen.strokeStyle = '#742';
-    pen.lineWidth = 2;
-    pen.beginPath();
-    pen.moveTo(ax, ay - CELL / 2 + 4);
-    pen.lineTo(ax + 1, ay - CELL / 2 + 0.5);
-    pen.stroke();
-    // leaf
-    pen.fillStyle = '#4d4';
-    pen.beginPath();
-    pen.ellipse(ax + 3.5, ay - CELL / 2 + 3, 3.2, 1.8, -0.45, 0, Math.PI * 2);
-    pen.fill();
-    pen.lineWidth = 1;
+    drawApple(apple.x * CELL + CELL / 2, apple.y * CELL + CELL / 2);
   }
 
-  snake.forEach((part, i) => {
-    const px = part.x * CELL;
-    const py = part.y * CELL;
-    pen.fillStyle = i === 0 ? '#9f9' : '#2c2';
-    pen.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
-    if (i === 0) drawEyes(px, py, direction);
-  });
+  // Draw snake from tail to head so the head and overlapping joints layer cleanly
+  for (let i = snake.length - 1; i >= 0; i--) {
+    const part = snake[i];
+    const cx = part.x * CELL + CELL / 2;
+    const cy = part.y * CELL + CELL / 2;
+    const isHead = i === 0;
+    const isTail = i === snake.length - 1 && snake.length > 1;
+
+    // Soft drop shadow
+    pen.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    pen.beginPath();
+    pen.arc(cx, cy + 2, isTail ? CELL * 0.34 : CELL * 0.43, 0, Math.PI * 2);
+    pen.fill();
+
+    // Smooth bridge connector to previous segment (skip across wrap-around jumps)
+    if (i > 0) {
+      const prev = snake[i - 1];
+      const dx = prev.x - part.x;
+      const dy = prev.y - part.y;
+      if (Math.abs(dx) + Math.abs(dy) === 1) {
+        const bx = (part.x + dx * 0.5) * CELL + CELL / 2;
+        const by = (part.y + dy * 0.5) * CELL + CELL / 2;
+        const bw = dx !== 0 ? CELL * 0.55 : CELL * (isTail ? 0.62 : 0.78);
+        const bh = dy !== 0 ? CELL * 0.55 : CELL * (isTail ? 0.62 : 0.78);
+        pen.fillStyle = '#1b8f42';
+        pen.fillRect(bx - bw / 2, by - bh / 2, bw, bh);
+        // Lighter belly ridge along connector
+        pen.fillStyle = 'rgba(130, 248, 168, 0.28)';
+        pen.fillRect(bx - bw * 0.28, by - bh * 0.28, bw * 0.56, bh * 0.56);
+      }
+    }
+
+    const pad = isHead ? 0.6 : isTail ? 3.2 : 1.5;
+    const segSize = CELL - pad * 2;
+    const segGrad = pen.createRadialGradient(
+      cx - segSize * 0.2, cy - segSize * 0.22, 1.2,
+      cx, cy + 1, segSize * 0.72
+    );
+    if (isHead) {
+      segGrad.addColorStop(0, '#9dffb8');
+      segGrad.addColorStop(0.45, '#37d66b');
+      segGrad.addColorStop(1, '#117534');
+    } else {
+      segGrad.addColorStop(0, i % 2 === 0 ? '#6bf096' : '#56e284');
+      segGrad.addColorStop(0.5, '#22b352');
+      segGrad.addColorStop(1, '#0d5e28');
+    }
+
+    pen.fillStyle = segGrad;
+    drawRoundedRect(part.x * CELL + pad, part.y * CELL + pad, segSize, segSize, isHead ? 6.5 : isTail ? 6 : 5.5);
+    pen.fill();
+    pen.strokeStyle = '#073b18';
+    pen.lineWidth = 1;
+    pen.stroke();
+
+    // Lighter belly/scale highlight
+    if (!isHead) {
+      pen.fillStyle = i % 2 === 0 ? 'rgba(205, 255, 215, 0.36)' : 'rgba(170, 250, 195, 0.22)';
+      pen.beginPath();
+      pen.moveTo(cx, cy - segSize * 0.24);
+      pen.lineTo(cx + segSize * 0.22, cy);
+      pen.lineTo(cx, cy + segSize * 0.24);
+      pen.lineTo(cx - segSize * 0.22, cy);
+      pen.closePath();
+      pen.fill();
+    } else {
+      // Subtle forehead sheen on head
+      pen.fillStyle = 'rgba(225, 255, 232, 0.35)';
+      pen.beginPath();
+      pen.ellipse(cx - 1, cy - 2, 4.2, 2.5, -0.3, 0, Math.PI * 2);
+      pen.fill();
+      drawTongue(cx, cy, direction);
+      drawEyes(part.x * CELL, part.y * CELL, direction);
+    }
+  }
 
   if (flashTint) {
     pen.fillStyle = flashTint;
@@ -249,44 +417,95 @@ function draw() {
   }
 }
 
+function drawTongue(cx, cy, dir) {
+  // Flick tongue occasionally or when closing in on the apple
+  const nearApple = apple && Math.abs(snake[0].x - apple.x) + Math.abs(snake[0].y - apple.y) <= 3;
+  const flick = state === 'playing' && (nearApple ? stepCount % 2 === 0 : stepCount % 7 === 0 || stepCount % 7 === 1);
+  if (!flick) return;
+  const [dx, dy] = moves[dir];
+  const baseX = cx + dx * (CELL * 0.45);
+  const baseY = cy + dy * (CELL * 0.45);
+  const tipX = baseX + dx * 5.5;
+  const tipY = baseY + dy * 5.5;
+  const px = -dy;
+  const py = dx;
+
+  pen.save();
+  pen.strokeStyle = '#ff2a4b';
+  pen.lineWidth = 1.6;
+  pen.lineCap = 'round';
+  pen.beginPath();
+  pen.moveTo(baseX, baseY);
+  pen.lineTo(tipX, tipY);
+  // Forked tips
+  pen.moveTo(tipX, tipY);
+  pen.lineTo(tipX + dx * 2.5 + px * 2.2, tipY + dy * 2.5 + py * 2.2);
+  pen.moveTo(tipX, tipY);
+  pen.lineTo(tipX + dx * 2.5 - px * 2.2, tipY + dy * 2.5 - py * 2.2);
+  pen.stroke();
+  pen.restore();
+}
+
 function drawEyes(px, py, dir) {
   let e1, e2, ox = 0, oy = 0;
   if (dir === 'right') {
-    e1 = [px + CELL - 7, py + 4];
-    e2 = [px + CELL - 7, py + CELL - 8];
-    ox = 1.5;
+    e1 = [px + CELL - 6.5, py + 5.2];
+    e2 = [px + CELL - 6.5, py + CELL - 5.2];
+    ox = 1.1;
   } else if (dir === 'left') {
-    e1 = [px + 3, py + 4];
-    e2 = [px + 3, py + CELL - 8];
-    ox = 0;
+    e1 = [px + 6.5, py + 5.2];
+    e2 = [px + 6.5, py + CELL - 5.2];
+    ox = -1.1;
   } else if (dir === 'up') {
-    e1 = [px + 4, py + 3];
-    e2 = [px + CELL - 8, py + 3];
-    oy = 0;
+    e1 = [px + 5.2, py + 6.5];
+    e2 = [px + CELL - 5.2, py + 6.5];
+    oy = -1.1;
   } else {
-    e1 = [px + 4, py + CELL - 7];
-    e2 = [px + CELL - 8, py + CELL - 7];
-    oy = 1.5;
+    e1 = [px + 5.2, py + CELL - 6.5];
+    e2 = [px + CELL - 5.2, py + CELL - 6.5];
+    oy = 1.1;
   }
-  pen.fillStyle = '#fff';
-  pen.fillRect(e1[0], e1[1], 4, 4);
-  pen.fillRect(e2[0], e2[1], 4, 4);
-  pen.fillStyle = '#111';
-  pen.fillRect(e1[0] + ox, e1[1] + oy, 2.2, 2.2);
-  pen.fillRect(e2[0] + ox, e2[1] + oy, 2.2, 2.2);
+  [e1, e2].forEach(([ex, ey]) => {
+    pen.fillStyle = '#073b18';
+    pen.beginPath();
+    pen.arc(ex, ey, 3.2, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#f8fff9';
+    pen.beginPath();
+    pen.arc(ex, ey, 2.5, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#0c1410';
+    pen.beginPath();
+    pen.arc(ex + ox, ey + oy, 1.35, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#ffffff';
+    pen.fillRect(ex + ox - 1.1, ey + oy - 1.2, 1, 1);
+  });
 }
 
 // A big line of text in the middle of the screen, and a smaller one under it.
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.6)';
-  pen.fillRect(0, canvas.height / 2 - 50, canvas.width, 100);
-  pen.fillStyle = '#ff0';
+  const boxY = canvas.height / 2 - 52;
+  pen.save();
+  pen.fillStyle = 'rgba(3, 14, 8, 0.82)';
+  pen.fillRect(0, boxY, canvas.width, 104);
+  pen.fillStyle = '#2ecc71';
+  pen.fillRect(0, boxY, canvas.width, 2);
+  pen.fillRect(0, boxY + 102, canvas.width, 2);
+  pen.fillStyle = 'rgba(255, 224, 70, 0.5)';
+  pen.fillRect(0, boxY + 4, canvas.width, 1);
+  pen.fillRect(0, boxY + 99, canvas.width, 1);
+
   pen.textAlign = 'center';
   pen.font = 'bold 28px "Courier New", monospace';
+  pen.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffe54c';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.font = '16px "Courier New", monospace';
-  pen.fillStyle = '#fff';
+  pen.font = '15px "Courier New", monospace';
+  pen.fillStyle = '#d8ffe4';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 26);
+  pen.restore();
 }
 
 function startOrPause() {

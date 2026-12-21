@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { width: 100%; max-width: 480px; touch-action: none; }
+  canvas.screen { width: 100%; max-width: 480px; touch-action: none; image-rendering: pixelated; }
   .hold {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -101,61 +101,277 @@ const wallDistance = new Array(W);   // for every screen column: how far the wal
 
 const isWall = (x, y) => MAP[Math.floor(y)] === undefined || MAP[Math.floor(y)][Math.floor(x)] === '#';
 
-/* ---------- Pictures for the ghosts and the lokum, drawn once at the start ---------- */
+/* ---------- 64×64 procedural stone wall textures & detailed sprites ---------- */
+
+const TEX_SIZE = 64;
+const SPRITE_SIZE = 64;
+
+function hash2d(x, y, seed) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function makeWallTexture(seed, shade) {
+  const c = document.createElement('canvas');
+  c.width = TEX_SIZE;
+  c.height = TEX_SIZE;
+  const g = c.getContext('2d');
+  const img = g.createImageData(TEX_SIZE, TEX_SIZE);
+  const d = img.data;
+
+  for (let y = 0; y < TEX_SIZE; y++) {
+    const row = y >> 4;                      // 4 courses of 16px-tall stone bricks
+    const ly = y & 15;
+    const rowOffset = (row & 1) ? 16 : 0;
+    for (let x = 0; x < TEX_SIZE; x++) {
+      const bx = (x + rowOffset) & 63;
+      const col = bx >> 5;                   // 2 wide bricks per 64px row
+      const lx = bx & 31;
+      const idx = (y * TEX_SIZE + x) * 4;
+
+      const isMortar = ly === 0 || ly === 15 || lx === 0 || lx === 31;
+      const noise = (hash2d(x, y, seed) - 0.5) * 20;
+      const brickTint = (hash2d(col + row * 5, row + seed * 3, seed) - 0.5) * 32;
+
+      let r, gr, b;
+      if (isMortar) {
+        r = 56 + noise * 0.4;
+        gr = 47 + noise * 0.4;
+        b = 40 + noise * 0.4;
+      } else {
+        r = 148 + brickTint + noise * 0.7;
+        gr = 122 + brickTint * 0.85 + noise * 0.65;
+        b = 96 + brickTint * 0.7 + noise * 0.55;
+
+        // Chiseled stone bevel highlight & shadow
+        if (ly === 1 || lx === 1) { r += 24; gr += 20; b += 15; }
+        else if (ly === 14 || lx === 30) { r -= 26; gr -= 22; b -= 18; }
+
+        // Fine procedural stone cracks
+        const crack = hash2d(x >> 1, y >> 1, seed + 19);
+        if (crack > 0.968 && ly > 2 && ly < 13 && lx > 3 && lx < 28) {
+          r -= 42; gr -= 36; b -= 30;
+        }
+      }
+
+      // Damp cellar moss near lower stones & mortar seams
+      const mossField = hash2d(x >> 2, y >> 2, seed + 41);
+      const nearBottom = y > 44 && mossField > 0.62;
+      const nearJoint = (ly <= 2 || ly >= 13) && mossField > 0.78;
+      if (nearBottom || nearJoint) {
+        const m = nearBottom ? 0.52 : 0.36;
+        r = r * (1 - m) + 46 * m;
+        gr = gr * (1 - m) + 88 * m;
+        b = b * (1 - m) + 40 * m;
+      }
+
+      d[idx] = Math.max(0, Math.min(255, r * shade)) | 0;
+      d[idx + 1] = Math.max(0, Math.min(255, gr * shade)) | 0;
+      d[idx + 2] = Math.max(0, Math.min(255, b * shade)) | 0;
+      d[idx + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+// 2 brick variants × 2 orientations (lit N/S and shaded E/W)
+const wallTextures = [
+  makeWallTexture(1, 1.0),
+  makeWallTexture(1, 0.74),
+  makeWallTexture(2, 1.0),
+  makeWallTexture(2, 0.74)
+];
 
 function makePicture(drawIt) {
   const picture = document.createElement('canvas');
-  picture.width = 32;
-  picture.height = 32;
-  drawIt(picture.getContext('2d'));
+  picture.width = SPRITE_SIZE;
+  picture.height = SPRITE_SIZE;
+  const g = picture.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  drawIt(g);
   return picture;
 }
 
 const ghostPicture = makePicture((p) => {
-  // A cin: a round head and a body that thins into a curly wisp of smoke, with glowing yellow eyes.
-  p.fillStyle = '#7d4fc4';
+  // Glowing spectral cin: etheric aura, wispy horned hood, smoky tail, blazing amber eyes
+  const aura = p.createRadialGradient(32, 26, 6, 32, 30, 30);
+  aura.addColorStop(0, 'rgba(176, 118, 255, 0.55)');
+  aura.addColorStop(0.55, 'rgba(104, 52, 196, 0.25)');
+  aura.addColorStop(1, 'rgba(60, 20, 120, 0)');
+  p.fillStyle = aura;
+  p.fillRect(0, 0, 64, 64);
+
+  // Spectral body gradient
+  const body = p.createLinearGradient(0, 8, 0, 62);
+  body.addColorStop(0, '#a878ff');
+  body.addColorStop(0.45, '#6e3bc4');
+  body.addColorStop(0.85, '#3b1978');
+  body.addColorStop(1, 'rgba(38, 12, 82, 0.2)');
+  p.fillStyle = body;
+
+  // Hooded/horned wisp silhouette
   p.beginPath();
-  p.arc(16, 11, 9, 0, Math.PI * 2);
-  p.fill();
-  p.beginPath();
-  p.moveTo(7, 13);
-  p.quadraticCurveTo(8, 24, 16, 26);
-  p.quadraticCurveTo(22, 28, 18, 31);
-  p.quadraticCurveTo(28, 28, 25, 13);
+  p.moveTo(16, 22);
+  p.quadraticCurveTo(18, 6, 32, 6);
+  p.quadraticCurveTo(46, 6, 48, 22);
+  p.quadraticCurveTo(54, 42, 42, 54);
+  p.quadraticCurveTo(36, 58, 38, 62);
+  p.quadraticCurveTo(30, 60, 31, 52);
+  p.quadraticCurveTo(22, 54, 18, 42);
   p.closePath();
   p.fill();
-  p.fillStyle = '#ffd21f';
-  p.fillRect(11, 9, 4, 3);
-  p.fillRect(18, 9, 4, 3);
-  p.fillStyle = '#3a1a66';
-  p.fillRect(12, 16, 8, 2);
+
+  // Wispy spectral ears/horns
+  p.fillStyle = '#8b5ce6';
+  p.beginPath();
+  p.moveTo(18, 16); p.lineTo(12, 6); p.lineTo(24, 10);
+  p.moveTo(46, 16); p.lineTo(52, 6); p.lineTo(40, 10);
+  p.fill();
+
+  // Inner bright ectoplasm highlight
+  p.fillStyle = 'rgba(218, 192, 255, 0.35)';
+  p.beginPath();
+  p.ellipse(32, 19, 10, 8, 0, 0, Math.PI * 2);
+  p.fill();
+
+  // Dark shadowy eye sockets & blazing golden-amber eyes
+  p.fillStyle = '#1f0a3d';
+  p.fillRect(20, 18, 10, 7);
+  p.fillRect(34, 18, 10, 7);
+  p.fillStyle = '#ffae19';
+  p.fillRect(21, 19, 8, 5);
+  p.fillRect(35, 19, 8, 5);
+  p.fillStyle = '#fff9b8';
+  p.fillRect(23, 20, 4, 3);
+  p.fillRect(37, 20, 4, 3);
+
+  // Eerie jagged spectral mouth
+  p.fillStyle = '#1c0838';
+  p.fillRect(24, 31, 16, 4);
+  p.fillStyle = '#c49eff';
+  p.fillRect(26, 31, 2, 2);
+  p.fillRect(31, 31, 2, 2);
+  p.fillRect(36, 31, 2, 2);
+
+  // Floating spirit sparks
+  p.fillStyle = 'rgba(255, 224, 130, 0.8)';
+  p.fillRect(10, 28, 2, 2);
+  p.fillRect(52, 24, 2, 2);
+  p.fillRect(48, 46, 2, 2);
 });
 
 const hurtGhostPicture = makePicture((p) => {
   p.drawImage(ghostPicture, 0, 0);
   p.globalCompositeOperation = 'source-atop';
-  p.fillStyle = 'rgba(255,255,255,.65)';
-  p.fillRect(0, 0, 32, 32);
+  p.fillStyle = 'rgba(255, 245, 255, 0.72)';
+  p.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
 });
 
 const lokumPicture = makePicture((p) => {
-  p.fillStyle = '#f07aa0';                  // a pink cube of lokum with powdered sugar
-  p.fillRect(9, 18, 14, 12);
-  p.fillStyle = '#ffd0df';
-  p.fillRect(9, 18, 14, 3);
+  // Soft warm golden glow behind the lokum treat
+  const glow = p.createRadialGradient(32, 46, 4, 32, 46, 22);
+  glow.addColorStop(0, 'rgba(255, 215, 160, 0.45)');
+  glow.addColorStop(1, 'rgba(255, 180, 120, 0)');
+  p.fillStyle = glow;
+  p.fillRect(8, 22, 48, 42);
+
+  // Ornate brass saucer
+  p.fillStyle = '#8c5d19';
+  p.beginPath();
+  p.ellipse(32, 56, 20, 5, 0, 0, Math.PI * 2);
+  p.fill();
+  p.fillStyle = '#e0ad42';
+  p.beginPath();
+  p.ellipse(32, 54.5, 18, 4, 0, 0, Math.PI * 2);
+  p.fill();
+  p.fillStyle = '#fff0a8';
+  p.fillRect(20, 53, 14, 1);
+
+  // Pistachio-green lokum cube (back-right)
+  p.fillStyle = '#4e9c46';
+  p.fillRect(31, 37, 15, 16);
+  p.fillStyle = '#9be07b';
+  p.fillRect(31, 35, 15, 4);
+  p.fillStyle = '#33702d';
+  p.fillRect(43, 37, 3, 16);
+
+  // Rosewater pink lokum cube (front-left)
+  p.fillStyle = '#e86894';
+  p.fillRect(17, 40, 17, 15);
+  p.fillStyle = '#ffc2d6';
+  p.fillRect(17, 38, 17, 4);
+  p.fillStyle = '#b8426c';
+  p.fillRect(31, 40, 3, 15);
+
+  // Powdered sugar dusting speckles & pistachio nut flecks
   p.fillStyle = '#fff';
-  [[11, 23], [17, 26], [20, 21], [13, 28]].forEach(([x, y]) => p.fillRect(x, y, 1, 1));
+  [[20, 44], [24, 48], [28, 43], [21, 51], [35, 42], [40, 46], [37, 37], [22, 39], [29, 40]].forEach(([x, y]) => {
+    p.fillRect(x, y, 2, 1);
+  });
+  p.fillStyle = '#d4ff9e';
+  p.fillRect(36, 45, 2, 2);
 });
 
 const doorPicture = makePicture((p) => {
-  p.fillStyle = '#2f9e44';
-  p.fillRect(4, 2, 24, 30);
-  p.fillStyle = '#e8c547';
-  p.fillRect(22, 17, 3, 3);
-  p.fillStyle = '#fff';
-  p.font = 'bold 8px Verdana';
+  // Ornate emerald cellar exit door with stone arch, iron bands & glowing lantern
+  // Soft emerald exit aura
+  const aura = p.createRadialGradient(32, 28, 8, 32, 32, 32);
+  aura.addColorStop(0, 'rgba(80, 255, 140, 0.35)');
+  aura.addColorStop(1, 'rgba(40, 180, 90, 0)');
+  p.fillStyle = aura;
+  p.fillRect(0, 0, 64, 64);
+
+  // Carved stone frame
+  p.fillStyle = '#4a4036';
+  p.fillRect(6, 4, 52, 60);
+  p.fillStyle = '#6e6052';
+  p.fillRect(8, 6, 48, 58);
+
+  // Gilded border trim
+  p.fillStyle = '#d9ae38';
+  p.fillRect(10, 8, 44, 56);
+
+  // Rich emerald timber door panels
+  const doorGrad = p.createLinearGradient(0, 10, 0, 64);
+  doorGrad.addColorStop(0, '#36b85a');
+  doorGrad.addColorStop(0.5, '#218a40');
+  doorGrad.addColorStop(1, '#125426');
+  p.fillStyle = doorGrad;
+  p.fillRect(12, 10, 40, 54);
+
+  // Vertical wood plank grooves
+  p.fillStyle = 'rgba(8, 36, 16, 0.45)';
+  for (let px = 20; px < 50; px += 8) p.fillRect(px, 10, 1, 54);
+
+  // Forged iron hinge straps & rivets
+  p.fillStyle = '#252930';
+  p.fillRect(12, 20, 18, 4);
+  p.fillRect(12, 48, 18, 4);
+  p.fillStyle = '#737d8c';
+  p.fillRect(15, 21, 2, 2);
+  p.fillRect(24, 21, 2, 2);
+  p.fillRect(15, 49, 2, 2);
+  p.fillRect(24, 49, 2, 2);
+
+  // Brass ring handle
+  p.fillStyle = '#ffd954';
+  p.fillRect(42, 35, 6, 6);
+  p.fillStyle = '#1b6e33';
+  p.fillRect(44, 37, 2, 2);
+
+  // Gilded EXIT / ÇIKIŞ nameplate
+  p.fillStyle = '#0e3619';
+  p.fillRect(16, 12, 32, 10);
+  p.strokeStyle = '#ffe169';
+  p.lineWidth = 1;
+  p.strokeRect(16.5, 12.5, 31, 9);
+  p.fillStyle = '#fff8c4';
+  p.font = 'bold 8px Verdana, sans-serif';
   p.textAlign = 'center';
-  p.fillText(Oyun.t('ÇIKIŞ', 'EXIT'), 16, 10);
+  p.fillText(Oyun.t('ÇIKIŞ', 'EXIT'), 32, 20);
 });
 
 /* ---------- Fog-of-war exploration ---------- */
@@ -376,14 +592,121 @@ function frame(now) {
 
 /* ---------- Drawing the 3D view ---------- */
 
-function draw() {
-  const bobY = Math.sin(bobPhase) * 3.5 * bobAmp;
-  const horizon = H / 2 + bobY;
+function drawSlingshot(sx, sy) {
+  const x = Math.round(sx);
+  const y = Math.round(sy);
+  const fired = flash > 0;
+  const pullY = fired ? y - 62 : y - 35;
 
-  // Ceiling and floor
-  pen.fillStyle = '#1c1612';
-  pen.fillRect(0, 0, W, Math.max(0, horizon));
-  pen.fillStyle = '#3b2f25';
+  // Back elastic band (behind pebble)
+  pen.strokeStyle = '#d9b06c';
+  pen.lineWidth = 2;
+  pen.beginPath();
+  pen.moveTo(x - 16, y - 47);
+  pen.lineTo(x, pullY);
+  pen.lineTo(x + 16, y - 47);
+  pen.stroke();
+
+  // Wooden Y-fork shadow outline
+  pen.lineCap = 'round';
+  pen.lineJoin = 'round';
+  pen.strokeStyle = '#2e180a';
+  pen.lineWidth = 10;
+  pen.beginPath();
+  pen.moveTo(x, y + 4);
+  pen.lineTo(x, y - 24);
+  pen.lineTo(x - 16, y - 48);
+  pen.moveTo(x, y - 24);
+  pen.lineTo(x + 16, y - 48);
+  pen.stroke();
+
+  // Warm walnut wood body
+  pen.strokeStyle = '#75421e';
+  pen.lineWidth = 7;
+  pen.beginPath();
+  pen.moveTo(x, y + 4);
+  pen.lineTo(x, y - 24);
+  pen.lineTo(x - 16, y - 48);
+  pen.moveTo(x, y - 24);
+  pen.lineTo(x + 16, y - 48);
+  pen.stroke();
+
+  // Sunlit/torchlit woodgrain highlight along left edge
+  pen.strokeStyle = '#a86736';
+  pen.lineWidth = 2;
+  pen.beginPath();
+  pen.moveTo(x - 2, y + 2);
+  pen.lineTo(x - 2, y - 24);
+  pen.lineTo(x - 17, y - 47);
+  pen.moveTo(x + 2, y - 25);
+  pen.lineTo(x + 15, y - 47);
+  pen.stroke();
+
+  // Wrapped dark-leather grip on handle
+  pen.fillStyle = '#3d2214';
+  pen.fillRect(x - 4, y - 16, 8, 16);
+  pen.fillStyle = '#5c341f';
+  for (let gy = y - 15; gy < y; gy += 4) pen.fillRect(x - 4, gy, 8, 2);
+
+  // Red-leather fork tip bindings
+  pen.fillStyle = '#992a1f';
+  pen.fillRect(x - 19, y - 50, 6, 5);
+  pen.fillRect(x + 13, y - 50, 6, 5);
+  pen.fillStyle = '#cc4835';
+  pen.fillRect(x - 18, y - 49, 4, 2);
+  pen.fillRect(x + 14, y - 49, 4, 2);
+
+  // Leather pouch & loaded pebble (or flying pebble when fired)
+  if (!fired) {
+    pen.fillStyle = '#4a2816';
+    pen.fillRect(x - 5, pullY - 3, 10, 6);
+    pen.fillStyle = '#9aa0a6';
+    pen.beginPath();
+    pen.arc(x, pullY - 2, 3.5, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#e4e8ec';
+    pen.fillRect(x - 2, pullY - 4, 2, 2);
+  } else {
+    const t = 1 - flash / 0.12;
+    const py = Math.round(H / 2 + 28 - t * 24);
+    const pr = Math.max(1.5, 4 - t * 2);
+    pen.fillStyle = '#707780';
+    pen.beginPath();
+    pen.arc(W / 2, py, pr, 0, Math.PI * 2);
+    pen.fill();
+    pen.fillStyle = '#eef2f5';
+    pen.fillRect(W / 2 - 1, py - 1, 1, 1);
+  }
+}
+
+function draw() {
+  pen.imageSmoothingEnabled = false;
+  const bobY = Math.sin(bobPhase) * 3.5 * bobAmp;
+  const horizon = Math.round(H / 2 + bobY);
+  const torch = 0.94 + 0.06 * Math.sin(clock * 7.3) + 0.03 * Math.sin(clock * 17.1);
+
+  // 1. Rich vaulted ceiling & torchlit floor depth gradients
+  const ceilH = Math.max(1, horizon);
+  const ceilGrad = pen.createLinearGradient(0, 0, 0, ceilH);
+  ceilGrad.addColorStop(0, '#261c16');
+  ceilGrad.addColorStop(0.55, '#15100d');
+  ceilGrad.addColorStop(1, '#080605');
+  pen.fillStyle = ceilGrad;
+  pen.fillRect(0, 0, W, ceilH);
+
+  const floorGrad = pen.createLinearGradient(0, horizon, 0, H);
+  floorGrad.addColorStop(0, '#0a0706');
+  floorGrad.addColorStop(0.35, '#261d16');
+  floorGrad.addColorStop(0.75, '#473425');
+  floorGrad.addColorStop(1, '#5e4531');
+  pen.fillStyle = floorGrad;
+  pen.fillRect(0, horizon, W, H - horizon);
+
+  // Subtle flickering torch pool on the near floor
+  const floorGlow = pen.createRadialGradient(W / 2, H + 10, 12, W / 2, H, 130 * torch);
+  floorGlow.addColorStop(0, 'rgba(255, 168, 72, 0.16)');
+  floorGlow.addColorStop(1, 'rgba(255, 140, 50, 0)');
+  pen.fillStyle = floorGlow;
   pen.fillRect(0, horizon, W, H - horizon);
 
   const dirX = Math.cos(player.angle);
@@ -391,13 +714,12 @@ function draw() {
   const planeX = -dirY * FOV;            // the "screen" line, at right angles to where you look
   const planeY = dirX * FOV;
 
+  // 2. Textured 64×64 stone brick raycasted walls with distance fog & torch warmth
   for (let column = 0; column < W; column++) {
-    // The direction of this column's ray
-    const camera = 2 * column / W - 1;   // -1 on the left edge, +1 on the right
+    const camera = 2 * column / W - 1;
     const rayX = dirX + planeX * camera;
     const rayY = dirY + planeY * camera;
 
-    // Walk the ray square by square until it is in a wall ("DDA").
     let mapX = Math.floor(player.x);
     let mapY = Math.floor(player.y);
     const stepX = rayX < 0 ? -1 : 1;
@@ -415,79 +737,71 @@ function draw() {
     const distance = Math.max(0.05, side === 0 ? sideX - deltaX : sideY - deltaY);
     wallDistance[column] = distance;
 
-    // Where along the wall did it hit? (0..1) Used for the lines between the stones.
     let along = side === 0 ? player.y + distance * rayY : player.x + distance * rayX;
     along -= Math.floor(along);
+    const texX = Math.min(TEX_SIZE - 1, Math.max(0, Math.floor(along * TEX_SIZE)));
 
     const height = Math.min(H * 4, H / distance);
     const top = horizon - height / 2;
-    // Far walls are darker; one side of each wall is a bit darker too, which shows the corners.
-    const light = Math.max(0.15, 1 - distance / 9) * (side ? 0.75 : 1);
-    const joint = along < 0.04 || Math.abs(along - 0.5) < 0.02;
-    const base = joint ? [70, 60, 50] : [150, 120, 92];
-    pen.fillStyle = `rgb(${base[0] * light | 0},${base[1] * light | 0},${base[2] * light | 0})`;
-    pen.fillRect(column, top, 1, height);
-    // a horizontal line between rows of stones
-    pen.fillStyle = `rgba(0,0,0,${0.35 * light})`;
-    pen.fillRect(column, top + height * 0.5, 1, Math.max(1, height * 0.02));
+    const tex = wallTextures[((mapX * 7 + mapY * 13) & 1) * 2 + side];
+    pen.drawImage(tex, texX, 0, 1, TEX_SIZE, column, top, 1, height);
+
+    // Warm flickering torch tint on nearby walls
+    if (distance < 3.4) {
+      const warm = Math.max(0, (1 - distance / 3.4)) * 0.22 * torch;
+      pen.fillStyle = `rgba(255, 165, 68, ${warm.toFixed(3)})`;
+      pen.fillRect(column, top, 1, height);
+    }
+    // Cellar distance fog shading
+    const fog = Math.min(0.9, Math.max(0, (distance - 0.65) / (8.4 * torch)));
+    if (fog > 0.01) {
+      pen.fillStyle = `rgba(10, 7, 6, ${fog.toFixed(3)})`;
+      pen.fillRect(column, top, 1, height);
+    }
   }
 
-  // The ghosts, lokum and the door: far ones first, so near ones are drawn over them.
+  // 3. The ghosts, lokum and the door: far ones first, so near ones are drawn over them.
   const visible = things.filter((t) => !(t.kind === 'ghost' && t.hp <= 0) && !t.eaten)
     .map((t) => ({ t, distance: Math.hypot(t.x - player.x, t.y - player.y) }))
     .sort((a, b) => b.distance - a.distance);
   visible.forEach(({ t }) => {
-    // Turn the thing's position into "how far in front of me" (depth) and "how far to the side".
     const rx = t.x - player.x;
     const ry = t.y - player.y;
     const inverse = 1 / (planeX * dirY - dirX * planeY);
     const sideways = inverse * (dirY * rx - dirX * ry);
     const depth = inverse * (-planeY * rx + planeX * ry);
-    if (depth < 0.1) return;                             // behind you
+    if (depth < 0.1) return;
     const screenX = Math.floor(W / 2 * (1 + sideways / depth));
     const size = Math.floor(H / depth);
     const picture = t.kind === 'door' ? doorPicture : t.kind === 'lokum' ? lokumPicture : (clock < t.hurtUntil ? hurtGhostPicture : ghostPicture);
-    const top = horizon - size / 2;
+    const floatY = t.kind === 'ghost'
+      ? Math.sin(clock * 4 + t.x * 2 + t.y) * size * 0.04
+      : t.kind === 'lokum' ? Math.sin(clock * 3.5 + t.x) * size * 0.015 : 0;
+    const top = horizon - size / 2 + floatY;
     const startCol = Math.max(0, Math.floor(screenX - size / 2));
     const endCol = Math.min(W, Math.ceil(screenX + size / 2));
     for (let c = startCol; c < endCol; c++) {
-      if (depth >= wallDistance[c]) continue;            // a wall is in front
-      const sourceX = Math.min(31, Math.max(0, Math.floor((c - (screenX - size / 2)) / size * 32)));
-      pen.drawImage(picture, sourceX, 0, 1, 32, c, top, 1, size);
+      if (depth >= wallDistance[c]) continue;
+      const sourceX = Math.min(SPRITE_SIZE - 1, Math.max(0, Math.floor((c - (screenX - size / 2)) / size * SPRITE_SIZE)));
+      pen.drawImage(picture, sourceX, 0, 1, SPRITE_SIZE, c, top, 1, size);
     }
   });
 
-  // The slingshot at the bottom of the screen (with subtle walking sway)
+  // 4. Detailed wooden slingshot HUD sprite (with subtle walking sway)
   const sx = W / 2 + Math.cos(bobPhase * 0.5) * 3 * bobAmp;
   const sy = H + Math.abs(Math.sin(bobPhase * 0.5)) * 3 * bobAmp;
-  pen.strokeStyle = '#6b3e1f';
-  pen.lineWidth = 6;
-  pen.beginPath();
-  pen.moveTo(sx, sy);
-  pen.lineTo(sx, sy - 26);
-  pen.lineTo(sx - 14, sy - 46);
-  pen.moveTo(sx, sy - 26);
-  pen.lineTo(sx + 14, sy - 46);
-  pen.stroke();
-  pen.strokeStyle = '#c9a26b';
-  pen.lineWidth = 2;
-  pen.beginPath();
-  pen.moveTo(sx - 14, sy - 46);
-  pen.lineTo(sx, flash > 0 ? sy - 60 : sy - 34);
-  pen.lineTo(sx + 14, sy - 46);
-  pen.stroke();
-  if (flash > 0) {                                       // the pebble flying away
-    pen.fillStyle = '#ccc';
-    pen.beginPath();
-    pen.arc(W / 2, H / 2 + 10, 3, 0, Math.PI * 2);
-    pen.fill();
-  }
-  // A small cross in the middle, to aim
-  pen.fillStyle = 'rgba(255,255,255,.6)';
-  pen.fillRect(W / 2 - 4, H / 2, 9, 1);
-  pen.fillRect(W / 2, H / 2 - 4, 1, 9);
+  drawSlingshot(sx, sy);
 
-  // Red at the edges when a ghost is hurting you
+  // Crisp retro aiming crosshair
+  pen.fillStyle = 'rgba(255, 245, 210, 0.72)';
+  pen.fillRect(W / 2 - 5, H / 2, 3, 1);
+  pen.fillRect(W / 2 + 3, H / 2, 3, 1);
+  pen.fillRect(W / 2, H / 2 - 5, 1, 3);
+  pen.fillRect(W / 2, H / 2 + 3, 1, 3);
+  pen.fillStyle = '#ffe066';
+  pen.fillRect(W / 2, H / 2, 1, 1);
+
+  // Red vignette flash when a ghost is hurting you
   if (player.health < 100 && things.some((t) => t.kind === 'ghost' && t.hp > 0 && Math.hypot(t.x - player.x, t.y - player.y) <= 0.5)) {
     pen.fillStyle = 'rgba(200,0,0,.25)';
     pen.fillRect(0, 0, W, H);
@@ -508,9 +822,9 @@ function drawMinimap() {
   const ox = W - mw - 6;
   const oy = 6;
 
-  pen.fillStyle = 'rgba(12, 10, 8, 0.72)';
+  pen.fillStyle = 'rgba(12, 10, 8, 0.78)';
   pen.fillRect(ox - 2, oy - 2, mw + 4, mh + 4);
-  pen.strokeStyle = 'rgba(220, 200, 170, 0.45)';
+  pen.strokeStyle = 'rgba(232, 197, 71, 0.55)';
   pen.lineWidth = 1;
   pen.strokeRect(ox - 1.5, oy - 1.5, mw + 3, mh + 3);
 
@@ -518,7 +832,7 @@ function drawMinimap() {
     for (let x = 0; x < MAP[y].length; x++) {
       if (!seen[y][x]) continue;
       const ch = MAP[y][x];
-      if (ch === '#') pen.fillStyle = '#7a6552';
+      if (ch === '#') pen.fillStyle = '#8a725c';
       else if (ch === 'E') pen.fillStyle = '#3cd05a';
       else pen.fillStyle = '#2d241d';
       pen.fillRect(ox + x * cell, oy + y * cell, cell, cell);
@@ -541,13 +855,18 @@ function drawMinimap() {
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, H / 2 - 30, W, 60);
+  pen.fillStyle = 'rgba(12, 9, 8, 0.84)';
+  pen.fillRect(20, H / 2 - 34, W - 40, 68);
+  pen.strokeStyle = '#e8c547';
+  pen.lineWidth = 2;
+  pen.strokeRect(22, H / 2 - 32, W - 44, 64);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#4a2808';
   pen.font = 'bold 18px "Courier New", monospace';
+  pen.fillText(big, W / 2 + 1, H / 2 - 3);
+  pen.fillStyle = '#ffe14d';
   pen.fillText(big, W / 2, H / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#f5ead6';
   pen.font = '11px "Courier New", monospace';
   pen.fillText(small, W / 2, H / 2 + 16);
 }

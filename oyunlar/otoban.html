@@ -134,10 +134,12 @@ function update(seconds) {
       }
       if (open.length > 0) {
         const lane = open[Math.floor(Math.random() * open.length)];
+        const colour = carColours[Math.floor(Math.random() * carColours.length)];
+        const type = colour === '#e0a000' ? 'taxi' : (colour === '#1e5bd8' || colour === '#8a2be2' ? 'coupe' : 'sedan');
         traffic.push({
           lane, x: laneX(lane), y: -CAR_H,
           ownSpeed: 70 + Math.random() * 55,
-          colour: carColours[Math.floor(Math.random() * carColours.length)]
+          colour, type
         });
       }
     }
@@ -160,78 +162,295 @@ function update(seconds) {
   document.getElementById('speed').textContent = Math.round(speed / 2);
 }
 
-function drawCar(x, y, colour, isPlayer, tilt) {
+// Procedural tile textures for crisp 16-bit asphalt grain and lush grass
+const asphaltTile = (() => {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2d3138';
+  g.fillRect(0, 0, 64, 64);
+  let seed = 1337;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 260; i++) {
+    const px = Math.floor(rand() * 64);
+    const py = Math.floor(rand() * 64);
+    const v = rand();
+    g.fillStyle = v > 0.6 ? 'rgba(255,255,255,0.06)' : (v < 0.3 ? 'rgba(0,0,0,0.16)' : 'rgba(180,190,205,0.04)');
+    g.fillRect(px, py, 2, 2);
+  }
+  return c;
+})();
+
+const grassTile = (() => {
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2f6f26';
+  g.fillRect(0, 0, 48, 48);
+  let seed = 4242;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 90; i++) {
+    const px = Math.floor(rand() * 48);
+    const py = Math.floor(rand() * 48);
+    g.fillStyle = rand() > 0.5 ? '#3b8330' : '#255b1e';
+    g.fillRect(px, py, 2, 3);
+  }
+  return c;
+})();
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function shadeHex(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + amount));
+  const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+  const b = Math.max(0, Math.min(255, (n & 255) + amount));
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawCar(x, y, colour, isPlayer, tilt, type) {
   pen.save();
   if (tilt) {
     pen.translate(x + CAR_W / 2, y + CAR_H / 2);
     pen.rotate(tilt);
     pen.translate(-(x + CAR_W / 2), -(y + CAR_H / 2));
   }
-  pen.fillStyle = '#111';                                  // wheels
-  pen.fillRect(x - 3, y + 10, 6, 15);
-  pen.fillRect(x + CAR_W - 3, y + 10, 6, 15);
-  pen.fillRect(x - 3, y + CAR_H - 25, 6, 15);
-  pen.fillRect(x + CAR_W - 3, y + CAR_H - 25, 6, 15);
 
-  pen.fillStyle = colour;                                  // body
-  pen.fillRect(x, y, CAR_W, CAR_H);
-  pen.strokeStyle = 'rgba(0,0,0,.35)';
+  // Soft ground drop shadow
+  pen.fillStyle = 'rgba(0,0,0,0.42)';
+  roundRectPath(pen, x + 3, y + 5, CAR_W, CAR_H, isPlayer ? 9 : 7);
+  pen.fill();
+
+  // Headlight beams ahead of car
+  const beamGrad = pen.createLinearGradient(x, y, x, y - (isPlayer ? 46 : 24));
+  beamGrad.addColorStop(0, isPlayer ? 'rgba(255,250,200,0.34)' : 'rgba(255,240,170,0.18)');
+  beamGrad.addColorStop(1, 'rgba(255,250,200,0)');
+  pen.fillStyle = beamGrad;
+  pen.beginPath();
+  pen.moveTo(x + 5, y + 2);
+  pen.lineTo(x - 6, y - (isPlayer ? 46 : 24));
+  pen.lineTo(x + CAR_W + 6, y - (isPlayer ? 46 : 24));
+  pen.lineTo(x + CAR_W - 5, y + 2);
+  pen.closePath();
+  pen.fill();
+
+  // Tires with subtle tread
+  pen.fillStyle = '#14161a';
+  [y + 9, y + CAR_H - 23].forEach((wy) => {
+    pen.fillRect(x - 3, wy, 5, 14);
+    pen.fillRect(x + CAR_W - 2, wy, 5, 14);
+    pen.fillStyle = '#2d3138';
+    pen.fillRect(x - 2, wy + 3, 2, 2);
+    pen.fillRect(x - 2, wy + 8, 2, 2);
+    pen.fillRect(x + CAR_W, wy + 3, 2, 2);
+    pen.fillRect(x + CAR_W, wy + 8, 2, 2);
+    pen.fillStyle = '#14161a';
+  });
+
+  // Side mirrors
+  pen.fillStyle = shadeHex(colour, -20);
+  pen.fillRect(x - 4, y + 22, 5, 4);
+  pen.fillRect(x + CAR_W - 1, y + 22, 5, 4);
+
+  // Main body with metallic vertical shading
+  const bodyGrad = pen.createLinearGradient(x, y, x + CAR_W, y);
+  bodyGrad.addColorStop(0, shadeHex(colour, -38));
+  bodyGrad.addColorStop(0.22, colour);
+  bodyGrad.addColorStop(0.5, shadeHex(colour, 28));
+  bodyGrad.addColorStop(0.78, colour);
+  bodyGrad.addColorStop(1, shadeHex(colour, -42));
+  pen.fillStyle = bodyGrad;
+  roundRectPath(pen, x, y, CAR_W, CAR_H, isPlayer ? 9 : (type === 'coupe' ? 8 : 6));
+  pen.fill();
+
+  // Crisp chassis outline
+  pen.strokeStyle = 'rgba(0,0,0,0.55)';
   pen.lineWidth = 1;
-  pen.strokeRect(x + 0.5, y + 0.5, CAR_W - 1, CAR_H - 1);
+  pen.stroke();
 
-  if (isPlayer) {                                          // subtle centre stripe on player car
-    pen.fillStyle = 'rgba(255,255,255,.35)';
-    pen.fillRect(x + CAR_W / 2 - 2, y + 2, 4, CAR_H - 4);
+  if (isPlayer) {
+    // Sleek double white racing stripes
+    pen.fillStyle = 'rgba(255,255,255,0.82)';
+    pen.fillRect(x + CAR_W / 2 - 4, y + 2, 3, CAR_H - 5);
+    pen.fillRect(x + CAR_W / 2 + 1, y + 2, 3, CAR_H - 5);
+    // Hood vents
+    pen.fillStyle = 'rgba(15,15,20,0.65)';
+    pen.fillRect(x + 7, y + 8, 6, 4);
+    pen.fillRect(x + CAR_W - 13, y + 8, 6, 4);
+    pen.fillStyle = 'rgba(255,255,255,0.22)';
+    pen.fillRect(x + 7, y + 12, 6, 1);
+    pen.fillRect(x + CAR_W - 13, y + 12, 6, 1);
+  } else if (type === 'coupe') {
+    // Subtle center hood crease
+    pen.fillStyle = 'rgba(255,255,255,0.22)';
+    pen.fillRect(x + CAR_W / 2 - 1, y + 4, 2, 14);
   }
 
-  pen.fillStyle = '#a8d8ea';                               // front windshield (top)
-  pen.fillRect(x + 5, y + 13, CAR_W - 10, 12);
-  pen.fillStyle = 'rgba(0,0,0,.22)';                       // roof
-  pen.fillRect(x + 6, y + 26, CAR_W - 12, 17);
-  pen.fillStyle = '#6c92a6';                               // rear window (bottom)
-  pen.fillRect(x + 6, y + 45, CAR_W - 12, 9);
+  // Front windshield with glossy diagonal reflection
+  const wsY = isPlayer ? y + 16 : y + 14;
+  const wsH = isPlayer ? 13 : 12;
+  const wsGrad = pen.createLinearGradient(x + 4, wsY, x + CAR_W - 4, wsY + wsH);
+  wsGrad.addColorStop(0, '#18344c');
+  wsGrad.addColorStop(0.45, '#5ca8d6');
+  wsGrad.addColorStop(0.6, '#b8ecff');
+  wsGrad.addColorStop(1, '#1d3c56');
+  pen.fillStyle = wsGrad;
+  pen.beginPath();
+  pen.moveTo(x + 6, wsY);
+  pen.lineTo(x + CAR_W - 6, wsY);
+  pen.lineTo(x + CAR_W - 4, wsY + wsH);
+  pen.lineTo(x + 4, wsY + wsH);
+  pen.closePath();
+  pen.fill();
+  pen.strokeStyle = 'rgba(10,20,30,0.65)';
+  pen.stroke();
 
-  pen.fillStyle = isPlayer ? '#fff9c4' : '#ffe98a';        // headlights (front / top)
+  // Roof panel
+  const roofY = wsY + wsH + 1;
+  const roofH = isPlayer ? 16 : (type === 'coupe' ? 15 : 19);
+  pen.fillStyle = shadeHex(colour, isPlayer ? -12 : 10);
+  roundRectPath(pen, x + 5, roofY, CAR_W - 10, roofH, 3);
+  pen.fill();
+  pen.strokeStyle = 'rgba(0,0,0,0.3)';
+  pen.stroke();
+
+  // Re-draw racing stripe over roof for player sports car
+  if (isPlayer) {
+    pen.fillStyle = 'rgba(255,255,255,0.75)';
+    pen.fillRect(x + CAR_W / 2 - 4, roofY + 1, 3, roofH - 2);
+    pen.fillRect(x + CAR_W / 2 + 1, roofY + 1, 3, roofH - 2);
+  } else if (type === 'taxi') {
+    // Yellow taxi checkered roof sign
+    pen.fillStyle = '#111';
+    pen.fillRect(x + 10, roofY + 5, CAR_W - 20, 7);
+    pen.fillStyle = '#fff59d';
+    pen.fillRect(x + 11, roofY + 6, CAR_W - 22, 5);
+    pen.fillStyle = '#111';
+    for (let cx = 12; cx < CAR_W - 13; cx += 4) {
+      pen.fillRect(x + cx, roofY + 6, 2, 2);
+      pen.fillRect(x + cx + 2, roofY + 9, 2, 2);
+    }
+  }
+
+  // Rear window
+  const rwY = roofY + roofH + 2;
+  const rwH = isPlayer ? 8 : 9;
+  pen.fillStyle = '#203b52';
+  pen.beginPath();
+  pen.moveTo(x + 5, rwY);
+  pen.lineTo(x + CAR_W - 5, rwY);
+  pen.lineTo(x + CAR_W - 7, rwY + rwH);
+  pen.lineTo(x + 7, rwY + rwH);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = 'rgba(180,230,255,0.28)';
+  pen.fillRect(x + 8, rwY + 2, 8, 2);
+
+  // Rear spoiler on player sports car
+  if (isPlayer) {
+    pen.fillStyle = '#700a0a';
+    pen.fillRect(x + 2, y + CAR_H - 9, CAR_W - 4, 5);
+    pen.fillStyle = '#e52525';
+    pen.fillRect(x + 1, y + CAR_H - 8, CAR_W - 2, 3);
+    pen.fillStyle = '#111';
+    pen.fillRect(x + 1, y + CAR_H - 9, 3, 5);
+    pen.fillRect(x + CAR_W - 4, y + CAR_H - 9, 3, 5);
+  }
+
+  // Glowing headlights (front / top)
+  pen.fillStyle = isPlayer ? '#fffde7' : '#fff0a0';
   pen.fillRect(x + 4, y + 1, 8, 4);
   pen.fillRect(x + CAR_W - 12, y + 1, 8, 4);
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(x + 5, y + 1, 5, 2);
+  pen.fillRect(x + CAR_W - 10, y + 1, 5, 2);
 
-  pen.fillStyle = '#f22';                                  // red taillights (rear / bottom)
-  pen.fillRect(x + 4, y + CAR_H - 4, 8, 4);
-  pen.fillRect(x + CAR_W - 12, y + CAR_H - 4, 8, 4);
+  // Glowing red taillights (rear / bottom)
+  pen.fillStyle = 'rgba(255,40,30,0.45)';
+  pen.fillRect(x + 2, y + CAR_H - 3, 12, 5);
+  pen.fillRect(x + CAR_W - 14, y + CAR_H - 3, 12, 5);
+  pen.fillStyle = '#ff2a2a';
+  pen.fillRect(x + 4, y + CAR_H - 4, 8, 3);
+  pen.fillRect(x + CAR_W - 12, y + CAR_H - 4, 8, 3);
+  pen.fillStyle = '#ff9988';
+  pen.fillRect(x + 6, y + CAR_H - 3, 4, 1);
+  pen.fillRect(x + CAR_W - 10, y + CAR_H - 3, 4, 1);
+
   pen.restore();
 }
 
 function drawScenery() {
-  for (let y = -160 + sceneryOffset; y < canvas.height + 40; y += 80) {
-    // Retro blocky trees on both sides
-    const leftTreeY = y;
-    const rightTreeY = y + 40;
-    drawTree(12, leftTreeY);
-    drawTree(canvas.width - 12, rightTreeY);
-  }
   // Roadside km marker posts every 160px
   for (let y = -160 + sceneryOffset; y < canvas.height + 20; y += 160) {
-    drawPost(22, y + 50);
-    drawPost(canvas.width - 26, y + 130);
+    drawPost(18, y + 50);
+    drawPost(canvas.width - 23, y + 130);
+  }
+  // Detailed layered pine trees on both sides
+  for (let y = -160 + sceneryOffset; y < canvas.height + 40; y += 80) {
+    drawTree(11, y);
+    drawTree(canvas.width - 11, y + 40);
   }
 }
 
 function drawTree(cx, cy) {
-  pen.fillStyle = '#5c3a1e';
-  pen.fillRect(cx - 2, cy + 4, 4, 7);
-  pen.fillStyle = '#245c1b';
-  pen.fillRect(cx - 8, cy - 6, 16, 12);
-  pen.fillStyle = '#3d8b2c';
-  pen.fillRect(cx - 6, cy - 10, 12, 10);
-  pen.fillStyle = '#58a842';
-  pen.fillRect(cx - 4, cy - 8, 5, 4);
+  // Ground shadow
+  pen.fillStyle = 'rgba(0,0,0,0.28)';
+  pen.beginPath();
+  pen.ellipse(cx + 3, cy + 5, 11, 7, 0, 0, Math.PI * 2);
+  pen.fill();
+
+  // Trunk
+  pen.fillStyle = '#4e3118';
+  pen.fillRect(cx - 2, cy + 3, 4, 7);
+
+  // Layered pine canopy (3 tiers from dark base to sunlit crown)
+  const tiers = [
+    { yOff: 3, w: 12, h: 10, col: '#184718' },
+    { yOff: -3, w: 10, h: 9, col: '#246822' },
+    { yOff: -8, w: 7, h: 8, col: '#3a8f32' }
+  ];
+  tiers.forEach((t) => {
+    pen.fillStyle = t.col;
+    pen.beginPath();
+    pen.moveTo(cx, cy + t.yOff - t.h);
+    pen.lineTo(cx - t.w, cy + t.yOff);
+    pen.lineTo(cx + t.w, cy + t.yOff);
+    pen.closePath();
+    pen.fill();
+  });
+  // Top highlight needles
+  pen.fillStyle = '#62b850';
+  pen.beginPath();
+  pen.moveTo(cx, cy - 16);
+  pen.lineTo(cx - 4, cy - 9);
+  pen.lineTo(cx + 1, cy - 9);
+  pen.closePath();
+  pen.fill();
 }
 
 function drawPost(x, y) {
-  pen.fillStyle = '#eee';
-  pen.fillRect(x, y, 4, 12);
-  pen.fillStyle = '#d22';
-  pen.fillRect(x, y, 4, 4);
+  pen.fillStyle = 'rgba(0,0,0,0.28)';
+  pen.fillRect(x + 2, y + 2, 5, 12);
+  pen.fillStyle = '#f2f2f2';
+  pen.fillRect(x, y, 5, 12);
+  pen.fillStyle = '#cccccc';
+  pen.fillRect(x + 3, y, 2, 12);
+  pen.fillStyle = '#d82020';
+  pen.fillRect(x, y, 5, 4);
+  pen.fillStyle = '#fff';
+  pen.fillRect(x + 1, y + 5, 3, 2);
 }
 
 function drawCrashSparks(cx, cy) {
@@ -240,12 +459,21 @@ function drawCrashSparks(cx, cy) {
     [-8, -26], [10, -24], [-12, 24], [8, 26],
     [-18, -4], [18, -2], [0, -18], [0, 18]
   ];
+  const glow = pen.createRadialGradient(cx, cy, 2, cx, cy, 28);
+  glow.addColorStop(0, 'rgba(255,255,220,0.95)');
+  glow.addColorStop(0.45, 'rgba(255,130,0,0.75)');
+  glow.addColorStop(1, 'rgba(255,40,0,0)');
+  pen.fillStyle = glow;
+  pen.beginPath();
+  pen.arc(cx, cy, 28, 0, Math.PI * 2);
+  pen.fill();
+
   pen.fillStyle = '#ff6600';
-  pen.fillRect(cx - 12, cy - 12, 24, 24);
+  pen.fillRect(cx - 11, cy - 11, 22, 22);
   pen.fillStyle = '#ffdd00';
-  pen.fillRect(cx - 8, cy - 8, 16, 16);
+  pen.fillRect(cx - 7, cy - 7, 14, 14);
   pen.fillStyle = '#fff';
-  pen.fillRect(cx - 4, cy - 4, 8, 8);
+  pen.fillRect(cx - 3, cy - 3, 6, 6);
   rays.forEach(([dx, dy], i) => {
     pen.fillStyle = i % 3 === 0 ? '#fff' : (i % 2 === 0 ? '#ffdd00' : '#ff5500');
     pen.fillRect(cx + dx - 2, cy + dy - 2, 5, 5);
@@ -253,33 +481,83 @@ function drawCrashSparks(cx, cy) {
 }
 
 function draw() {
-  pen.fillStyle = '#3a7d2c';                               // grass
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  drawScenery();
-  pen.fillStyle = '#555';                                  // road
-  pen.fillRect(ROAD_LEFT, 0, canvas.width - ROAD_LEFT * 2, canvas.height);
-  pen.fillStyle = '#fff';                                  // edge lines
-  pen.fillRect(ROAD_LEFT, 0, 3, canvas.height);
-  pen.fillRect(canvas.width - ROAD_LEFT - 3, 0, 3, canvas.height);
-  pen.fillStyle = '#ddd';                                  // dashed lane lines, moving down
-  for (let lane = 1; lane < LANES; lane++) {
-    for (let y = -40 + stripeOffset; y < canvas.height; y += 40) {
-      pen.fillRect(ROAD_LEFT + lane * LANE_WIDTH - 2, y, 4, 22);
+  // Scrolling textured grass
+  const gOff = Math.floor(sceneryOffset) % 48;
+  for (let y = -48 + gOff; y < canvas.height; y += 48) {
+    for (let x = 0; x < canvas.width; x += 48) {
+      pen.drawImage(grassTile, x, y);
     }
   }
-  traffic.forEach((car) => drawCar(car.x, car.y, car.colour, false, 0));
-  drawCar(player.x, player.y, '#d01818', true, player.tilt);
+
+  // Scrolling textured dark asphalt road
+  const roadW = canvas.width - ROAD_LEFT * 2;
+  const aOff = Math.floor(sceneryOffset) % 64;
+  pen.save();
+  pen.beginPath();
+  pen.rect(ROAD_LEFT, 0, roadW, canvas.height);
+  pen.clip();
+  for (let y = -64 + aOff; y < canvas.height; y += 64) {
+    for (let x = ROAD_LEFT; x < ROAD_LEFT + roadW; x += 64) {
+      pen.drawImage(asphaltTile, x, y);
+    }
+  }
+  // Subtle wheel-track wear & road edge vignette
+  const roadShade = pen.createLinearGradient(ROAD_LEFT, 0, ROAD_LEFT + roadW, 0);
+  roadShade.addColorStop(0, 'rgba(0,0,0,0.28)');
+  roadShade.addColorStop(0.08, 'rgba(0,0,0,0)');
+  roadShade.addColorStop(0.5, 'rgba(255,255,255,0.03)');
+  roadShade.addColorStop(0.92, 'rgba(0,0,0,0)');
+  roadShade.addColorStop(1, 'rgba(0,0,0,0.28)');
+  pen.fillStyle = roadShade;
+  pen.fillRect(ROAD_LEFT, 0, roadW, canvas.height);
+  pen.restore();
+
+  // Crisp red-and-white racing curbs along both shoulders
+  const curbStep = 20;
+  const curbOff = stripeOffset % (curbStep * 2);
+  for (let y = -curbStep * 2 + curbOff, idx = 0; y < canvas.height; y += curbStep, idx++) {
+    const isRed = idx % 2 === 0;
+    pen.fillStyle = isRed ? '#d82424' : '#f4f4f0';
+    pen.fillRect(ROAD_LEFT - 6, y, 6, curbStep);
+    pen.fillRect(canvas.width - ROAD_LEFT, y, 6, curbStep);
+    // Subtle 3D curb highlight/bevel
+    pen.fillStyle = isRed ? '#ff5252' : '#ffffff';
+    pen.fillRect(ROAD_LEFT - 5, y, 2, curbStep);
+    pen.fillRect(canvas.width - ROAD_LEFT + 1, y, 2, curbStep);
+  }
+  // Crisp white inner shoulder lines
+  pen.fillStyle = 'rgba(255,255,255,0.85)';
+  pen.fillRect(ROAD_LEFT, 0, 2, canvas.height);
+  pen.fillRect(canvas.width - ROAD_LEFT - 2, 0, 2, canvas.height);
+
+  // Dashed lane lines, moving down
+  for (let lane = 1; lane < LANES; lane++) {
+    const lx = ROAD_LEFT + lane * LANE_WIDTH - 2;
+    for (let y = -40 + stripeOffset; y < canvas.height; y += 40) {
+      pen.fillStyle = 'rgba(255,255,240,0.78)';
+      pen.fillRect(lx, y, 4, 22);
+    }
+  }
+
+  drawScenery();
+  traffic.forEach((car) => drawCar(car.x, car.y, car.colour, false, 0, car.type));
+  drawCar(player.x, player.y, '#d61c1c', true, player.tilt, 'sports');
   if (crashPoint) drawCrashSparks(crashPoint.x, crashPoint.y);
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.65)';
+  pen.fillStyle = 'rgba(10,14,22,0.8)';
   pen.fillRect(0, canvas.height / 2 - 50, canvas.width, 100);
+  pen.fillStyle = '#e52525';
+  pen.fillRect(0, canvas.height / 2 - 50, canvas.width, 3);
+  pen.fillRect(0, canvas.height / 2 + 47, canvas.width, 3);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#000';
   pen.font = 'bold 26px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffe033';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#f0f4f8';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 24);
 }

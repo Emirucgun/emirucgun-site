@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { image-rendering: auto; }
+  canvas.screen { image-rendering: pixelated; }
   .hold {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -337,33 +337,321 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- Drawing ---------- */
+/* ---------- Procedural 16-bit tile textures & Drawing ---------- */
+
+function makeTile(drawFn) {
+  const c = document.createElement('canvas');
+  c.width = T;
+  c.height = T;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  drawFn(g);
+  return c;
+}
+
+const tileTex = {
+  pierTop: makeTile((g) => {
+    // Weathered Istanbul stone pier cap with mortar, bevel & subtle moss
+    g.fillStyle = '#5e5a56';
+    g.fillRect(0, 0, T, T);
+    // Top sandstone/granite capstones
+    g.fillStyle = '#a39d94';
+    g.fillRect(0, 0, T, 6);
+    g.fillStyle = '#cfc4b2'; // warm sunset rim
+    g.fillRect(0, 0, T, 2);
+    g.fillStyle = '#7e7870';
+    g.fillRect(0, 6, T, 2);
+    // Mortar lines in cap
+    g.fillStyle = '#47433f';
+    g.fillRect(11, 0, 1, 7);
+    g.fillRect(0, 7, T, 1);
+    // Lower stone blocks (staggered)
+    const stones = [
+      [1, 8, 10, 7, '#857f78', '#999289'],
+      [12, 8, 11, 7, '#7a756f', '#8e8880'],
+      [0, 16, 6, 7, '#75706a', '#87817a'],
+      [7, 16, 11, 7, '#827c75', '#968f86'],
+      [19, 16, 5, 7, '#6f6a64', '#807a73']
+    ];
+    stones.forEach(([sx, sy, sw, sh, base, hi]) => {
+      g.fillStyle = base;
+      g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = hi;
+      g.fillRect(sx, sy, sw, 1);
+      g.fillRect(sx, sy, 1, sh - 1);
+      g.fillStyle = '#4f4a45';
+      g.fillRect(sx, sy + sh - 1, sw, 1);
+    });
+    // Subtle moss & stone grain
+    g.fillStyle = '#5b7a42';
+    g.fillRect(2, 6, 3, 2);
+    g.fillRect(16, 7, 4, 1);
+    g.fillRect(17, 8, 2, 1);
+    g.fillStyle = '#7ea155';
+    g.fillRect(2, 6, 2, 1);
+    g.fillStyle = '#625d58';
+    g.fillRect(5, 11, 2, 1);
+    g.fillRect(15, 19, 2, 1);
+  }),
+  pierBody: makeTile((g) => {
+    g.fillStyle = '#474340';
+    g.fillRect(0, 0, T, T);
+    const stones = [
+      [1, 1, 11, 7, '#6b6661', '#7d7770'],
+      [13, 1, 10, 7, '#615d58', '#736e68'],
+      [0, 9, 7, 7, '#5d5955', '#6e6964'],
+      [8, 9, 10, 7, '#68635e', '#7a746d'],
+      [19, 9, 5, 7, '#585450', '#69645f'],
+      [1, 17, 12, 6, '#595552', '#6a6560'],
+      [14, 17, 9, 6, '#524e4b', '#635f5b']
+    ];
+    stones.forEach(([sx, sy, sw, sh, base, hi]) => {
+      g.fillStyle = base;
+      g.fillRect(sx, sy, sw, sh);
+      g.fillStyle = hi;
+      g.fillRect(sx, sy, sw, 1);
+      g.fillStyle = '#3b3734';
+      g.fillRect(sx, sy + sh - 1, sw, 1);
+    });
+    // Sea-damp moss patches
+    g.fillStyle = '#476838';
+    g.fillRect(11, 8, 3, 2);
+    g.fillRect(4, 16, 4, 2);
+    g.fillStyle = '#64894b';
+    g.fillRect(5, 16, 2, 1);
+  }),
+  brick: makeTile((g) => {
+    // Warm Ottoman terracotta brick block
+    g.fillStyle = '#5c2614';
+    g.fillRect(0, 0, T, T);
+    const bricks = [
+      [1, 1, 10, 6, '#c45b2c', '#e07a47', '#8c3718'],
+      [12, 1, 11, 6, '#b85126', '#d66f3e', '#823114'],
+      [0, 9, 5, 6, '#b04b22', '#cc6738', '#7d2f14'],
+      [6, 9, 11, 6, '#c75e2e', '#e37e4a', '#8f3919'],
+      [18, 9, 6, 6, '#b44e24', '#d16a3a', '#803014'],
+      [1, 17, 11, 6, '#ba5327', '#d87140', '#853316'],
+      [13, 17, 10, 6, '#ad4920', '#ca6436', '#7a2d12']
+    ];
+    bricks.forEach(([bx, by, bw, bh, mid, hi, lo]) => {
+      g.fillStyle = mid;
+      g.fillRect(bx, by, bw, bh);
+      g.fillStyle = hi;
+      g.fillRect(bx, by, bw, 1);
+      g.fillRect(bx, by, 1, bh - 1);
+      g.fillStyle = lo;
+      g.fillRect(bx, by + bh - 1, bw, 1);
+    });
+  }),
+  qBox: makeTile((g) => {
+    // Ornate golden ? treasure box with rivets & embossed glyph
+    g.fillStyle = '#633c0a';
+    g.fillRect(0, 0, T, T);
+    const grad = g.createLinearGradient(0, 1, 0, T - 1);
+    grad.addColorStop(0, '#ffe46b');
+    grad.addColorStop(0.5, '#f0b624');
+    grad.addColorStop(1, '#c77f12');
+    g.fillStyle = grad;
+    g.fillRect(1, 1, T - 2, T - 2);
+    // Bevel highlight & shadow
+    g.fillStyle = '#fff5b8';
+    g.fillRect(1, 1, T - 2, 2);
+    g.fillRect(1, 1, 2, T - 2);
+    g.fillStyle = '#8c5308';
+    g.fillRect(1, T - 3, T - 2, 2);
+    g.fillRect(T - 3, 1, 2, T - 2);
+    // Corner rivets
+    g.fillStyle = '#734206';
+    [[3, 3], [T - 5, 3], [3, T - 5], [T - 5, T - 5]].forEach(([rx, ry]) => {
+      g.fillRect(rx, ry, 2, 2);
+      g.fillStyle = '#fff2a6';
+      g.fillRect(rx, ry, 1, 1);
+      g.fillStyle = '#734206';
+    });
+    // Pixel-art ? mark with drop shadow
+    const qPixels = [
+      [9, 5, 6, 2], [8, 7, 2, 2], [14, 7, 2, 3],
+      [11, 10, 4, 2], [11, 12, 2, 2], [11, 16, 2, 2]
+    ];
+    g.fillStyle = '#7a4508';
+    qPixels.forEach(([px, py, pw, ph]) => g.fillRect(px + 1, py + 1, pw, ph));
+    g.fillStyle = '#fffef0';
+    qPixels.forEach(([px, py, pw, ph]) => g.fillRect(px, py, pw, ph));
+  }),
+  usedBox: makeTile((g) => {
+    g.fillStyle = '#3d2c1e';
+    g.fillRect(0, 0, T, T);
+    g.fillStyle = '#7d6347';
+    g.fillRect(1, 1, T - 2, T - 2);
+    g.fillStyle = '#997c5c';
+    g.fillRect(1, 1, T - 2, 2);
+    g.fillRect(1, 1, 2, T - 2);
+    g.fillStyle = '#54402c';
+    g.fillRect(1, T - 3, T - 2, 2);
+    g.fillRect(T - 3, 1, 2, T - 2);
+    g.fillStyle = '#473422';
+    [[3, 3], [T - 5, 3], [3, T - 5], [T - 5, T - 5]].forEach(([rx, ry]) => g.fillRect(rx, ry, 2, 2));
+  })
+};
+
+function drawCloud(x, y, scale) {
+  pen.fillStyle = 'rgba(255, 224, 184, 0.78)';
+  pen.fillRect(x, y, 36 * scale, 7 * scale);
+  pen.fillRect(x + 6 * scale, y - 5 * scale, 22 * scale, 6 * scale);
+  pen.fillRect(x + 12 * scale, y - 9 * scale, 12 * scale, 5 * scale);
+  pen.fillStyle = 'rgba(255, 162, 118, 0.55)';
+  pen.fillRect(x + 2 * scale, y + 5 * scale, 32 * scale, 3 * scale);
+}
+
+function drawSkylineMosque(x, baseY) {
+  // Grand central dome + half domes + slender minarets with balconies
+  pen.fillRect(x + 12, baseY - 34, 56, 36);
+  // Central dome
+  pen.beginPath();
+  pen.arc(x + 40, baseY - 34, 22, Math.PI, 0);
+  pen.fill();
+  // Half domes
+  pen.beginPath();
+  pen.arc(x + 18, baseY - 28, 12, Math.PI, 0);
+  pen.arc(x + 62, baseY - 28, 12, Math.PI, 0);
+  pen.fill();
+  // Dome finial
+  pen.fillRect(x + 39, baseY - 62, 2, 7);
+  // Twin minarets
+  [x + 4, x + 72].forEach((mx) => {
+    pen.fillRect(mx, baseY - 82, 5, 84);
+    pen.fillRect(mx - 2, baseY - 66, 9, 3); // şerefe balcony
+    pen.fillRect(mx - 1, baseY - 48, 7, 2);
+    pen.beginPath();
+    pen.moveTo(mx, baseY - 82);
+    pen.lineTo(mx + 2.5, baseY - 98);
+    pen.lineTo(mx + 5, baseY - 82);
+    pen.fill();
+  });
+}
+
+function drawFerry(x, y) {
+  // Classic Istanbul Bosphorus vapur silhouette
+  pen.fillStyle = '#4e3545';
+  pen.beginPath();
+  pen.moveTo(x, y);
+  pen.lineTo(x + 4, y + 8);
+  pen.lineTo(x + 48, y + 8);
+  pen.lineTo(x + 54, y);
+  pen.closePath();
+  pen.fill();
+  // Upper deck & cabins
+  pen.fillStyle = '#6c4959';
+  pen.fillRect(x + 7, y - 7, 38, 7);
+  pen.fillRect(x + 14, y - 12, 24, 5);
+  // Smokestack
+  pen.fillStyle = '#573743';
+  pen.fillRect(x + 23, y - 20, 6, 8);
+  pen.fillStyle = '#d98a4a';
+  pen.fillRect(x + 23, y - 18, 6, 2);
+  // Warm lit cabin windows
+  pen.fillStyle = '#ffe28a';
+  for (let w = 0; w < 6; w++) pen.fillRect(x + 10 + w * 5, y - 5, 3, 2);
+  // Gentle smoke puffs
+  const puffT = gameTime * 1.6;
+  for (let s = 0; s < 3; s++) {
+    const p = (puffT + s * 0.33) % 1;
+    pen.fillStyle = `rgba(255, 224, 196, ${(0.38 * (1 - p)).toFixed(2)})`;
+    pen.beginPath();
+    pen.arc(x + 25 - p * 18, y - 22 - p * 12, 2 + p * 3.5, 0, Math.PI * 2);
+    pen.fill();
+  }
+}
 
 function draw() {
-  const sky = pen.createLinearGradient(0, 0, 0, canvas.height);
-  sky.addColorStop(0, '#f6b26b');                       // an evening sky over the Bosphorus
-  sky.addColorStop(1, '#fde3b0');
+  pen.imageSmoothingEnabled = false;
+
+  // 1. Rich Bosphorus sunset sky gradient
+  const sky = pen.createLinearGradient(0, 0, 0, 13 * T + 12);
+  sky.addColorStop(0, '#3a2c5e');
+  sky.addColorStop(0.28, '#8d4868');
+  sky.addColorStop(0.58, '#de6f49');
+  sky.addColorStop(0.84, '#f6a756');
+  sky.addColorStop(1, '#ffe2a0');
   pen.fillStyle = sky;
   pen.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Far away: a city skyline with domes and minarets (moves slowly = far away)
-  pen.fillStyle = '#b07a5a';
-  for (let i = -1; i < 8; i++) {
-    const x = i * 90 - (cameraX * 0.2) % 90;
-    pen.fillRect(x, 230, 60, 100);
-    pen.beginPath();
-    pen.arc(x + 30, 230, 24, Math.PI, 0);
-    pen.fill();
-    pen.fillRect(x + 70, 170, 6, 160);
-    pen.beginPath();
-    pen.moveTo(x + 70, 170);
-    pen.lineTo(x + 73, 155);
-    pen.lineTo(x + 76, 170);
-    pen.fill();
+  // Warm sun disk & golden halo low over the Bosphorus
+  const sunX = 352 - ((cameraX * 0.03) % 120);
+  const sunY = 172;
+  const sunGlow = pen.createRadialGradient(sunX, sunY, 8, sunX, sunY, 92);
+  sunGlow.addColorStop(0, 'rgba(255, 248, 200, 0.92)');
+  sunGlow.addColorStop(0.32, 'rgba(255, 196, 102, 0.45)');
+  sunGlow.addColorStop(1, 'rgba(255, 140, 72, 0)');
+  pen.fillStyle = sunGlow;
+  pen.fillRect(sunX - 96, sunY - 96, 192, 192);
+  pen.fillStyle = '#fff5c2';
+  pen.beginPath();
+  pen.arc(sunX, sunY, 24, 0, Math.PI * 2);
+  pen.fill();
+  pen.fillStyle = '#ffd778';
+  pen.fillRect(sunX - 24, sunY + 8, 48, 3);
+  pen.fillRect(sunX - 20, sunY + 14, 40, 2);
+
+  // Drifting sunset clouds
+  for (let i = 0; i < 6; i++) {
+    const cx = ((i * 115 - cameraX * 0.08 - gameTime * (4 + (i % 3) * 2)) % (canvas.width + 90) + canvas.width + 90) % (canvas.width + 90) - 60;
+    const cy = 34 + (i % 3) * 28 + Math.sin(i * 2.1) * 8;
+    drawCloud(Math.round(cx), Math.round(cy), i % 2 ? 1.15 : 0.85);
   }
-  // The sea at the bottom
-  pen.fillStyle = '#2d6f9e';
-  pen.fillRect(0, 13 * T + 8, canvas.width, canvas.height);
+
+  // 2. Far parallax: layered Istanbul hills, domes & minarets
+  const horizonY = 13 * T + 8;
+  pen.fillStyle = '#7e4a56';
+  for (let i = -1; i < 5; i++) {
+    const hx = Math.round(i * 150 - (cameraX * 0.12) % 150);
+    pen.beginPath();
+    pen.moveTo(hx, horizonY);
+    pen.quadraticCurveTo(hx + 75, horizonY - 46, hx + 150, horizonY);
+    pen.fill();
+    drawSkylineMosque(hx + 34, horizonY - 12);
+  }
+
+  // Mid parallax: closer waterfront silhouettes & gliding Bosphorus ferry
+  pen.fillStyle = '#5d3a49';
+  for (let i = -1; i < 9; i++) {
+    const bx = Math.round(i * 76 - (cameraX * 0.24) % 76);
+    const bh = 20 + ((i * 19 + 40) % 24);
+    pen.fillRect(bx, horizonY - bh, 52, bh);
+    pen.fillRect(bx + 54, horizonY - bh + 8, 20, bh - 8);
+    // Tiny warm sunset windows
+    pen.fillStyle = 'rgba(255, 224, 130, 0.55)';
+    pen.fillRect(bx + 8, horizonY - bh + 6, 3, 4);
+    pen.fillRect(bx + 18, horizonY - bh + 6, 3, 4);
+    pen.fillRect(bx + 34, horizonY - bh + 10, 3, 4);
+    pen.fillStyle = '#5d3a49';
+  }
+  const ferryX = ((canvas.width + 80) - ((gameTime * 14 + cameraX * 0.18) % (canvas.width + 160)));
+  drawFerry(Math.round(ferryX), horizonY - 8);
+
+  // 3. Animated Bosphorus sea with sunset sun reflection & sparkling waves
+  const sea = pen.createLinearGradient(0, horizonY, 0, canvas.height);
+  sea.addColorStop(0, '#2a6f9c');
+  sea.addColorStop(0.4, '#1b4f78');
+  sea.addColorStop(1, '#103252');
+  pen.fillStyle = sea;
+  pen.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+
+  // Golden sun reflection shimmer on the water
+  for (let row = 0; row < 6; row++) {
+    const ry = horizonY + 3 + row * 7;
+    const spread = 24 + row * 8;
+    const jitter = Math.sin(gameTime * 4 + row * 1.7) * 5;
+    pen.fillStyle = `rgba(255, 220, 128, ${(0.48 - row * 0.06).toFixed(2)})`;
+    pen.fillRect(Math.round(sunX - spread / 2 + jitter), ry, spread, 2);
+  }
+  // Animated wave crests
+  for (let w = 0; w < 18; w++) {
+    const wx = ((w * 34 - cameraX * 0.5 + Math.sin(gameTime * 2.4 + w) * 8) % (canvas.width + 40) + canvas.width + 40) % (canvas.width + 40) - 20;
+    const wy = horizonY + 4 + (w % 4) * 10;
+    pen.fillStyle = w % 3 === 0 ? 'rgba(255, 240, 190, 0.45)' : 'rgba(130, 205, 245, 0.35)';
+    pen.fillRect(Math.round(wx), wy, 12 + (w % 3) * 4, 2);
+  }
 
   pen.save();
   pen.translate(-Math.round(cameraX), 0);
@@ -375,51 +663,84 @@ function draw() {
       const x = c * T;
       const y = r * T;
       if (t === '#') {
-        pen.fillStyle = r === 13 && tileAt(c, 12) !== '#' ? '#8a8a8a' : '#6e6e6e';   // cobblestone pier
-        pen.fillRect(x, y, T, T);
-        pen.strokeStyle = '#555';
-        pen.strokeRect(x + 0.5, y + 0.5, T / 2, T / 2);
-        pen.strokeRect(x + T / 2 + 0.5, y + T / 2 + 0.5, T / 2 - 1, T / 2 - 1);
+        const isTop = r === 13 && tileAt(c, 12) !== '#';
+        pen.drawImage(isTop ? tileTex.pierTop : tileTex.pierBody, x, y);
       } else if (t === '=') {
-        pen.fillStyle = '#b5552b';                        // brick
-        pen.fillRect(x, y, T, T);
-        pen.strokeStyle = '#7a3518';
-        pen.strokeRect(x + 0.5, y + 0.5, T - 1, T / 2);
-        pen.strokeRect(x + 0.5, y + T / 2 + 0.5, T / 2, T / 2 - 1);
+        pen.drawImage(tileTex.brick, x, y);
       } else if (t === '?' || t === 'u') {
-        pen.fillStyle = t === '?' ? '#e8b923' : '#9b7d3a';
-        pen.fillRect(x + 1, y + 1, T - 2, T - 2);
-        pen.strokeStyle = '#6b4f10';
-        pen.strokeRect(x + 1.5, y + 1.5, T - 3, T - 3);
+        pen.drawImage(t === '?' ? tileTex.qBox : tileTex.usedBox, x, y);
         if (t === '?') {
-          pen.fillStyle = '#fff';
-          pen.font = 'bold 16px Verdana, sans-serif';
-          pen.textAlign = 'center';
-          pen.fillText('?', x + T / 2, y + 18);
+          // Subtle animated shimmer pulse on active ? boxes
+          const shine = Math.max(0, Math.sin(gameTime * 4.5 + c * 0.8));
+          if (shine > 0.72) {
+            pen.fillStyle = `rgba(255, 255, 220, ${((shine - 0.72) * 1.4).toFixed(2)})`;
+            pen.fillRect(x + 2, y + 2, T - 4, 3);
+          }
         }
       } else if (t === 'f') {
-        drawFish(x + 12, y + 12);
+        const bob = Math.sin(gameTime * 4 + c * 0.9) * 2;
+        drawFish(x + 12, y + 12 + bob);
       } else if (t === 'C' || t === 'k') {
-        pen.fillStyle = '#555';
-        pen.fillRect(x + 10, y - 40, 3, 64);
-        pen.fillStyle = t === 'k' ? '#3fbf3f' : '#ffd21f';
-        pen.fillRect(x + 13, y - 40, 16, 11);
+        // Ornate checkpoint pier flag
+        pen.fillStyle = '#4a321f';
+        pen.fillRect(x + 9, y - 40, 4, 64);
+        pen.fillStyle = '#7a5636';
+        pen.fillRect(x + 10, y - 40, 1, 64);
+        pen.fillStyle = '#ffd21f';
+        pen.fillRect(x + 8, y - 44, 6, 4);
+        // Waving pennant
+        const wave = Math.sin(gameTime * 6) * 2;
+        pen.fillStyle = t === 'k' ? '#2fb844' : '#f5be18';
+        pen.beginPath();
+        pen.moveTo(x + 13, y - 40);
+        pen.lineTo(x + 31, y - 35 + wave);
+        pen.lineTo(x + 13, y - 27);
+        pen.closePath();
+        pen.fill();
+        pen.fillStyle = t === 'k' ? '#8cff9b' : '#fff099';
+        pen.fillRect(x + 15, y - 37, 6, 2);
       } else if (t === 'F') {
-        // The fish-bread stand (balık ekmek) at the end of the pier
-        pen.fillStyle = '#1d4e89';
-        pen.fillRect(x - 10, y - 26, 60, 50);
-        pen.fillStyle = '#e8402a';
-        for (let s = 0; s < 6; s++) pen.fillRect(x - 10 + s * 10, y - 36, 10, 10 - (s % 2) * 3);
-        pen.fillStyle = '#fff';
-        pen.font = 'bold 9px Verdana, sans-serif';
+        // Detailed Eminönü fish-bread (balık ekmek) stand at the end of the pier
+        pen.fillStyle = '#183e70';
+        pen.fillRect(x - 12, y - 28, 64, 52);
+        // Wood counter & warm interior window
+        pen.fillStyle = '#295d9c';
+        pen.fillRect(x - 10, y - 26, 60, 24);
+        pen.fillStyle = '#ffcf70';
+        pen.fillRect(x - 6, y - 20, 52, 16);
+        pen.fillStyle = '#7a451c';
+        pen.fillRect(x - 12, y - 4, 64, 6);
+        pen.fillStyle = '#a3612b';
+        pen.fillRect(x - 12, y - 4, 64, 2);
+        // Grill steam wisps
+        for (let st = 0; st < 3; st++) {
+          const sp = (gameTime * 1.4 + st * 0.33) % 1;
+          pen.fillStyle = `rgba(255, 255, 255, ${(0.55 * (1 - sp)).toFixed(2)})`;
+          pen.fillRect(Math.round(x + 6 + st * 14 + Math.sin(gameTime * 5 + st) * 2), Math.round(y - 10 - sp * 14), 3, 3);
+        }
+        // Scalloped red-and-white awning
+        for (let s = 0; s < 8; s++) {
+          pen.fillStyle = s % 2 === 0 ? '#d93624' : '#fff5e4';
+          pen.fillRect(x - 14 + s * 8.5, y - 38, 9, 12);
+          pen.beginPath();
+          pen.arc(x - 10 + s * 8.5, y - 26, 4.2, 0, Math.PI);
+          pen.fill();
+        }
+        // Sign board
+        pen.fillStyle = '#122b4d';
+        pen.fillRect(x - 8, y + 4, 56, 18);
+        pen.strokeStyle = '#ffd21f';
+        pen.lineWidth = 1;
+        pen.strokeRect(x - 7.5, y + 4.5, 55, 17);
+        pen.fillStyle = '#fff8d4';
+        pen.font = 'bold 8px Verdana, sans-serif';
         pen.textAlign = 'center';
-        pen.fillText(Oyun.t('BALIK', 'FISH'), x + 20, y - 8);
-        pen.fillText(Oyun.t('EKMEK', 'BREAD'), x + 20, y + 4);
+        pen.fillText(Oyun.t('BALIK EKMEK', 'FISH BREAD'), x + 20, y + 16);
       }
     }
   }
 
-  crabs.forEach((crab) => { if (crab.alive) drawCrab(crab.x, crab.y); });
+  crabs.forEach((crab) => { if (crab.alive) drawCrab(crab.x, crab.y, crab.vx); });
 
   // Stomp poof puffs
   poofs.forEach((p) => {
@@ -459,16 +780,19 @@ function drawProgressBar() {
   const bx = 130;
   const by = 10;
   const bw = 220;
-  const bh = 8;
+  const bh = 9;
   const span = Math.max(1, finishX - startX);
   const ratio = Math.max(0, Math.min(1, (cat.x - startX) / span));
   const cpRatio = Math.max(0, Math.min(1, (checkpointX - startX) / span));
 
-  pen.fillStyle = 'rgba(30, 20, 12, 0.45)';
-  pen.fillRect(bx, by, bw, bh);
-  pen.fillStyle = '#ffd21f';
+  pen.fillStyle = 'rgba(22, 14, 24, 0.65)';
+  pen.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+  const fillGrad = pen.createLinearGradient(bx, by, bx + bw, by);
+  fillGrad.addColorStop(0, '#f59c24');
+  fillGrad.addColorStop(1, '#ffe259');
+  pen.fillStyle = fillGrad;
   pen.fillRect(bx + 1, by + 1, Math.round((bw - 2) * ratio), bh - 2);
-  pen.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  pen.strokeStyle = 'rgba(255, 238, 196, 0.8)';
   pen.lineWidth = 1;
   pen.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
 
@@ -485,82 +809,228 @@ function drawProgressBar() {
 
   // Cat marker dot
   const mx = bx + Math.round(bw * ratio);
-  pen.fillStyle = '#e08a2e';
+  pen.fillStyle = '#e88628';
   pen.fillRect(mx - 3, by - 1, 6, bh + 2);
   pen.strokeStyle = '#fff';
   pen.strokeRect(mx - 2.5, by - 0.5, 5, bh + 1);
 }
 
 function drawFish(x, y) {
-  pen.fillStyle = '#8fb3c9';
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  // Forked blue-teal tail fin
+  pen.fillStyle = '#2d7ab8';
   pen.beginPath();
-  pen.ellipse(x, y, 8, 4, 0, 0, Math.PI * 2);
+  pen.moveTo(rx + 5, ry);
+  pen.lineTo(rx + 12, ry - 5);
+  pen.lineTo(rx + 10, ry);
+  pen.lineTo(rx + 12, ry + 5);
+  pen.closePath();
   pen.fill();
+  // Dorsal & ventral fins
+  pen.fillStyle = '#3b8fd1';
   pen.beginPath();
-  pen.moveTo(x + 6, y);
-  pen.lineTo(x + 11, y - 4);
-  pen.lineTo(x + 11, y + 4);
+  pen.moveTo(rx - 2, ry - 4);
+  pen.lineTo(rx + 2, ry - 7);
+  pen.lineTo(rx + 4, ry - 3);
   pen.fill();
-  pen.fillStyle = '#000';
-  pen.fillRect(x - 5, y - 1, 2, 2);
+  // Main shiny fish body
+  const bodyGrad = pen.createLinearGradient(rx, ry - 5, rx, ry + 5);
+  bodyGrad.addColorStop(0, '#2a78bd');
+  bodyGrad.addColorStop(0.5, '#72c2f0');
+  bodyGrad.addColorStop(1, '#e6f5ff');
+  pen.fillStyle = bodyGrad;
+  pen.beginPath();
+  pen.ellipse(rx, ry, 8, 4.5, 0, 0, Math.PI * 2);
+  pen.fill();
+  // Gill & bright eye
+  pen.fillStyle = '#255c8f';
+  pen.fillRect(rx - 2, ry - 2, 1, 4);
+  pen.fillStyle = '#fff';
+  pen.fillRect(rx - 6, ry - 2, 3, 3);
+  pen.fillStyle = '#0d1b2a';
+  pen.fillRect(rx - 5, ry - 1, 2, 2);
+  // Animated sparkle glint
+  const sp = (Math.sin(gameTime * 6 + rx * 0.2) + 1) * 0.5;
+  if (sp > 0.6) {
+    pen.fillStyle = '#fff';
+    pen.fillRect(rx + 1, ry - 4, 3, 1);
+    pen.fillRect(rx + 2, ry - 5, 1, 3);
+  }
 }
 
-function drawCrab(x, y) {
-  pen.fillStyle = '#d6451f';
+function drawCrab(x, y, vx) {
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  const scuttle = Math.sin(gameTime * 14 + cx * 0.25) * 1.6;
+  const snap = Math.sin(gameTime * 7 + cx * 0.1) > 0.35 ? 1 : 0;
+
+  // 6 scuttling legs
+  pen.strokeStyle = '#9e2310';
+  pen.lineWidth = 2;
   pen.beginPath();
-  pen.ellipse(x + 10, y + 10, 10, 6, 0, 0, Math.PI * 2);
+  for (let i = 0; i < 3; i++) {
+    const legLift = (i % 2 === 0 ? scuttle : -scuttle);
+    pen.moveTo(cx + 4 + i * 2, cy + 12);
+    pen.lineTo(cx - 1 + i, cy + 15 + legLift);
+    pen.moveTo(cx + 16 - i * 2, cy + 12);
+    pen.lineTo(cx + 21 - i, cy + 15 - legLift);
+  }
+  pen.stroke();
+
+  // Raised snapping claws
+  pen.fillStyle = '#b82a14';
+  pen.fillRect(cx - 2, cy + 4, 4, 5);
+  pen.fillRect(cx + 18, cy + 4, 4, 5);
+  pen.fillStyle = '#e84525';
+  pen.fillRect(cx - 4, cy + 1 - snap, 6, 4);
+  pen.fillRect(cx + 18, cy + 1 - snap, 6, 4);
+  pen.fillStyle = '#ff8561';
+  pen.fillRect(cx - 3, cy + 1 - snap, 2, 1);
+  pen.fillRect(cx + 20, cy + 1 - snap, 2, 1);
+
+  // Carapace shell
+  pen.fillStyle = '#b32812';
+  pen.beginPath();
+  pen.ellipse(cx + 10, cy + 11, 10, 5.5, 0, 0, Math.PI * 2);
   pen.fill();
-  pen.fillRect(x - 2, y + 2, 5, 4);                     // claws
-  pen.fillRect(x + 17, y + 2, 5, 4);
-  pen.fillStyle = '#000';
-  pen.fillRect(x + 6, y + 3, 2, 3);                     // eyes
-  pen.fillRect(x + 12, y + 3, 2, 3);
+  pen.fillStyle = '#e04222';
+  pen.beginPath();
+  pen.ellipse(cx + 10, cy + 9.5, 9, 4.5, 0, 0, Math.PI * 2);
+  pen.fill();
+  // Shell highlight & spots
+  pen.fillStyle = '#ff7d57';
+  pen.fillRect(cx + 6, cy + 7, 5, 2);
+  pen.fillStyle = '#8f1b0a';
+  pen.fillRect(cx + 5, cy + 11, 10, 1);
+
+  // Stalked eyes
+  pen.fillStyle = '#b82a14';
+  pen.fillRect(cx + 6, cy + 3, 2, 3);
+  pen.fillRect(cx + 12, cy + 3, 2, 3);
+  pen.fillStyle = '#fff';
+  pen.fillRect(cx + 5, cy + 1, 3, 3);
+  pen.fillRect(cx + 12, cy + 1, 3, 3);
+  const look = (vx || -1) > 0 ? 1 : 0;
+  pen.fillStyle = '#111';
+  pen.fillRect(cx + 5 + look, cy + 2, 2, 2);
+  pen.fillRect(cx + 12 + look, cy + 2, 2, 2);
 }
 
-// A ginger street cat. f = 1 when it looks right, -1 when it looks left.
+// Detailed 16-bit ginger tabby street cat. f = 1 when looking right, -1 when looking left.
 function drawCat(c) {
   const f = c.facing;
-  const cx = c.x + c.w / 2;
+  const cx = Math.round(c.x + c.w / 2);
+  const cy = Math.round(c.y);
   const running = c.onGround && Math.abs(c.vx) > 10;
-  const stride = running ? Math.sin(c.runCycle) * 3.2 : (c.onGround ? 0 : (c.vy < 0 ? 2.5 : -2));
-  const liftA = running ? Math.max(0, Math.cos(c.runCycle)) * 2 : 0;
-  const liftB = running ? Math.max(0, -Math.cos(c.runCycle)) * 2 : 0;
-  const tailWag = Math.sin(gameTime * 6 + c.runCycle * 0.5) * 3;
+  const stride = running ? Math.sin(c.runCycle) * 3.4 : (c.onGround ? 0 : (c.vy < 0 ? 2.5 : -2));
+  const liftA = running ? Math.max(0, Math.cos(c.runCycle)) * 2.2 : 0;
+  const liftB = running ? Math.max(0, -Math.cos(c.runCycle)) * 2.2 : 0;
+  const tailWag = Math.sin(gameTime * 6.5 + c.runCycle * 0.5) * 3;
+  const bob = running ? Math.abs(Math.sin(c.runCycle)) * -1.2 : 0;
 
-  pen.fillStyle = '#e08a2e';
-  pen.fillRect(c.x, c.y + 8, c.w, 10);                  // body
-  pen.fillRect(cx + f * 2 - 6, c.y, 12, 10);            // head
-  pen.beginPath();                                      // ears
-  pen.moveTo(cx + f * 2 - 6, c.y);
-  pen.lineTo(cx + f * 2 - 4, c.y - 5);
-  pen.lineTo(cx + f * 2 - 1, c.y);
-  pen.moveTo(cx + f * 2 + 1, c.y);
-  pen.lineTo(cx + f * 2 + 4, c.y - 5);
-  pen.lineTo(cx + f * 2 + 6, c.y);
-  pen.fill();
-  pen.strokeStyle = '#e08a2e';                          // animated tail
-  pen.lineWidth = 3;
+  pen.save();
+  pen.translate(cx, cy + bob);
+  pen.scale(f, 1);
+
+  // Fluffy striped tail curving behind
+  pen.strokeStyle = '#cf6f1b';
+  pen.lineWidth = 3.5;
+  pen.lineCap = 'round';
   pen.beginPath();
-  pen.moveTo(cx - f * 8, c.y + 10);
-  pen.quadraticCurveTo(cx - f * 16, c.y + 6 + tailWag * 0.4, cx - f * (13 + tailWag * 0.35), c.y - 2 + tailWag * 0.5);
+  pen.moveTo(-7, 11);
+  pen.quadraticCurveTo(-15, 7 + tailWag * 0.4, -13 - tailWag * 0.3, -1 + tailWag * 0.5);
   pen.stroke();
-  pen.fillStyle = '#a85a14';                            // stripes and animated legs
-  pen.fillRect(c.x + 3, c.y + 8, 2, 10);
-  pen.fillRect(c.x + 9, c.y + 8, 2, 10);
-  pen.fillRect(c.x + 1 + stride, c.y + 18 - liftA, 3, 4);
-  pen.fillRect(c.x + c.w - 4 - stride, c.y + 18 - liftB, 3, 4);
-  pen.fillStyle = '#000';                               // eye
-  pen.fillRect(cx + f * 5 - 1, c.y + 3, 2, 2);
+  pen.strokeStyle = '#8c3d0c';
+  pen.lineWidth = 2;
+  pen.beginPath();
+  pen.moveTo(-12, 4 + tailWag * 0.35);
+  pen.lineTo(-13, 2 + tailWag * 0.42);
+  pen.stroke();
+
+  // Back legs (darker orange + white sock)
+  pen.fillStyle = '#b85c14';
+  pen.fillRect(-6 - stride * 0.8, 17 - liftB, 3, 4);
+  pen.fillRect(3 + stride * 0.8, 17 - liftA, 3, 4);
+
+  // Body with creamy belly & tabby stripes
+  pen.fillStyle = '#e88628';
+  pen.fillRect(-8, 8, 16, 10);
+  pen.fillStyle = '#f7a54a'; // sunlit back highlight
+  pen.fillRect(-7, 8, 14, 2);
+  pen.fillStyle = '#fce3b6'; // cream chest & belly
+  pen.fillRect(-3, 14, 10, 4);
+  pen.fillStyle = '#9e4810'; // tabby back stripes
+  pen.fillRect(-5, 8, 2, 6);
+  pen.fillRect(-1, 8, 2, 5);
+  pen.fillRect(3, 8, 2, 5);
+
+  // Front legs + white paws
+  pen.fillStyle = '#de7b21';
+  pen.fillRect(-7 + stride, 17 - liftA, 3, 4);
+  pen.fillRect(4 - stride, 17 - liftB, 3, 4);
+  pen.fillStyle = '#fff5e0';
+  pen.fillRect(-7 + stride, 20 - liftA, 3, 2);
+  pen.fillRect(4 - stride, 20 - liftB, 3, 2);
+
+  // Head
+  pen.fillStyle = '#e88628';
+  pen.fillRect(-3, 0, 12, 10);
+  pen.fillStyle = '#f7a54a';
+  pen.fillRect(-2, 0, 10, 2);
+  // Forehead M-stripe
+  pen.fillStyle = '#9e4810';
+  pen.fillRect(1, 0, 2, 3);
+  pen.fillRect(4, 0, 1, 2);
+  // Creamy muzzle
+  pen.fillStyle = '#fce3b6';
+  pen.fillRect(3, 6, 6, 4);
+  // Pointy ears with pink inner triangles
+  pen.fillStyle = '#e88628';
+  pen.beginPath();
+  pen.moveTo(-3, 1); pen.lineTo(-1, -5); pen.lineTo(2, 1);
+  pen.moveTo(3, 1); pen.lineTo(6, -5); pen.lineTo(8, 1);
+  pen.fill();
+  pen.fillStyle = '#f29ca8';
+  pen.fillRect(-1, -3, 2, 3);
+  pen.fillRect(5, -3, 2, 3);
+
+  // Expressive green eye with white glint
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(4, 3, 3, 3);
+  pen.fillStyle = '#2d8a4e';
+  pen.fillRect(5, 3, 2, 3);
+  pen.fillStyle = '#111111';
+  pen.fillRect(6, 4, 1, 2);
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(5, 3, 1, 1);
+
+  // Cute pink nose & whiskers
+  pen.fillStyle = '#e8788a';
+  pen.fillRect(8, 6, 2, 1);
+  pen.fillStyle = 'rgba(255, 250, 240, 0.85)';
+  pen.fillRect(9, 6, 4, 1);
+  pen.fillRect(9, 8, 3, 1);
+
+  pen.restore();
 }
 
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.6)';
-  pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 88);
+  pen.fillStyle = 'rgba(18, 12, 22, 0.78)';
+  pen.fillRect(36, canvas.height / 2 - 48, canvas.width - 72, 96);
+  pen.strokeStyle = '#ffd21f';
+  pen.lineWidth = 2;
+  pen.strokeRect(38, canvas.height / 2 - 46, canvas.width - 76, 92);
+  pen.strokeStyle = 'rgba(255, 240, 180, 0.45)';
+  pen.lineWidth = 1;
+  pen.strokeRect(42, canvas.height / 2 - 42, canvas.width - 84, 84);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#5a2d0c';
   pen.font = 'bold 24px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffe14d';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#fff4dc';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
 }

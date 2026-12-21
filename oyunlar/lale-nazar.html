@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/oyunlar/oyun.css">
 <style>
-  canvas.screen { image-rendering: auto; }
+  canvas.screen { image-rendering: pixelated; }
   .score .done { color: #ff0; }
   .score .all-badge {
     background: #2f8f2f;
@@ -484,132 +484,457 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- Drawing ---------- */
+/* ---------- Procedural 16-bit temple assets & Drawing ---------- */
+
+const templeBackdrop = (() => {
+  const c = document.createElement('canvas');
+  c.width = canvas.width;
+  c.height = canvas.height;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+
+  // Deep atmospheric midnight temple gradient
+  const bg = g.createLinearGradient(0, 0, 0, c.height);
+  bg.addColorStop(0, '#0c1024');
+  bg.addColorStop(0.5, '#151d3a');
+  bg.addColorStop(1, '#10162b');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, c.width, c.height);
+
+  // Subtle recessed background masonry blocks
+  g.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+  g.lineWidth = 1;
+  for (let y = 0; y < c.height; y += 20) {
+    g.beginPath();
+    g.moveTo(0, y + 0.5);
+    g.lineTo(c.width, y + 0.5);
+    g.stroke();
+    const offset = (y / 20) % 2 === 0 ? 0 : 20;
+    for (let x = offset; x < c.width; x += 40) {
+      g.beginPath();
+      g.moveTo(x + 0.5, y);
+      g.lineTo(x + 0.5, y + 20);
+      g.stroke();
+    }
+  }
+
+  // Subtle arched stone alcoves in the deep background
+  g.fillStyle = 'rgba(6, 9, 20, 0.42)';
+  for (let x = 72; x < c.width - 40; x += 128) {
+    g.fillRect(x, 86, 56, 260);
+    g.beginPath();
+    g.arc(x + 28, 86, 28, Math.PI, 0);
+    g.fill();
+  }
+
+  // Carved fluted temple pillars
+  for (let px = 44; px < c.width; px += 128) {
+    g.fillStyle = '#1b2442';
+    g.fillRect(px, 20, 22, c.height - 40);
+    g.fillStyle = '#253157';
+    g.fillRect(px + 2, 20, 4, c.height - 40);
+    g.fillRect(px + 10, 20, 3, c.height - 40);
+    g.fillStyle = '#121830';
+    g.fillRect(px + 18, 20, 4, c.height - 40);
+    // Pillar capital & base trim
+    g.fillStyle = '#2a3761';
+    g.fillRect(px - 3, 20, 28, 8);
+    g.fillRect(px - 3, c.height - 28, 28, 8);
+  }
+  return c;
+})();
+
+// 4 deterministic 20×20 temple stone brick tile variants
+const stoneTiles = [0, 1, 2, 3].map((v) => {
+  const c = document.createElement('canvas');
+  c.width = T;
+  c.height = T;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+
+  // Dark recessed mortar
+  g.fillStyle = '#332922';
+  g.fillRect(0, 0, T, T);
+
+  const palettes = [
+    ['#6e5c4a', '#8c7660', '#4d3f32'],
+    ['#665545', '#826d59', '#473a2e'],
+    ['#73604c', '#917a62', '#524335'],
+    ['#69594b', '#85715f', '#4a3d33']
+  ];
+  const [mid, hi, lo] = palettes[v];
+  const bricks = v % 2 === 0
+    ? [[1, 1, 9, 8], [11, 1, 8, 8], [1, 10, 5, 9], [7, 10, 12, 9]]
+    : [[1, 1, 12, 8], [14, 1, 5, 8], [1, 10, 8, 9], [10, 10, 9, 9]];
+
+  bricks.forEach(([bx, by, bw, bh]) => {
+    g.fillStyle = mid;
+    g.fillRect(bx, by, bw, bh);
+    g.fillStyle = hi;
+    g.fillRect(bx, by, bw, 1);
+    g.fillRect(bx, by, 1, bh - 1);
+    g.fillStyle = lo;
+    g.fillRect(bx, by + bh - 1, bw, 1);
+    g.fillRect(bx + bw - 1, by, 1, bh);
+  });
+
+  // Subtle cracks & weathered stone flecks
+  g.fillStyle = '#3d3127';
+  if (v === 1) { g.fillRect(4, 4, 2, 1); g.fillRect(5, 5, 1, 2); }
+  if (v === 2) { g.fillRect(13, 13, 2, 1); g.fillRect(14, 14, 1, 2); }
+  g.fillStyle = 'rgba(255, 240, 210, 0.1)';
+  g.fillRect(3 + v * 3, 3, 2, 1);
+  g.fillRect(12 - v * 2, 13, 2, 1);
+
+  // Subtle emerald temple moss tufts on variants 1 and 3
+  if (v === 1 || v === 3) {
+    g.fillStyle = '#3d6e3a';
+    g.fillRect(v === 1 ? 2 : 12, 1, 5, 2);
+    g.fillStyle = '#62a354';
+    g.fillRect(v === 1 ? 3 : 13, 1, 3, 1);
+  }
+  return c;
+});
 
 function draw(now) {
   const time = (now || performance.now()) / 1000;
   const pulse = 0.55 + 0.45 * Math.sin(time * 5);
+  pen.imageSmoothingEnabled = false;
 
-  pen.fillStyle = '#1b2240';                         // the night sky
-  pen.fillRect(0, 0, canvas.width, canvas.height);
+  // 1. Atmospheric dark temple backdrop + subtle flickering wall sconce glows
+  pen.drawImage(templeBackdrop, 0, 0);
+  const flicker = 0.85 + 0.15 * Math.sin(time * 9.5) * Math.cos(time * 4.3);
+  for (let sx = 100; sx < canvas.width - 40; sx += 128) {
+    const glow = pen.createRadialGradient(sx, 118, 2, sx, 118, 44 * flicker);
+    glow.addColorStop(0, 'rgba(255, 195, 95, 0.18)');
+    glow.addColorStop(0.5, 'rgba(235, 125, 45, 0.06)');
+    glow.addColorStop(1, 'rgba(235, 125, 45, 0)');
+    pen.fillStyle = glow;
+    pen.fillRect(sx - 46, 72, 92, 92);
+  }
 
+  // 2. Temple tiles, pools, plates, gates, doors & gems
   map.forEach((row, r) => row.forEach((t, c) => {
     const x = c * T;
     const y = r * T;
+    const hash = (c * 7 + r * 13) & 3;
+
     if (t === '#') {
-      pen.fillStyle = '#6d5a45';
-      pen.fillRect(x, y, T, T);
-      pen.fillStyle = '#8a7358';
-      pen.fillRect(x, y, T, 3);
+      pen.drawImage(stoneTiles[hash], x, y);
+      // Bright bevel lip if air is directly above
+      if (r > 0 && tileAt(c, r - 1) !== '#') {
+        pen.fillStyle = 'rgba(220, 200, 170, 0.28)';
+        pen.fillRect(x, y, T, 2);
+      }
+      // Occasional hanging temple moss vines underneath ceilings/platforms
+      if (r < map.length - 1 && tileAt(c, r + 1) === '.' && (c * 11 + r * 5) % 7 === 0) {
+        const vLen = 4 + (c % 3) * 3;
+        pen.fillStyle = '#386b36';
+        pen.fillRect(x + 4, y + T, 2, vLen);
+        pen.fillRect(x + 13, y + T, 2, Math.max(3, vLen - 2));
+        pen.fillStyle = '#5fa352';
+        pen.fillRect(x + 4, y + T, 1, vLen - 1);
+      }
     } else if ('RBG'.includes(t)) {
-      pen.fillStyle = '#6d5a45';
-      pen.fillRect(x, y, T, T);
-      pen.fillStyle = { R: '#e8402a', B: '#2a7de8', G: '#3fbf3f' }[t];
-      pen.fillRect(x, y, T, 8);
-      // Animated pool ripples
-      const waveOffset = Math.sin(time * 4 + c * 1.1) * 3;
-      const waveY = Math.round(Math.sin(time * 3.2 + c * 0.8));
-      pen.fillStyle = 'rgba(255,255,255,.42)';
-      pen.fillRect(x + 3 + waveOffset, y + 2 + Math.max(0, waveY), 6, 2);
-      pen.fillStyle = 'rgba(255,255,255,.22)';
-      pen.fillRect(x + 11 - waveOffset * 0.6, y + 5, 5, 1.5);
+      // Recessed stone basin under the liquid
+      pen.drawImage(stoneTiles[hash], x, y);
+      const isLava = t === 'R';
+      const isWater = t === 'B';
+      const grad = pen.createLinearGradient(0, y, 0, y + 11);
+      if (isLava) {
+        grad.addColorStop(0, '#ffd452');
+        grad.addColorStop(0.28, '#ff5924');
+        grad.addColorStop(1, '#a6140c');
+      } else if (isWater) {
+        grad.addColorStop(0, '#8fe8ff');
+        grad.addColorStop(0.3, '#2888f0');
+        grad.addColorStop(1, '#103c85');
+      } else {
+        grad.addColorStop(0, '#c2ff5c');
+        grad.addColorStop(0.32, '#34c434');
+        grad.addColorStop(1, '#14521a');
+      }
+      pen.fillStyle = grad;
+      pen.fillRect(x, y, T, 10);
+
+      // Soft upward surface glow
+      pen.fillStyle = isLava
+        ? 'rgba(255, 110, 40, 0.16)'
+        : isWater ? 'rgba(80, 185, 255, 0.16)' : 'rgba(90, 240, 90, 0.18)';
+      pen.fillRect(x, y - 5, T, 5);
+
+      // Shimmering animated surface waves
+      const waveOffset = Math.sin(time * 4.2 + c * 1.15) * 3;
+      const waveY = Math.round(Math.sin(time * 3.4 + c * 0.85));
+      pen.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      pen.fillRect(Math.round(x + 3 + waveOffset), y + 1 + Math.max(0, waveY), 7, 2);
+      pen.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      pen.fillRect(Math.round(x + 11 - waveOffset * 0.6), y + 5, 5, 1);
+
+      // Deterministic rising ember sparks (lava) or bubbles (water/acid)
+      const pPhase = (time * (isLava ? 1.1 : 0.85) + c * 0.37) % 1;
+      const px = Math.round(x + 4 + ((c * 7) % 12) + Math.sin(time * 5 + c) * 2);
+      const py = Math.round(y - 1 - pPhase * 12);
+      const pa = Math.sin(pPhase * Math.PI);
+      if (isLava) {
+        pen.fillStyle = `rgba(255, 215, 90, ${(0.85 * pa).toFixed(2)})`;
+        pen.fillRect(px, py, 2, 2);
+      } else if (isWater) {
+        pen.fillStyle = `rgba(190, 242, 255, ${(0.7 * pa).toFixed(2)})`;
+        pen.fillRect(px, py, 2, 2);
+      } else {
+        pen.fillStyle = `rgba(180, 255, 100, ${(0.78 * pa).toFixed(2)})`;
+        pen.fillRect(px, py, 2, 2);
+      }
     } else if (t === 'X') {
+      // Ornate wrought-iron & brass temple gate
       if (gatesOpen) {
-        pen.fillStyle = 'rgba(255, 210, 31, ' + (0.08 + 0.08 * pulse) + ')';
+        pen.fillStyle = 'rgba(255, 215, 64, ' + (0.1 + 0.08 * pulse) + ')';
         pen.fillRect(x + 2, y, T - 4, T);
+        pen.fillStyle = 'rgba(255, 232, 130, 0.38)';
+        pen.fillRect(x + 3, y, 2, T);
+        pen.fillRect(x + T - 5, y, 2, T);
+      } else {
+        // Solid forged iron portcullis bars + cross-brace + lock medallion
+        pen.fillStyle = '#474e5e';
+        pen.fillRect(x + 3, y, 4, T);
+        pen.fillRect(x + 13, y, 4, T);
+        pen.fillStyle = '#8b97b0';
+        pen.fillRect(x + 4, y, 1, T);
+        pen.fillRect(x + 14, y, 1, T);
+        pen.fillStyle = '#333845';
+        pen.fillRect(x + 1, y + 8, T - 2, 4);
+        // Brass lock stud linked to yellow plates
+        pen.fillStyle = '#e8b923';
+        pen.fillRect(x + 8, y + 8, 4, 4);
+        pen.fillStyle = '#fff5b8';
+        pen.fillRect(x + 9, y + 9, 2, 1);
       }
-      pen.strokeStyle = gatesOpen ? 'rgba(255, 224, 102, 0.35)' : '#bbb';
-      pen.lineWidth = 3;
-      pen.beginPath();
-      pen.moveTo(x + 5, y); pen.lineTo(x + 5, y + T);
-      pen.moveTo(x + 15, y); pen.lineTo(x + 15, y + T);
-      pen.stroke();
-      // Subtle yellow link stud showing P <-> X connection
-      pen.fillStyle = gatesOpen ? 'rgba(255, 210, 31, ' + (0.55 + 0.45 * pulse) + ')' : 'rgba(255, 210, 31, 0.55)';
-      pen.fillRect(x + 8, y + 8, 4, 4);
     } else if (t === 'P') {
+      // Glowing golden runic pressure plate
       if (gatesOpen) {
-        pen.fillStyle = 'rgba(255, 210, 31, ' + (0.18 + 0.14 * pulse) + ')';
-        pen.fillRect(x - 1, y + 10, T + 2, 10);
+        const pg = pen.createRadialGradient(x + T / 2, y + 17, 2, x + T / 2, y + 15, 14);
+        pg.addColorStop(0, `rgba(255, 230, 90, ${(0.45 * pulse).toFixed(2)})`);
+        pg.addColorStop(1, 'rgba(255, 210, 31, 0)');
+        pen.fillStyle = pg;
+        pen.fillRect(x - 4, y + 2, T + 8, 18);
       }
-      pen.fillStyle = gatesOpen ? '#ffea61' : '#ffd21f';
-      pen.fillRect(x + 2, y + (gatesOpen ? 17 : 14), T - 4, gatesOpen ? 3 : 6);
-      pen.fillStyle = gatesOpen ? '#fff' : '#b88600';
-      pen.fillRect(x + 6, y + (gatesOpen ? 17 : 15), T - 12, 2);
+      // Stone base brackets
+      pen.fillStyle = '#4b443e';
+      pen.fillRect(x + 1, y + 17, T - 2, 3);
+      // Glowing gold pad
+      const h = gatesOpen ? 3 : 6;
+      const py = y + T - h;
+      pen.fillStyle = gatesOpen ? '#fff080' : '#f0b81d';
+      pen.fillRect(x + 3, py, T - 6, h - 1);
+      pen.fillStyle = '#fffbe0';
+      pen.fillRect(x + 5, py, T - 10, 2);
+      pen.fillStyle = '#9e6808';
+      pen.fillRect(x + 3, y + 18, T - 6, 1);
     } else if (t === 'D' || t === 'E') {
-      pen.fillStyle = t === 'D' ? '#8f1d14' : '#14408f';
-      pen.fillRect(x, y - 10, T, 30);
-      pen.strokeStyle = '#e8c547';
-      pen.lineWidth = 2;
-      pen.strokeRect(x + 1, y - 9, T - 2, 28);
-      if (t === 'D') drawTulip(x + 10, y + 4, 0.8);
+      // Ornate pointed-arch temple exit door
+      const isLale = t === 'D';
+      const lit = (isLale && players[0].atDoor) || (!isLale && players[1].atDoor);
+      // Outer carved gilded frame
+      pen.fillStyle = '#3c3028';
+      pen.fillRect(x - 2, y - 12, T + 4, 32);
+      pen.fillStyle = '#d9ae38';
+      pen.fillRect(x - 1, y - 11, T + 2, 31);
+      // Inner glowing portal
+      const doorGrad = pen.createLinearGradient(0, y - 9, 0, y + 20);
+      if (isLale) {
+        doorGrad.addColorStop(0, lit ? '#ff785a' : '#b82518');
+        doorGrad.addColorStop(1, lit ? '#8f1a10' : '#4a0b07');
+      } else {
+        doorGrad.addColorStop(0, lit ? '#66c2ff' : '#1b5ac2');
+        doorGrad.addColorStop(1, lit ? '#143c80' : '#091b42');
+      }
+      pen.fillStyle = doorGrad;
+      pen.fillRect(x + 1, y - 9, T - 2, 29);
+      // Pointed arch keystone highlight
+      pen.fillStyle = '#ffe994';
+      pen.fillRect(x + T / 2 - 2, y - 12, 4, 3);
+      if (isLale) drawTulip(x + 10, y + 4, 0.85);
       else drawBead(x + 10, y + 4, 6);
     } else if (t === 'r') {
-      drawTulip(x + 10, y + 12, 0.7);
+      const bob = Math.sin(time * 4 + c) * 1.8;
+      const g = pen.createRadialGradient(x + 10, y + 11 + bob, 1, x + 10, y + 11 + bob, 11);
+      g.addColorStop(0, 'rgba(255, 90, 70, 0.35)');
+      g.addColorStop(1, 'rgba(255, 90, 70, 0)');
+      pen.fillStyle = g;
+      pen.fillRect(x - 1, y, T + 2, T);
+      drawTulip(x + 10, y + 11 + bob, 0.78);
     } else if (t === 'b') {
-      drawBead(x + 10, y + 10, 6);
+      const bob = Math.sin(time * 4 + c + 1.5) * 1.8;
+      const g = pen.createRadialGradient(x + 10, y + 10 + bob, 1, x + 10, y + 10 + bob, 11);
+      g.addColorStop(0, 'rgba(70, 175, 255, 0.38)');
+      g.addColorStop(1, 'rgba(70, 175, 255, 0)');
+      pen.fillStyle = g;
+      pen.fillRect(x - 1, y, T + 2, T);
+      drawBead(x + 10, y + 10 + bob, 6.2);
     }
   }));
 
   const [lale, nazar] = players;
-  drawCharacter(lale, '#e8402a', () => drawTulip(lale.x + 7, lale.y + 1, 0.8));
-  drawCharacter(nazar, '#2a7de8', () => drawBead(nazar.x + 7, nazar.y + 3, 6));
+  drawLale(lale, time);
+  drawNazar(nazar, time);
 
   // Only show the mobile control arrow after touch input
   if (showTouchArrow) {
     const p = players[touchPlayer];
-    pen.fillStyle = '#fff';
+    const bob = Math.sin(time * 7) * 2;
+    pen.fillStyle = '#ffe566';
     pen.beginPath();
-    pen.moveTo(p.x + 7, p.y - 10);
-    pen.lineTo(p.x + 3, p.y - 16);
-    pen.lineTo(p.x + 11, p.y - 16);
+    pen.moveTo(p.x + 7, p.y - 11 + bob);
+    pen.lineTo(p.x + 2, p.y - 17 + bob);
+    pen.lineTo(p.x + 12, p.y - 17 + bob);
+    pen.closePath();
     pen.fill();
   }
 }
 
-function drawCharacter(p, colour, drawHead) {
-  pen.fillStyle = colour;
-  pen.fillRect(p.x + 2, p.y + 8, p.w - 4, p.h - 8);
-  pen.fillStyle = '#222';                             // feet
-  pen.fillRect(p.x + 2, p.y + p.h - 3, 4, 3);
-  pen.fillRect(p.x + p.w - 6, p.y + p.h - 3, 4, 3);
-  drawHead();
+function drawLale(p, time) {
+  const cx = Math.round(p.x + p.w / 2);
+  const cy = Math.round(p.y);
+  const walk = Math.abs(p.vx) > 5 && p.onGround ? Math.sin(time * 16) * 2 : 0;
+  const look = p.vx > 5 ? 1 : p.vx < -5 ? -1 : 0;
+
+  // Soft crimson spirit aura
+  const aura = pen.createRadialGradient(cx, cy + 9, 2, cx, cy + 9, 16);
+  aura.addColorStop(0, 'rgba(255, 95, 65, 0.42)');
+  aura.addColorStop(1, 'rgba(255, 60, 40, 0)');
+  pen.fillStyle = aura;
+  pen.fillRect(cx - 16, cy - 8, 32, 32);
+
+  // Little feet
+  pen.fillStyle = '#4a1210';
+  pen.fillRect(cx - 5 + walk, cy + 17, 4, 3);
+  pen.fillRect(cx + 1 - walk, cy + 17, 4, 3);
+
+  // Crimson tulip-spirit cloak
+  const bodyGrad = pen.createLinearGradient(cx, cy + 7, cx, cy + 18);
+  bodyGrad.addColorStop(0, '#ff5938');
+  bodyGrad.addColorStop(1, '#b81d18');
+  pen.fillStyle = bodyGrad;
+  pen.beginPath();
+  pen.moveTo(cx - 4, cy + 8);
+  pen.lineTo(cx + 4, cy + 8);
+  pen.lineTo(cx + 6, cy + 18);
+  pen.lineTo(cx - 6, cy + 18);
+  pen.closePath();
+  pen.fill();
+  // Green calyx leaf collar
+  pen.fillStyle = '#41b849';
+  pen.fillRect(cx - 5, cy + 7, 10, 2);
+
+  // Detailed crimson tulip-petal head
+  drawTulip(cx, cy + 1, 0.95);
+  // Cute expressive eyes on the tulip spirit
+  pen.fillStyle = '#240808';
+  pen.fillRect(cx - 3 + look, cy + 1, 2, 3);
+  pen.fillRect(cx + 1 + look, cy + 1, 2, 3);
+  pen.fillStyle = '#fff';
+  pen.fillRect(cx - 3 + look, cy + 1, 1, 1);
+  pen.fillRect(cx + 1 + look, cy + 1, 1, 1);
 }
 
-// A red tulip (lale)
-function drawTulip(x, y, size) {
-  pen.fillStyle = '#2f8f2f';
-  pen.fillRect(x - 1, y + 4 * size, 2, 8 * size);
-  pen.fillStyle = '#e8402a';
+function drawNazar(p, time) {
+  const cx = Math.round(p.x + p.w / 2);
+  const cy = Math.round(p.y);
+  const walk = Math.abs(p.vx) > 5 && p.onGround ? Math.sin(time * 16) * 2 : 0;
+  const look = p.vx > 5 ? 1 : p.vx < -5 ? -1 : 0;
+
+  // Soft cobalt-cyan amulet aura
+  const aura = pen.createRadialGradient(cx, cy + 9, 2, cx, cy + 9, 16);
+  aura.addColorStop(0, 'rgba(65, 175, 255, 0.44)');
+  aura.addColorStop(1, 'rgba(35, 110, 240, 0)');
+  pen.fillStyle = aura;
+  pen.fillRect(cx - 16, cy - 8, 32, 32);
+
+  // Little feet
+  pen.fillStyle = '#0c1c42';
+  pen.fillRect(cx - 5 + walk, cy + 17, 4, 3);
+  pen.fillRect(cx + 1 - walk, cy + 17, 4, 3);
+
+  // Cobalt spirit cloak with golden trim
+  const bodyGrad = pen.createLinearGradient(cx, cy + 7, cx, cy + 18);
+  bodyGrad.addColorStop(0, '#40a0ff');
+  bodyGrad.addColorStop(1, '#15449e');
+  pen.fillStyle = bodyGrad;
   pen.beginPath();
-  pen.moveTo(x - 6 * size, y - 4 * size);
-  pen.lineTo(x - 3 * size, y);
+  pen.moveTo(cx - 4, cy + 8);
+  pen.lineTo(cx + 4, cy + 8);
+  pen.lineTo(cx + 6, cy + 18);
+  pen.lineTo(cx - 6, cy + 18);
+  pen.closePath();
+  pen.fill();
+  pen.fillStyle = '#a8e6ff';
+  pen.fillRect(cx - 4, cy + 8, 8, 2);
+
+  // Glowing Nazar amulet head with cute expressive pupil shift
+  drawBead(cx, cy + 2, 7.2, look);
+}
+
+// Detailed 16-bit crimson tulip (lale)
+function drawTulip(x, y, size) {
+  pen.fillStyle = '#2d9e38';
+  pen.fillRect(x - 1, y + 4 * size, 2, 7 * size);
+  // Outer petals
+  pen.fillStyle = '#c9231a';
+  pen.beginPath();
+  pen.moveTo(x - 6.5 * size, y - 4 * size);
+  pen.lineTo(x - 3 * size, y - 0.5 * size);
+  pen.lineTo(x, y - 5.5 * size);
+  pen.lineTo(x + 3 * size, y - 0.5 * size);
+  pen.lineTo(x + 6.5 * size, y - 4 * size);
+  pen.quadraticCurveTo(x + 6.5 * size, y + 6 * size, x, y + 6 * size);
+  pen.quadraticCurveTo(x - 6.5 * size, y + 6 * size, x - 6.5 * size, y - 4 * size);
+  pen.fill();
+  // Bright inner vermilion petal highlight
+  pen.fillStyle = '#ff5738';
+  pen.beginPath();
+  pen.moveTo(x - 4 * size, y - 2.5 * size);
   pen.lineTo(x, y - 5 * size);
-  pen.lineTo(x + 3 * size, y);
-  pen.lineTo(x + 6 * size, y - 4 * size);
-  pen.quadraticCurveTo(x + 6 * size, y + 6 * size, x, y + 6 * size);
-  pen.quadraticCurveTo(x - 6 * size, y + 6 * size, x - 6 * size, y - 4 * size);
+  pen.lineTo(x + 4 * size, y - 2.5 * size);
+  pen.quadraticCurveTo(x + 3.5 * size, y + 4 * size, x, y + 4.5 * size);
+  pen.quadraticCurveTo(x - 3.5 * size, y + 4 * size, x - 4 * size, y - 2.5 * size);
+  pen.fill();
+  pen.fillStyle = '#ff9c78';
+  pen.fillRect(x - 1 * size, y - 3.5 * size, 2 * size, 2.5 * size);
+}
+
+// Detailed glowing evil-eye amulet bead (nazar boncuğu)
+function drawBead(x, y, r, lookX) {
+  const ox = (lookX || 0) * 1.1;
+  [['#1533a8', r, 0], ['#f4fbff', r * 0.72, ox * 0.3], ['#3cc7f5', r * 0.48, ox * 0.7], ['#0b132b', r * 0.25, ox]].forEach(([colour, radius, dx]) => {
+    pen.fillStyle = colour;
+    pen.beginPath();
+    pen.arc(x + dx, y, radius, 0, Math.PI * 2);
+    pen.fill();
+  });
+  // Glossy specular sparkle glint
+  pen.fillStyle = '#ffffff';
+  pen.beginPath();
+  pen.arc(x - r * 0.28 + ox * 0.4, y - r * 0.28, Math.max(1, r * 0.16), 0, Math.PI * 2);
   pen.fill();
 }
 
-// A blue evil-eye bead (nazar boncuğu): dark blue, white, light blue, black
-function drawBead(x, y, r) {
-  [['#1d3fbf', r], ['#fff', r * 0.7], ['#5ec8f2', r * 0.45], ['#000', r * 0.22]].forEach(([colour, radius]) => {
-    pen.fillStyle = colour;
-    pen.beginPath();
-    pen.arc(x, y, radius, 0, Math.PI * 2);
-    pen.fill();
-  });
-}
-
 function message(big, small) {
-  pen.fillStyle = 'rgba(0,0,0,.7)';
-  pen.fillRect(0, canvas.height / 2 - 44, canvas.width, 88);
+  pen.fillStyle = 'rgba(10, 14, 30, 0.84)';
+  pen.fillRect(64, canvas.height / 2 - 48, canvas.width - 128, 96);
+  pen.strokeStyle = '#ffd21f';
+  pen.lineWidth = 2;
+  pen.strokeRect(66, canvas.height / 2 - 46, canvas.width - 132, 92);
+  pen.strokeStyle = 'rgba(255, 240, 180, 0.4)';
+  pen.lineWidth = 1;
+  pen.strokeRect(70, canvas.height / 2 - 42, canvas.width - 140, 84);
   pen.textAlign = 'center';
-  pen.fillStyle = '#ff0';
+  pen.fillStyle = '#4a2808';
   pen.font = 'bold 26px "Courier New", monospace';
+  pen.fillText(big, canvas.width / 2 + 2, canvas.height / 2 - 2);
+  pen.fillStyle = '#ffe14d';
   pen.fillText(big, canvas.width / 2, canvas.height / 2 - 4);
-  pen.fillStyle = '#fff';
+  pen.fillStyle = '#f2f6ff';
   pen.font = '14px "Courier New", monospace';
   pen.fillText(small, canvas.width / 2, canvas.height / 2 + 22);
 }

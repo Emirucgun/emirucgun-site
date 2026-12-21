@@ -113,7 +113,7 @@ function startFrame() {
 }
 
 function newThrow() {
-  ball = { x: W / 2, y: H - 40, vx: 0, vy: 0, angle: 0, power: 0, inGutter: false };
+  ball = { x: W / 2, y: H - 40, vx: 0, vy: 0, angle: 0, power: 0, inGutter: false, roll: 0 };
   phase = 'place';
   slider = 0;
   settleTimer = 0;
@@ -159,6 +159,7 @@ function update(seconds) {
   // Move the ball; in the gutter (outside the lane) it just rolls straight on.
   ball.x += ball.vx * seconds;
   ball.y += ball.vy * seconds;
+  ball.roll = (ball.roll || 0) + Math.hypot(ball.vx, ball.vy) * seconds * 0.085;
   if (!ball.inGutter && (ball.x < LANE_LEFT + BALL_R || ball.x > LANE_RIGHT - BALL_R)) {
     ball.vx = 0;
     ball.x = ball.x < W / 2 ? LANE_LEFT - 8 : LANE_RIGHT + 8;
@@ -366,142 +367,389 @@ function isFrameOpen(frames, f) {
 
 /* ---------- Drawing ---------- */
 
+// Pre-rendered glossy honey-wood bowling lane with wood-grain planks, arrows, approach dots & recessed gutters
+const laneCanvas = (() => {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+
+  // Dark mahogany alley apron
+  g.fillStyle = '#241812';
+  g.fillRect(0, 0, W, H);
+
+  // Recessed concave dark gutters on both sides
+  [LANE_LEFT - 16, LANE_RIGHT].forEach((gx) => {
+    const gut = g.createLinearGradient(gx, 0, gx + 16, 0);
+    gut.addColorStop(0, '#18110d');
+    gut.addColorStop(0.28, '#36271f');
+    gut.addColorStop(0.5, '#4b382d');
+    gut.addColorStop(0.75, '#2b1e17');
+    gut.addColorStop(1, '#140d0a');
+    g.fillStyle = gut;
+    g.fillRect(gx, 0, 16, H);
+    // Subtle gutter rim rail
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(gx + 1, 0, 1, H);
+    g.fillStyle = 'rgba(0,0,0,0.45)';
+    g.fillRect(gx + 15, 0, 1, H);
+  });
+
+  // Honey-wood planks with alternating maple tones & subtle wood-grain lines
+  const laneW = LANE_RIGHT - LANE_LEFT;
+  const plankCount = 20;
+  const plankW = laneW / plankCount;
+  const tones = ['#e4be82', '#deb575', '#e8c68e', '#d9ae6d', '#e2bc80'];
+  let seed = 2026;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  for (let i = 0; i < plankCount; i++) {
+    const px = LANE_LEFT + i * plankW;
+    g.fillStyle = tones[i % tones.length];
+    g.fillRect(px, 0, plankW + 0.5, H);
+    // Subtle vertical wood grain streaks
+    for (let s = 0; s < 5; s++) {
+      const sy = rand() * H;
+      const sh = 40 + rand() * 110;
+      g.fillStyle = rand() > 0.5 ? 'rgba(130, 82, 30, 0.10)' : 'rgba(255, 245, 220, 0.12)';
+      g.fillRect(px + rand() * (plankW - 1), sy, 1, sh);
+    }
+    // Crisp plank seam
+    g.fillStyle = 'rgba(115, 72, 28, 0.24)';
+    g.fillRect(px, 0, 1, H);
+  }
+
+  // Overhead glossy lane polish sheen
+  const sheen = g.createLinearGradient(LANE_LEFT, 0, LANE_RIGHT, 0);
+  sheen.addColorStop(0, 'rgba(0,0,0,0.16)');
+  sheen.addColorStop(0.18, 'rgba(255,255,255,0.06)');
+  sheen.addColorStop(0.45, 'rgba(255,252,235,0.22)');
+  sheen.addColorStop(0.6, 'rgba(255,252,235,0.06)');
+  sheen.addColorStop(0.85, 'rgba(255,255,255,0.04)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.18)');
+  g.fillStyle = sheen;
+  g.fillRect(LANE_LEFT, 0, laneW, H);
+
+  // Subtle top pinsetter pit shadow
+  const pitGrad = g.createLinearGradient(0, 0, 0, 42);
+  pitGrad.addColorStop(0, 'rgba(15, 10, 8, 0.85)');
+  pitGrad.addColorStop(0.45, 'rgba(15, 10, 8, 0.32)');
+  pitGrad.addColorStop(1, 'rgba(15, 10, 8, 0)');
+  g.fillStyle = pitGrad;
+  g.fillRect(LANE_LEFT, 0, laneW, 42);
+
+  // Subtle pin deck spot markers
+  g.fillStyle = 'rgba(120, 76, 30, 0.25)';
+  PIN_SPOTS.forEach((s) => {
+    g.beginPath();
+    g.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+    g.fill();
+  });
+
+  // Inlaid 7-chevron aiming arrows on the lane
+  for (let k = -3; k <= 3; k++) {
+    const ax = W / 2 + k * 24;
+    const ay = 286 + Math.abs(k) * 7;
+    g.fillStyle = '#8b1e16';
+    g.beginPath();
+    g.moveTo(ax, ay);
+    g.lineTo(ax - 4, ay + 12);
+    g.lineTo(ax, ay + 9);
+    g.lineTo(ax + 4, ay + 12);
+    g.closePath();
+    g.fill();
+  }
+
+  // Approach dots near the foul line
+  g.fillStyle = '#3b2412';
+  for (let k = -3; k <= 3; k++) {
+    g.beginPath();
+    g.arc(W / 2 + k * 24, H - 84, k === 0 ? 2.6 : 2, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // Foul line with crisp metallic trim
+  g.fillStyle = '#1b1410';
+  g.fillRect(LANE_LEFT, H - 70, laneW, 3);
+  g.fillStyle = 'rgba(255,255,255,0.28)';
+  g.fillRect(LANE_LEFT, H - 67, laneW, 1);
+
+  // Subtle darker approach deck behind the foul line
+  g.fillStyle = 'rgba(40, 22, 8, 0.08)';
+  g.fillRect(LANE_LEFT, H - 66, laneW, 66);
+
+  return c;
+})();
+
+function drawCurvedPinSilhouette(ctx, len, r) {
+  // Classic bowling pin profile oriented along +x from base (-len*0.52) to head (+len*0.56)
+  ctx.beginPath();
+  ctx.moveTo(-len * 0.50, -r * 0.42);
+  ctx.quadraticCurveTo(-len * 0.25, -r * 0.84, 0, -r * 0.72);
+  ctx.quadraticCurveTo(len * 0.20, -r * 0.28, len * 0.34, -r * 0.34);
+  ctx.quadraticCurveTo(len * 0.54, -r * 0.44, len * 0.56, 0);
+  ctx.quadraticCurveTo(len * 0.54, r * 0.44, len * 0.34, r * 0.34);
+  ctx.quadraticCurveTo(len * 0.20, r * 0.28, 0, r * 0.72);
+  ctx.quadraticCurveTo(-len * 0.25, r * 0.84, -len * 0.50, r * 0.42);
+  ctx.quadraticCurveTo(-len * 0.56, 0, -len * 0.50, -r * 0.42);
+  ctx.closePath();
+}
+
 function drawPin(p) {
   if (p.down) {
-    // Toppled pin lying angled on the lane
-    const len = 6 + p.fallProgress * 12;
+    // Toppled curved bowling pin lying angled on the lane
+    const len = 10 + p.fallProgress * 12;
     pen.save();
     pen.translate(p.x, p.y);
     pen.rotate(p.fallAngle);
-    // shadow
-    pen.fillStyle = 'rgba(0,0,0,0.22)';
-    pen.beginPath();
-    pen.ellipse(2, 2, len * 0.65, PIN_R * 0.72, 0, 0, Math.PI * 2);
+
+    // Soft drop shadow
+    pen.save();
+    pen.translate(2, 2.5);
+    pen.fillStyle = 'rgba(0,0,0,0.25)';
+    drawCurvedPinSilhouette(pen, len, PIN_R * 0.92);
     pen.fill();
-    // fallen pin body
-    pen.fillStyle = '#efefef';
-    pen.strokeStyle = '#777';
-    pen.lineWidth = 1;
-    pen.beginPath();
-    pen.ellipse(0, 0, len * 0.65, PIN_R * 0.68, 0, 0, Math.PI * 2);
+    pen.restore();
+
+    // 3D ivory/white shaded pin body
+    const bodyGrad = pen.createLinearGradient(0, -PIN_R, 0, PIN_R);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.45, '#f6f3ec');
+    bodyGrad.addColorStop(1, '#c8c0b4');
+    pen.fillStyle = bodyGrad;
+    drawCurvedPinSilhouette(pen, len, PIN_R * 0.9);
     pen.fill();
-    pen.stroke();
-    // red neck band near the top end
-    pen.fillStyle = '#d01818';
-    pen.fillRect(len * 0.16, -PIN_R * 0.56, 3, PIN_R * 1.12);
-    // pin head tip
-    pen.fillStyle = '#fff';
-    pen.beginPath();
-    pen.arc(len * 0.55, 0, PIN_R * 0.42, 0, Math.PI * 2);
-    pen.fill();
+
+    // Twin red neck stripes clipped to pin silhouette
+    pen.save();
+    pen.clip();
+    pen.fillStyle = '#cf1d1d';
+    pen.fillRect(len * 0.13, -PIN_R, 2.2, PIN_R * 2);
+    pen.fillRect(len * 0.23, -PIN_R, 2.2, PIN_R * 2);
+    // Subtle glossy highlight along top edge
+    pen.fillStyle = 'rgba(255,255,255,0.55)';
+    pen.fillRect(-len * 0.38, -PIN_R * 0.42, len * 0.8, 1.5);
+    pen.restore();
+
+    pen.strokeStyle = 'rgba(70,60,50,0.55)';
+    pen.lineWidth = 0.9;
+    drawCurvedPinSilhouette(pen, len, PIN_R * 0.9);
     pen.stroke();
     pen.restore();
     return;
   }
 
-  // Upright pin seen from above
-  pen.fillStyle = 'rgba(0,0,0,0.18)';
+  // Upright curved bowling pin (high-angle 2.5D view with soft drop shadow)
+  pen.save();
+  pen.translate(p.x, p.y);
+
+  // Soft drop shadow on wood lane
+  pen.fillStyle = 'rgba(0,0,0,0.24)';
   pen.beginPath();
-  pen.arc(p.x + 1.5, p.y + 2, PIN_R, 0, Math.PI * 2);
+  pen.ellipse(2, 2.5, PIN_R * 1.05, PIN_R * 0.85, 0, 0, Math.PI * 2);
   pen.fill();
 
-  pen.fillStyle = '#fff';
+  // Wide lower belly (base sphere)
+  const bellyGrad = pen.createRadialGradient(-2, -2, 1, 0, 0, PIN_R);
+  bellyGrad.addColorStop(0, '#ffffff');
+  bellyGrad.addColorStop(0.55, '#f3efe6');
+  bellyGrad.addColorStop(1, '#bfb7aa');
+  pen.fillStyle = bellyGrad;
   pen.beginPath();
-  pen.arc(p.x, p.y, PIN_R, 0, Math.PI * 2);
+  pen.arc(0, 0.5, PIN_R, 0, Math.PI * 2);
   pen.fill();
-  pen.strokeStyle = '#888';
-  pen.lineWidth = 1;
+  pen.strokeStyle = 'rgba(75,65,55,0.55)';
+  pen.lineWidth = 0.9;
   pen.stroke();
-  pen.fillStyle = '#d01818';                            // the red neck stripe
+
+  // Twin red neck stripes ring
+  pen.strokeStyle = '#cf1d1d';
+  pen.lineWidth = 1.6;
   pen.beginPath();
-  pen.arc(p.x, p.y, PIN_R - 2.6, 0, Math.PI * 2);
-  pen.fill();
-  pen.fillStyle = '#fff';                               // top of the pin head
+  pen.arc(0, -1.2, PIN_R * 0.56, 0, Math.PI * 2);
+  pen.stroke();
+
+  // Tapered pin head raised slightly upward for 2.5D silhouette
+  const headGrad = pen.createRadialGradient(-1.2, -3.4, 0.6, 0, -2.2, PIN_R * 0.48);
+  headGrad.addColorStop(0, '#ffffff');
+  headGrad.addColorStop(0.7, '#eee9df');
+  headGrad.addColorStop(1, '#c9c1b5');
+  pen.fillStyle = headGrad;
   pen.beginPath();
-  pen.arc(p.x, p.y, PIN_R - 4.4, 0, Math.PI * 2);
+  pen.arc(0, -2.2, PIN_R * 0.46, 0, Math.PI * 2);
   pen.fill();
+  pen.strokeStyle = 'rgba(75,65,55,0.45)';
+  pen.lineWidth = 0.7;
+  pen.stroke();
+
+  pen.restore();
+}
+
+function drawBall() {
+  pen.save();
+  // Soft drop shadow on the lane
+  pen.fillStyle = 'rgba(0,0,0,0.34)';
+  pen.beginPath();
+  pen.ellipse(ball.x + 2.5, ball.y + 3.5, BALL_R * 0.98, BALL_R * 0.85, 0, 0, Math.PI * 2);
+  pen.fill();
+
+  // 3D-shaded cobalt bowling ball
+  const grad = pen.createRadialGradient(
+    ball.x - BALL_R * 0.36, ball.y - BALL_R * 0.36, BALL_R * 0.12,
+    ball.x, ball.y, BALL_R
+  );
+  grad.addColorStop(0, '#5ea8ff');
+  grad.addColorStop(0.32, '#1f5ec2');
+  grad.addColorStop(0.76, '#123878');
+  grad.addColorStop(1, '#081a3d');
+  pen.fillStyle = grad;
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+  pen.fill();
+
+  // Rolling finger holes (3 holes tumbling smoothly across the front hemisphere)
+  pen.save();
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, BALL_R - 0.5, 0, Math.PI * 2);
+  pen.clip();
+  const rollPhase = (ball.roll || 0) % (Math.PI * 2);
+  const holes = [
+    { dx: -2.8, a: rollPhase - 0.35 },
+    { dx: 2.8, a: rollPhase - 0.35 },
+    { dx: 0, a: rollPhase + 0.25 }
+  ];
+  holes.forEach((h) => {
+    const sinA = Math.sin(h.a);
+    const cosA = Math.cos(h.a);
+    if (cosA > -0.15) {
+      const hy = ball.y - sinA * (BALL_R * 0.72);
+      const scaleY = Math.max(0.25, cosA);
+      pen.fillStyle = '#061228';
+      pen.beginPath();
+      pen.ellipse(ball.x + h.dx, hy, 1.65, 1.65 * scaleY, 0, 0, Math.PI * 2);
+      pen.fill();
+      pen.strokeStyle = 'rgba(120,180,255,0.28)';
+      pen.lineWidth = 0.6;
+      pen.stroke();
+    }
+  });
+  pen.restore();
+
+  // Crisp glossy specular highlight
+  pen.fillStyle = 'rgba(255,255,255,0.68)';
+  pen.beginPath();
+  pen.ellipse(ball.x - 3.8, ball.y - 4.2, 3.2, 2.0, -0.55, 0, Math.PI * 2);
+  pen.fill();
+
+  pen.strokeStyle = 'rgba(4, 14, 34, 0.55)';
+  pen.lineWidth = 0.9;
+  pen.beginPath();
+  pen.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+  pen.stroke();
+  pen.restore();
 }
 
 function draw() {
-  pen.fillStyle = '#3a2a1e';                            // the dark sides and pit
-  pen.fillRect(0, 0, W, H);
-  pen.fillStyle = '#e4c38f';                            // the wooden lane
-  pen.fillRect(LANE_LEFT, 0, LANE_RIGHT - LANE_LEFT, H);
-  pen.fillStyle = '#d2ad74';
-  for (let x = LANE_LEFT; x < LANE_RIGHT; x += 12) pen.fillRect(x, 0, 1, H);
-  pen.fillStyle = '#7a5a3c';                            // gutters
-  pen.fillRect(LANE_LEFT - 16, 0, 16, H);
-  pen.fillRect(LANE_RIGHT, 0, 16, H);
-  pen.fillStyle = '#b3261e';                            // aiming arrows on the lane
-  for (let k = -2; k <= 2; k++) {
-    pen.beginPath();
-    pen.moveTo(W / 2 + k * 30, 300);
-    pen.lineTo(W / 2 + k * 30 - 4, 310);
-    pen.lineTo(W / 2 + k * 30 + 4, 310);
-    pen.fill();
-  }
-  pen.fillStyle = '#000';
-  pen.fillRect(LANE_LEFT, H - 70, LANE_RIGHT - LANE_LEFT, 2);   // the foul line
+  pen.drawImage(laneCanvas, 0, 0);
 
   // Draw toppled pins first so standing pins stay crisp on top
   pins.forEach((p) => { if (!p.gone && p.down) drawPin(p); });
   pins.forEach((p) => { if (!p.gone && !p.down) drawPin(p); });
 
-  pen.fillStyle = '#1d4e89';                            // the ball
-  pen.beginPath();
-  pen.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
-  pen.fill();
-  pen.fillStyle = '#0b2442';
-  [[-3, -4], [3, -4], [0, 2]].forEach(([dx, dy]) => pen.fillRect(ball.x + dx - 1, ball.y + dy - 1, 2, 2));
+  drawBall();
 
-  if (phase === 'aim' || phase === 'power') {           // the direction arrow
-    pen.strokeStyle = '#d01818';
-    pen.lineWidth = 3;
+  if (phase === 'aim' || phase === 'power') {           // polished aiming guide arrow
+    const tx = ball.x + Math.sin(ball.angle) * 84;
+    const ty = ball.y - Math.cos(ball.angle) * 84;
+    pen.save();
+    pen.strokeStyle = 'rgba(220, 38, 38, 0.35)';
+    pen.lineWidth = 6;
     pen.beginPath();
-    pen.moveTo(ball.x, ball.y);
-    pen.lineTo(ball.x + Math.sin(ball.angle) * 80, ball.y - Math.cos(ball.angle) * 80);
+    pen.moveTo(ball.x, ball.y - BALL_R);
+    pen.lineTo(tx, ty);
     pen.stroke();
-    pen.lineWidth = 1;
+    pen.strokeStyle = '#ef4444';
+    pen.fillStyle = '#ef4444';
+    pen.lineWidth = 2.5;
+    pen.setLineDash([7, 4]);
+    pen.beginPath();
+    pen.moveTo(ball.x, ball.y - BALL_R);
+    pen.lineTo(tx, ty);
+    pen.stroke();
+    pen.setLineDash([]);
+    // Arrowhead
+    const ang = Math.atan2(ty - (ball.y - BALL_R), tx - ball.x);
+    pen.translate(tx, ty);
+    pen.rotate(ang);
+    pen.beginPath();
+    pen.moveTo(6, 0);
+    pen.lineTo(-5, -4.5);
+    pen.lineTo(-5, 4.5);
+    pen.closePath();
+    pen.fill();
+    pen.restore();
   }
-  if (phase === 'power') {                              // the power bar
-    pen.fillStyle = '#000';
-    pen.fillRect(W - 24, H - 130, 14, 110);
-    pen.fillStyle = ball.power > 0.8 ? '#d01818' : '#2f8f2f';
-    pen.fillRect(W - 22, H - 22 - ball.power * 106, 10, ball.power * 106);
+  if (phase === 'power') {                              // beveled retro power meter
+    pen.save();
+    pen.fillStyle = 'rgba(12, 16, 24, 0.88)';
+    pen.fillRect(W - 25, H - 132, 16, 114);
+    pen.strokeStyle = '#cbd5e1';
+    pen.lineWidth = 1.5;
+    pen.strokeRect(W - 25, H - 132, 16, 114);
+    const pGrad = pen.createLinearGradient(0, H - 20, 0, H - 130);
+    pGrad.addColorStop(0, '#22c55e');
+    pGrad.addColorStop(0.55, '#facc15');
+    pGrad.addColorStop(1, '#ef4444');
+    pen.fillStyle = pGrad;
+    const fillH = ball.power * 108;
+    pen.fillRect(W - 22, H - 21 - fillH, 10, fillH);
+    pen.fillStyle = 'rgba(255,255,255,0.35)';
+    pen.fillRect(W - 21, H - 21 - fillH, 3, fillH);
+    pen.restore();
   }
 
   const hints = { place: Oyun.t('Yeri seç', 'Pick your spot'), aim: Oyun.t('Yönü seç', 'Pick the direction'), power: Oyun.t('Gücü seç', 'Pick the power') };
   if (hints[phase]) {
+    pen.save();
+    pen.fillStyle = 'rgba(12, 16, 24, 0.65)';
+    pen.fillRect(W / 2 - 72, H - 23, 144, 20);
     pen.fillStyle = '#fff';
-    pen.font = 'bold 13px Verdana, sans-serif';
+    pen.font = 'bold 12px "Courier New", monospace';
     pen.textAlign = 'center';
-    pen.fillText(hints[phase], W / 2, H - 8);
+    pen.fillText(hints[phase], W / 2, H - 9);
+    pen.restore();
   }
 
   if (callout && phase !== 'over') {
     const alpha = Math.min(1, callout.timer / 0.35);
     pen.save();
     pen.globalAlpha = alpha;
-    pen.fillStyle = 'rgba(0,0,0,0.72)';
+    pen.fillStyle = 'rgba(10, 14, 22, 0.84)';
     pen.fillRect(16, H / 2 - 28, W - 32, 48);
     pen.strokeStyle = callout.color;
     pen.lineWidth = 2;
     pen.strokeRect(16, H / 2 - 28, W - 32, 48);
-    pen.fillStyle = callout.color;
+    pen.fillStyle = '#000';
     pen.font = 'bold 24px "Courier New", monospace';
     pen.textAlign = 'center';
+    pen.fillText(callout.text, W / 2 + 2, H / 2 + 6);
+    pen.fillStyle = callout.color;
     pen.fillText(callout.text, W / 2, H / 2 + 4);
     pen.restore();
   }
 
   if (phase === 'over') {
-    pen.fillStyle = 'rgba(0,0,0,.7)';
-    pen.fillRect(0, H / 2 - 40, W, 80);
-    pen.fillStyle = '#ff0';
+    pen.fillStyle = 'rgba(10, 14, 22, 0.84)';
+    pen.fillRect(0, H / 2 - 42, W, 84);
+    pen.fillStyle = '#ffe033';
+    pen.fillRect(0, H / 2 - 42, W, 3);
+    pen.fillRect(0, H / 2 + 39, W, 3);
+    pen.fillStyle = '#000';
     pen.font = 'bold 20px "Courier New", monospace';
     pen.textAlign = 'center';
+    pen.fillText(Oyun.t('OYUN BİTTİ', 'GAME OVER'), W / 2 + 2, H / 2 - 2);
+    pen.fillStyle = '#ffe033';
     pen.fillText(Oyun.t('OYUN BİTTİ', 'GAME OVER'), W / 2, H / 2 - 4);
-    pen.fillStyle = '#fff';
+    pen.fillStyle = '#f8fafc';
     pen.font = '13px "Courier New", monospace';
     pen.fillText(Oyun.t('Toplam: ', 'Total: ') + (frameScores(rolls).slice(-1)[0] || 0) + Oyun.t(' — yeniden için bas', ' — press to play again'), W / 2, H / 2 + 20);
   }

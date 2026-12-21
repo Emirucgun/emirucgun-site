@@ -23,6 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/site.css">
 <script src="/main.js" defer></script>
+<script src="/oyunlar/hub.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#games">Skip to content</a>
@@ -73,97 +74,121 @@
 <!-- games: each game is one .html file in the oyunlar/ folder (see oyunlar/BENIOKU.txt) -->
 <section class="stop" id="games" aria-labelledby="h-games">
     <h2 id="h-games">Games</h2>
-    <p>For five-minute breaks between lectures. They all run in the browser, nothing to download. Play with a keyboard or on a phone; your best scores are kept in this browser.</p>
+    <p>For five-minute breaks between lectures. They all run in the browser, nothing to download. Play with a keyboard or on a phone; sound effects and best scores are kept in this browser.</p>
+
+    <div class="games-toolbar">
+      <form class="games-search" id="games-search-form" role="search" aria-label="Search games">
+        <input type="search" id="games-search" placeholder="Search games… (e.g. chess, car, cat, puzzle)" autocomplete="off" aria-label="Search games">
+        <button class="btn" type="submit">Search</button>
+        <button class="btn" id="games-clear" type="button" hidden>Clear</button>
+      </form>
+      <div class="games-cats" role="group" aria-label="Categories">
+        <button type="button" data-cat="all" aria-pressed="true">All (22)</button>
+        <button type="button" data-cat="masa" aria-pressed="false">Board &amp; Strategy (5)</button>
+        <button type="button" data-cat="arcade" aria-pressed="false">Arcade &amp; Action (6)</button>
+        <button type="button" data-cat="platform" aria-pressed="false">Platform &amp; Adventure (3)</button>
+        <button type="button" data-cat="yaris" aria-pressed="false">Racing &amp; Sports (3)</button>
+        <button type="button" data-cat="bulmaca" aria-pressed="false">Puzzle &amp; Brain (5)</button>
+      </div>
+      <p class="games-status" id="games-count" aria-live="polite">22 games</p>
+    </div>
+
     <ul class="games">
-      <li>
-        <a href="/oyunlar/yilan?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/yilan.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/yilan?lang=en">Snake</a></h3><p>Classic snake. Eat the apples, grow, don't hit the wall or yourself.</p><a class="btn" href="/oyunlar/yilan?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="yilan" data-tags="yilan retro classic">
+        <a href="/oyunlar/yilan?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/yilan.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/yilan?lang=en">Snake</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Classic snake. Eat the apples, grow, don't hit the wall or yourself. Walls or wrap mode.</p><a class="btn" href="/oyunlar/yilan?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/mayin-tarlasi?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mayin-tarlasi.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/mayin-tarlasi?lang=en">Minesweeper</a></h3><p>Like the old Windows one: three levels, flags, best times.</p><a class="btn" href="/oyunlar/mayin-tarlasi?lang=en">Play ▶</a></div>
+      <li data-cat="masa" data-game="mayin-tarlasi" data-tags="windows classic flags">
+        <a href="/oyunlar/mayin-tarlasi?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mayin-tarlasi.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/mayin-tarlasi?lang=en">Minesweeper</a></h3><div class="game-meta"><span class="game-tag">Board &amp; Strategy</span></div><p>Like the old Windows one: three levels, flags, chording and best times.</p><a class="btn" href="/oyunlar/mayin-tarlasi?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/otoban?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/otoban.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/otoban?lang=en">Highway</a></h3><p>A car race. Change lanes, dodge the traffic, it keeps getting faster.</p><a class="btn" href="/oyunlar/otoban?lang=en">Play ▶</a></div>
+      <li data-cat="yaris" data-game="otoban" data-tags="car race traffic">
+        <a href="/oyunlar/otoban?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/otoban.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/otoban?lang=en">Highway</a></h3><div class="game-meta"><span class="game-tag">Racing &amp; Sports</span></div><p>A car race. Change lanes, dodge the traffic, it keeps getting faster.</p><a class="btn" href="/oyunlar/otoban?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/simit?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/simit.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/simit?lang=en">Simit and the Seagulls</a></h3><p>A maze chase. You are a simit: collect the sesame seeds and don't let the seagulls catch you. A glass of tea scares them.</p><a class="btn" href="/oyunlar/simit?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="simit" data-tags="pacman maze istanbul tea">
+        <a href="/oyunlar/simit?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/simit.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/simit?lang=en">Simit and the Seagulls</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Maze chase. Collect sesame seeds, dodge seagulls, drink tea to scare them away.</p><a class="btn" href="/oyunlar/simit?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/satranc?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/satranc.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/satranc?lang=en">Chess</a></h3><p>Against the computer or two players on one screen. Castling, en passant and undo.</p><a class="btn" href="/oyunlar/satranc?lang=en">Play ▶</a></div>
+      <li data-cat="masa" data-game="satranc" data-tags="two player ai">
+        <a href="/oyunlar/satranc?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/satranc.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/satranc?lang=en">Chess</a></h3><div class="game-meta"><span class="game-tag">Board &amp; Strategy</span></div><p>Against the computer or two players on one screen. Castling, en passant, promotion and undo.</p><a class="btn" href="/oyunlar/satranc?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tavla?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tavla.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tavla?lang=en">Backgammon (Tavla)</a></h3><p>Classic Turkish tavla against the computer. Hitting, doubles and mars (gammon).</p><a class="btn" href="/oyunlar/tavla?lang=en">Play ▶</a></div>
+      <li data-cat="masa" data-game="tavla" data-tags="dice gammon turkish">
+        <a href="/oyunlar/tavla?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tavla.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tavla?lang=en">Backgammon (Tavla)</a></h3><div class="game-meta"><span class="game-tag">Board &amp; Strategy</span></div><p>Classic Turkish tavla against the computer. Hitting, doubles, mars and live pip counts.</p><a class="btn" href="/oyunlar/tavla?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/motor?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/motor.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/motor?lang=en">Moto Hills</a></h3><p>A motorbike race. Fly over hills, do flips in the air and land straight.</p><a class="btn" href="/oyunlar/motor?lang=en">Play ▶</a></div>
+      <li data-cat="yaris" data-game="motor" data-tags="motorbike bike flips">
+        <a href="/oyunlar/motor?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/motor.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/motor?lang=en">Moto Hills</a></h3><div class="game-meta"><span class="game-tag">Racing &amp; Sports</span></div><p>A motorbike race. Fly over hills, do flips in the air and land straight.</p><a class="btn" href="/oyunlar/motor?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/lale-nazar?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/lale-nazar.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/lale-nazar?lang=en">Lale and Nazar</a></h3><p>A two-player puzzle platformer on one keyboard. Lale walks through red pools, Nazar through blue ones; open gates for each other and reach the doors.</p><a class="btn" href="/oyunlar/lale-nazar?lang=en">Play ▶</a></div>
+      <li data-cat="platform" data-game="lale-nazar" data-tags="two player co-op fireboy watergirl">
+        <a href="/oyunlar/lale-nazar?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/lale-nazar.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/lale-nazar?lang=en">Lale and Nazar</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Adventure</span></div><p>Two-player co-op puzzle platformer (5 levels). Open gates for each other and reach the doors.</p><a class="btn" href="/oyunlar/lale-nazar?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kedi?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kedi.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kedi?lang=en">Cat Run</a></h3><p>A platform game. Run along the pier as an Istanbul street cat, jump on the crabs, collect fish.</p><a class="btn" href="/oyunlar/kedi?lang=en">Play ▶</a></div>
+      <li data-cat="platform" data-game="kedi" data-tags="istanbul mario fish crab">
+        <a href="/oyunlar/kedi?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kedi.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kedi?lang=en">Cat Run</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Adventure</span></div><p>Run along the pier as an Istanbul street cat, stomp crabs and collect fish.</p><a class="btn" href="/oyunlar/kedi?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/mahzen?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mahzen.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/mahzen?lang=en">Dark Cellar</a></h3><p>A 3D maze. Chase the ghosts (cin) away with your slingshot, heal with lokum and find the green way out.</p><a class="btn" href="/oyunlar/mahzen?lang=en">Play ▶</a></div>
+      <li data-cat="platform" data-game="mahzen" data-tags="3d fps maze dungeon">
+        <a href="/oyunlar/mahzen?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/mahzen.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/mahzen?lang=en">Dark Cellar</a></h3><div class="game-meta"><span class="game-tag">Platform &amp; Adventure</span></div><p>3D maze. Chase ghosts with your slingshot, heal with lokum and use the map to escape.</p><a class="btn" href="/oyunlar/mahzen?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kilim?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kilim.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kilim?lang=en">Kilim Blocks</a></h3><p>A falling-blocks game. Fit the kilim-patterned pieces together and clear full rows.</p><a class="btn" href="/oyunlar/kilim?lang=en">Play ▶</a></div>
+      <li data-cat="bulmaca" data-game="kilim" data-tags="tetris falling blocks">
+        <a href="/oyunlar/kilim?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kilim.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kilim?lang=en">Kilim Blocks</a></h3><div class="game-meta"><span class="game-tag">Puzzle &amp; Brain</span></div><p>Falling-blocks game. Fit kilim-patterned pieces, hold slots and clear full rows.</p><a class="btn" href="/oyunlar/kilim?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/birlestir?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/birlestir.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/birlestir?lang=en">Merge</a></h3><p>A 2048-style number game. Slide and join equal numbers until you reach 2048.</p><a class="btn" href="/oyunlar/birlestir?lang=en">Play ▶</a></div>
+      <li data-cat="bulmaca" data-game="birlestir" data-tags="2048 numbers math">
+        <a href="/oyunlar/birlestir?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/birlestir.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/birlestir?lang=en">Merge</a></h3><div class="game-meta"><span class="game-tag">Puzzle &amp; Brain</span></div><p>A 2048-style number game. Slide and join equal numbers until you reach 2048.</p><a class="btn" href="/oyunlar/birlestir?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tugla?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tugla.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tugla?lang=en">Brick Breaker</a></h3><p>Bounce the ball off your paddle and break the tiled wall. Each wall is a bit faster.</p><a class="btn" href="/oyunlar/tugla?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="tugla" data-tags="breakout arkanoid tiles">
+        <a href="/oyunlar/tugla?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tugla.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tugla?lang=en">Brick Breaker</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Bounce the ball off your paddle, break the tiled wall and catch falling power-ups.</p><a class="btn" href="/oyunlar/tugla?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/dama?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/dama.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/dama?lang=en">Turkish Draughts</a></h3><p>Dama against the computer or two players. Pieces move forward and sideways, and taking is a must.</p><a class="btn" href="/oyunlar/dama?lang=en">Play ▶</a></div>
+      <li data-cat="masa" data-game="dama" data-tags="checkers two player">
+        <a href="/oyunlar/dama?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/dama.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/dama?lang=en">Turkish Draughts</a></h3><div class="game-meta"><span class="game-tag">Board &amp; Strategy</span></div><p>Dama against the computer or two players. Chain captures and three difficulty levels.</p><a class="btn" href="/oyunlar/dama?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/hafiza?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/hafiza.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/hafiza?lang=en">Memory Cards</a></h3><p>Turn the cards and match the pictures. Three sizes; finish in as few tries as you can.</p><a class="btn" href="/oyunlar/hafiza?lang=en">Play ▶</a></div>
+      <li data-cat="bulmaca" data-game="hafiza" data-tags="match pairs cards">
+        <a href="/oyunlar/hafiza?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/hafiza.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/hafiza?lang=en">Memory Cards</a></h3><div class="game-meta"><span class="game-tag">Puzzle &amp; Brain</span></div><p>Turn the cards and match the pictures. Three sizes, best tries and best time.</p><a class="btn" href="/oyunlar/hafiza?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/tenis?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tenis.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/tenis?lang=en">Table Tennis</a></h3><p>Against the computer or two players on one keyboard. First to 7 wins.</p><a class="btn" href="/oyunlar/tenis?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="tenis" data-tags="pong ping pong two player">
+        <a href="/oyunlar/tenis?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/tenis.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/tenis?lang=en">Table Tennis</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Against the computer (3 levels) or two players on one screen. First to 7 wins.</p><a class="btn" href="/oyunlar/tenis?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/sudoku?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/sudoku.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/sudoku?lang=en">Sudoku</a></h3><p>A new puzzle with exactly one solution every time. Three levels; it can show your mistakes.</p><a class="btn" href="/oyunlar/sudoku?lang=en">Play ▶</a></div>
+      <li data-cat="bulmaca" data-game="sudoku" data-tags="numbers logic notes">
+        <a href="/oyunlar/sudoku?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/sudoku.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/sudoku?lang=en">Sudoku</a></h3><div class="game-meta"><span class="game-tag">Puzzle &amp; Brain</span></div><p>Unique-solution puzzles every time. Three levels, pencil notes, undo and mistake highlights.</p><a class="btn" href="/oyunlar/sudoku?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/uzay?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/uzay.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/uzay?lang=en">Space Watch</a></h3><p>A space shooter. Guard the station from meteors and saucers, wave after wave.</p><a class="btn" href="/oyunlar/uzay?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="uzay" data-tags="shooter meteor ufo">
+        <a href="/oyunlar/uzay?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/uzay.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/uzay?lang=en">Space Watch</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>A space shooter. Guard the station from meteors and saucers, wave after wave.</p><a class="btn" href="/oyunlar/uzay?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/marti?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/marti.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/marti?lang=en">Seagull Flight</a></h3><p>Fly the seagull between stone columns. One button, hard to put down.</p><a class="btn" href="/oyunlar/marti?lang=en">Play ▶</a></div>
+      <li data-cat="arcade" data-game="marti" data-tags="flappy bird bosphorus">
+        <a href="/oyunlar/marti?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/marti.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/marti?lang=en">Seagull Flight</a></h3><div class="game-meta"><span class="game-tag">Arcade</span></div><p>Fly the seagull between stone columns. One button, bronze/silver/gold medals.</p><a class="btn" href="/oyunlar/marti?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/okey?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/okey.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/okey?lang=en">Okey</a></h3><p>Classic Turkish okey (tile rummy) against three computers. Draw, discard and complete your sets.</p><a class="btn" href="/oyunlar/okey?lang=en">Play ▶</a></div>
+      <li data-cat="masa" data-game="okey" data-tags="tiles rummy turkish">
+        <a href="/oyunlar/okey?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/okey.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/okey?lang=en">Okey</a></h3><div class="game-meta"><span class="game-tag">Board &amp; Strategy</span></div><p>Classic Turkish okey against three computers. Two-row rack, sets and 7-pairs.</p><a class="btn" href="/oyunlar/okey?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/kelime?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kelime.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/kelime?lang=en">Word Hunt</a></h3><p>Find eight words hidden in a grid of letters. Words can run across, down or diagonally.</p><a class="btn" href="/oyunlar/kelime?lang=en">Play ▶</a></div>
+      <li data-cat="bulmaca" data-game="kelime" data-tags="word search letters">
+        <a href="/oyunlar/kelime?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/kelime.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/kelime?lang=en">Word Hunt</a></h3><div class="game-meta"><span class="game-tag">Puzzle &amp; Brain</span></div><p>Drag to find eight hidden words in the grid. Includes hints and best time.</p><a class="btn" href="/oyunlar/kelime?lang=en">Play ▶</a></div>
       </li>
-      <li>
-        <a href="/oyunlar/bovling?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/bovling.png" width="120" height="120" alt="" loading="lazy"></a>
-        <div><h3><a href="/oyunlar/bovling?lang=en">Bowling</a></h3><p>Place the ball, pick its direction and power, knock down the pins. A full ten-frame game.</p><a class="btn" href="/oyunlar/bovling?lang=en">Play ▶</a></div>
+      <li data-cat="yaris" data-game="bovling" data-tags="bowling pins strike sport">
+        <a href="/oyunlar/bovling?lang=en" tabindex="-1" aria-hidden="true"><img src="/oyunlar/resimler/bovling.png" width="92" height="92" alt="" loading="lazy"></a>
+        <div><h3><a href="/oyunlar/bovling?lang=en">Bowling</a></h3><div class="game-meta"><span class="game-tag">Racing &amp; Sports</span></div><p>Place the ball, pick direction and power, knock down the pins. Full ten-frame game.</p><a class="btn" href="/oyunlar/bovling?lang=en">Play ▶</a></div>
       </li>
     </ul>
+
+    <div class="games-empty" id="games-empty" hidden>
+      <p>No games match your search.</p>
+      <button class="btn" id="games-reset" type="button">Show all games</button>
+    </div>
+
     <p class="note">More games will be added over time.</p>
 </section>
 
