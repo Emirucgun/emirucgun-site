@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#336699">
 <title>My Projects — Emir Uçgun</title>
-<meta name="description" content="Projects and live browser demos by Emir Uçgun: White Noise (SwiftUI, AVAudioEngine), Harmonica Tuner (React Native, YIN), Ghosted (UIKit, Groq), and SubSafe.">
+<meta name="description" content="Projects and live browser demos by Emir Uçgun: White Noise (SwiftUI, AVAudioEngine), Harmonica Tuner (React Native, YIN), Ghosted (UIKit), and SubSafe.">
 <link rel="canonical" href="https://www.emirucgun.com/en/projects">
 <link rel="alternate" hreflang="tr" href="https://www.emirucgun.com/projeler">
 <link rel="alternate" hreflang="en" href="https://www.emirucgun.com/en/projects">
@@ -76,7 +76,7 @@
     <h2 id="h-projects">Projects</h2>
 <article class="project" id="white-noise" aria-labelledby="h-wn">
     <h3 id="h-wn">White Noise <small>SwiftUI · AVAudioEngine</small></h3>
-    <p>A focus and sleep app. Nothing is a looped sample: everything is generated, live, in code. So is the mixer below — try it:</p>
+    <p>A focus and sleep app. Nothing is a looped sample: everything is generated, live, in code. So is the mixer below. Try it:</p>
     <div class="demo noise" data-demo="noise">
       <button class="play" type="button" data-play aria-pressed="false"><svg class="i-play"><use href="#i-play"/></svg><svg class="i-pause"><use href="#i-pause"/></svg><span class="sr">Play / pause</span></button>
       <label><span>Rain</span><input type="range" name="rain" min="0" max="100" value="55"></label>
@@ -113,17 +113,8 @@
 </article>
 
 <article class="project" id="ghosted" aria-labelledby="h-gh">
-    <h3 id="h-gh">Ghosted <small>UIKit · Groq</small></h3>
-    <p>A polite way out of a conversation: paste the message you got, and an LLM drafts your exit. Pick a message:</p>
-    <div class="demo ghosted" data-demo="ghosted">
-      <div class="msgs">
-        <button type="button" data-msg="Drinks on Friday?" data-reply="I'd love to, but this week is packed. Next time it's on me!">Drinks on Friday?</button>
-        <button type="button" data-msg="Can you help me move this weekend?" data-reply="Wish I could — I'm out of town this weekend. Post-move pizza is on me, though!">Can you help me move this weekend?</button>
-        <button type="button" data-msg="Meeting tomorrow at 7am?" data-reply="7 is a little early for me. Any time after 10 works — how does that sound?">Meeting tomorrow at 7am?</button>
-      </div>
-      <div class="thread" aria-live="polite"></div>
-      <p class="demo-note">In the app an LLM writes the replies through Groq; here they are prepared examples.</p>
-    </div>
+    <h3 id="h-gh">Ghosted <small>UIKit</small></h3>
+    <p>An iOS app for politely exiting a conversation.</p>
     <ul class="hl">
       <li>Two modes: generate an excuse, or soften a reply you already wrote.</li>
       <li>UIKit with Storyboards and programmatic UI; usage streaks persisted locally.</li>

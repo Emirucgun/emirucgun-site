@@ -49,8 +49,8 @@
       selectedFile: (name, size) => `Seçildi: ${name} (${size}) — şimdi dönüştürebilirsin.`,
       selectedFiles: (n) => `${n} dosya seçildi — ayarları kontrol edip dönüştür.`,
       autoSwitchedAudio: 'Ses dosyası algılandı — hedef format otomatik olarak MP3 seçildi.',
-      bgDownloading: (p) => `Yapay zekâ modeli indiriliyor (yalnızca ilk kullanımda)… %${p}`,
-      bgRunning: 'Arka plan yapay zekâ ile siliniyor…',
+      bgDownloading: (p) => `Model indiriliyor (yalnızca ilk kullanımda)… %${p}`,
+      bgRunning: 'Arka plan siliniyor…',
       bgReady: 'Arka plan silindi! Aşağıdan inceleyip indirebilirsin.'
     },
     en: {
@@ -91,8 +91,8 @@
       selectedFile: (name, size) => `Selected: ${name} (${size}) — ready to convert.`,
       selectedFiles: (n) => `${n} file(s) selected — pick your format and convert.`,
       autoSwitchedAudio: 'Audio file detected — target format automatically switched to MP3.',
-      bgDownloading: (p) => `Downloading AI model (first use only)… ${p}%`,
-      bgRunning: 'Removing background with AI…',
+      bgDownloading: (p) => `Downloading model (first use only)… ${p}%`,
+      bgRunning: 'Removing background…',
       bgReady: 'Background removed! Preview and download below.'
     }
   }[LANG];
